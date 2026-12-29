@@ -17,6 +17,7 @@ import {readLooks} from './looks';
 import {startPlaylists} from './playlists';
 import {startPreferences} from './preferences';
 import {comeBackPages, openSignIn} from './sign-in';
+import {installOnQuit, installsOnQuit} from './updates';
 
 /** What reads each storage entry a sync may change; `learning` stands for
  * what was learnt, which the Rust side keeps. */
@@ -69,21 +70,25 @@ export function startSync(): void {
   });
   effect(() => {
     // The user's quit key and menu, which quit by themselves otherwise.
-    if (syncing()) cleanup(Application.on('quitRequest', () => void quit()));
+    if (syncing() || installsOnQuit())
+      cleanup(Application.on('quitRequest', () => void quit()));
   });
 }
 
 /** Quits Lumtub, once what changed since the last sync was sent, out of
- * sight and for [QUIT_WAIT] at most (`_flushSync`). */
+ * sight and for [QUIT_WAIT] at most (`_flushSync`), and a downloaded update's
+ * installer has started. */
 export async function quit(win = currentWindow()): Promise<void> {
   Playback.hush();
-  if (syncing() && (await LearningSync.unsent())) {
-    win?.hide();
+  const unsent = syncing() && (await LearningSync.unsent());
+  if (unsent || installsOnQuit()) win?.hide();
+  if (unsent) {
     await Promise.race([
       LearningSync.syncNow(),
       new Promise(done => setTimeout(done, QUIT_WAIT)),
     ]);
   }
+  await installOnQuit();
   Application.quit();
 }
 

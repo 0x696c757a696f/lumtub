@@ -182,17 +182,39 @@ fn qualities(info: &Value, settings: &Settings) -> (Vec<Quality>, Option<Lost>) 
         .iter()
         .map(|&height| {
             let fps = summary.frame_rates.get(&height).copied().unwrap_or(0);
+            let named = short_side(info, height);
             Quality {
                 height: f64::from(height),
                 label: if fps > 30 {
-                    format!("{height}P{fps}")
+                    format!("{named}P{fps}")
                 } else {
-                    format!("{height}P")
+                    format!("{named}P")
                 },
             }
         })
         .collect();
     (qualities, summary.lost)
+}
+
+/// The size a picture [height] lines tall is named by (lib/video_codec.dart
+/// `shortSide`): a vertical one goes by its width, taken as the usual size
+/// within 4 % of it.
+fn short_side(info: &Value, height: u32) -> u32 {
+    let width = info["formats"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|f| f["height"].as_u64() == Some(u64::from(height)))
+        .find_map(|f| f["width"].as_u64())
+        .and_then(|w| u32::try_from(w).ok())
+        .filter(|w| *w > 0 && *w < height);
+    let Some(width) = width else {
+        return height;
+    };
+    [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320]
+        .into_iter()
+        .find(|usual: &u32| usual.abs_diff(width) * 25 <= *usual)
+        .unwrap_or(width)
 }
 
 /// That the tallest picture is in codecs the rules disable.
@@ -560,6 +582,18 @@ mod tests {
                 {"url": "https://v.example/audio", "vcodec": "none", "acodec": "mp4a.40.2"}
             ]
         })
+    }
+
+    #[test]
+    fn a_vertical_picture_is_named_by_its_width() {
+        let info = serde_json::json!({"formats": [
+            {"height": 1920, "width": 1080},
+            {"height": 854, "width": 480},
+            {"height": 720, "width": 1280},
+        ]});
+        assert_eq!(super::short_side(&info, 1920), 1080);
+        assert_eq!(super::short_side(&info, 854), 480);
+        assert_eq!(super::short_side(&info, 720), 720);
     }
 
     #[test]

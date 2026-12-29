@@ -533,14 +533,14 @@ async fn subtitles_for(
     let mut load = async |pick: &Pick| -> Option<(Track, String)> {
         let index = tracks.iter().position(|t| pick.matches(t))?;
         if let std::collections::hash_map::Entry::Vacant(slot) = loaded.entry(index) {
-            let body = download_choice::fetched(&tracks[index].url).await;
+            let body = crate::subtitle_files::whole(&tracks[index].url).await;
             if body.is_none() {
                 crate::app_warn!(
                     "downloads: subtitle {} of {id} not downloaded",
                     pick.language
                 );
             }
-            slot.insert(body.map(|b| String::from_utf8_lossy(&b).into_owned()));
+            slot.insert(body);
         }
         Some((tracks[index].clone(), loaded[&index].clone()?))
     };

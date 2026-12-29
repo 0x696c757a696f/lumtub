@@ -787,6 +787,14 @@ impl Components {
             } else {
                 crate::app_warn!("component updates failed: {}", errors.join(" / "));
                 let _ = std::fs::write(&stamp, format!("{now} failed"));
+                let offline =
+                    |e: &String| e.contains("error sending request") || e.ends_with("timed out");
+                if errors.iter().all(offline) {
+                    return Ok(message(
+                        "Couldn't connect. Check your network or proxy.",
+                        &[],
+                    ));
+                }
                 Ok(message(
                     "Some components failed to update; current versions are unaffected: {0}",
                     &[&errors.join(" / ")],

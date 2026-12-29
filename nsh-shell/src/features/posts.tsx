@@ -3,12 +3,14 @@ import {
   Image,
   keymap,
   List,
+  type ListRef,
   openUrl,
   Scroll,
   signal,
   Text,
   token,
   View,
+  windowSize,
 } from 'nsh';
 import {
   Church,
@@ -20,7 +22,17 @@ import {scrollKeys} from '../app/page-scroll';
 import {tr} from '../app/l10n';
 import {back} from '../app/nav';
 import {vote, votedNow} from '../app/ratings';
-import {Avatar, Button, Icon, Pressable, space, type, VideoRow} from '../ui';
+import {
+  Avatar,
+  Button,
+  Icon,
+  Pressable,
+  smoothWheel,
+  space,
+  type,
+  VideoRow,
+} from '../ui';
+import {motionReduced} from '../ui/tokens';
 import {pull} from '../ui/pull';
 import {Comments} from './comments';
 import {RatingButtons} from './rating-buttons';
@@ -237,6 +249,8 @@ function PostCard(props: {
         <Button
           label={tr('View in browser')}
           icon="arrowSquareOut"
+          // The words do not fit beside likes and comments on a phone.
+          iconOnly={windowSize().width < 480}
           variant="ghost"
           size="sm"
           onPress={() => void openUrl(postUrl(props.post))}
@@ -263,6 +277,7 @@ export function postList(
     );
     return (
       <List
+        smoothWheel={smoothWheel()}
         onRefresh={pulling.onRefresh}
         refreshing={pulling.refreshing}
         ref={keys.ref}
@@ -274,6 +289,7 @@ export function postList(
         keyExtractor={p => p.id}
         estimatedItemSize={ROW_ESTIMATE}
         onLoadMore={onEnd}
+        loadMoreThreshold={2}
         header={
           <View>
             {header}
@@ -363,6 +379,7 @@ export function LinkedPost(props: {
  * comments, scrolling on their own. */
 export function PostComments(props: {post: PostSummary; onClose: () => void}) {
   cleanup(keymap.bind({escape: props.onClose}));
+  let list: ListRef | undefined;
   return (
     <View style={{flex: 1}}>
       <View
@@ -379,7 +396,7 @@ export function PostComments(props: {post: PostSummary; onClose: () => void}) {
           look="plain"
           accessibilityLabel={tr('Post comments')}
           style={{flex: 1}}
-          onPress={() => undefined}
+          onPress={() => list?.scrollTo({y: 0, animated: !motionReduced()})}
         >
           <Text
             role="header"
@@ -412,7 +429,7 @@ export function PostComments(props: {post: PostSummary; onClose: () => void}) {
         </Text>
       </If>
       <View class="bg-border" style={{height: 1}} />
-      <Comments id={props.post.id} post />
+      <Comments id={props.post.id} post listRef={l => (list = l)} />
     </View>
   );
 }

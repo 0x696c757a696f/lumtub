@@ -380,6 +380,16 @@ and goes when NSH has what it adds.
   12 points are 48 wide to the bit, so Chinese tooltips put their last
   character on a second line and a chip read "播放列…" (2026-12-26). Its
   test asks DirectWrite itself and runs in the Windows x64-v3 job.
+- `ci/nsh-picture-transport.patch`: pictures download with the app's
+  transport (`ext/lumtub-native/src/proxy.rs`), so they keep its proxy,
+  encrypted DNS and certificate rules: macOS's `NSURLSession` transport
+  only stands in while the app set none, and iOS's and Android's own
+  loaders hand the download to it.
+- `ci/nsh-android-channel-keys.patch`: a TV remote's channel keys reach the
+  app as `PageUp` and `PageDown`, so they page lists through the same
+  shortcuts.
+- `ci/nsh-macos-bring-to-front.patch`: the menu role `bringAllToFront`.
+  NSH puts the Services menu into an app menu by itself.
 
 ## NSH rules
 

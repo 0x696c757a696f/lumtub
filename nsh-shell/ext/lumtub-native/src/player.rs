@@ -409,7 +409,41 @@ type Stops = Arc<Mutex<LineStops>>;
 type Silence = Arc<Mutex<crate::silence::Skipper>>;
 
 /// Parts of the playing video to skip, as the watch page hands them over.
-type Skips = Arc<Mutex<Vec<(f64, f64, String)>>>;
+type Skips = Arc<Mutex<SkipParts>>;
+
+/// The parts still to skip, and where those already skipped start: each is
+/// skipped once, so seeking back into one plays it.
+#[derive(Default)]
+struct SkipParts {
+    list: Vec<(f64, f64, String)>,
+    done: Vec<f64>,
+}
+
+impl SkipParts {
+    /// Takes the parts of the video; none at all belong to another one.
+    fn set(&mut self, mut parts: Vec<(f64, f64, String)>) {
+        if parts.is_empty() {
+            self.done.clear();
+        }
+        parts.retain(|(start, ..)| !self.done.contains(start));
+        self.list = parts;
+    }
+
+    /// Where to jump from [position], and the category left out.
+    fn take(&mut self, position: f64, duration: f64) -> Option<(f64, String)> {
+        let (end, category) = crate::extras::skip_from(&self.list, position, duration)?;
+        let category = category.to_owned();
+        let done = &mut self.done;
+        self.list.retain(|(start, other, _)| {
+            let jumped = *start < end && *other > position;
+            if jumped {
+                done.push(*start);
+            }
+            !jumped
+        });
+        Some((end, category))
+    }
+}
 
 /// Creates libmpv with [OPTIONS] and the platform's [video] options, and
 /// its event thread; none when libmpv is missing or refuses to start.
@@ -496,7 +530,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
     let media: Media = Arc::new(Mutex::new(None));
-    let skips: Skips = Arc::new(Mutex::new(Vec::new()));
+    let skips: Skips = Arc::default();
     let silence: Silence = Arc::default();
     let stops: Stops = Arc::default();
     let unseen: Arc<AtomicBool> = Arc::default();
@@ -593,7 +627,11 @@ impl Running {
         if source.is_some() && self.mpv.unhush() {
             self.mpv.set_property("pause", "no");
         }
-        self.skips.lock().expect("lock poisoned by a panic").clear();
+        self.skips
+            .lock()
+            .expect("lock poisoned by a panic")
+            .list
+            .clear();
         // A new video starts at the viewer's speed, not in silence.
         if let Some(back) = self
             .silence
@@ -1098,7 +1136,10 @@ impl Running {
                     })
                     .collect();
                 kept.sort_by(|a, b| a.0.total_cmp(&b.0));
-                *self.skips.lock().expect("lock poisoned by a panic") = kept;
+                self.skips
+                    .lock()
+                    .expect("lock poisoned by a panic")
+                    .set(kept);
             }
             "abLoop" => {
                 // Both points, or neither: mpv loops from A to B.
@@ -1345,8 +1386,11 @@ struct Lightening {
     allowed: bool,
     next: Instant,
     looks: u32,
-    /// What the options were before the battery lightened them.
+    /// What the options were before the battery or decoding on the
+    /// processor lightened them.
     before: Vec<(&'static str, String)>,
+    /// The processor's decoding lightened them, not the battery.
+    decoding: bool,
 }
 
 impl Lightening {
@@ -1359,13 +1403,21 @@ impl Lightening {
         }
         if !self.allowed {
             self.next = Instant::now() + DRAW_CHECK_EVERY;
-            if !self.before.is_empty() && !crate::power::saving() {
+            // Back when what asked for it is over: a later picture
+            // decodes in hardware, or the computer is plugged in.
+            let over = if self.decoding {
+                mpv.string("hwdec-current", 32)
+                    .is_some_and(|d| !d.is_empty() && d != "no")
+            } else {
+                !crate::power::saving()
+            };
+            if !self.before.is_empty() && over {
                 for (name, value) in self.before.drain(..) {
                     mpv.set_property(name, &value);
                 }
                 self.allowed = true;
                 self.looks = 0;
-                crate::app_info!("Plugged in again; scaling back to normal");
+                crate::app_info!("Scaling back to normal");
             }
             return;
         }
@@ -1376,6 +1428,12 @@ impl Lightening {
             } else {
                 DRAW_CHECK_EVERY
             };
+        // Only the automatic strategy lightens, and no scaling or debanding
+        // the viewer chose since the player was made.
+        if crate::formats::strategy() != "auto" || !crate::playback::settings().lightenable() {
+            return;
+        }
+        let mut decoding = false;
         // On battery at once, as the Flutter app; else once drawing is slow.
         let why = if crate::power::saving() {
             "On battery".to_owned()
@@ -1387,6 +1445,7 @@ impl Lightening {
                 mpv.int64("height").unwrap_or(0),
             )
         {
+            decoding = true;
             "player: the processor decodes the picture".to_owned()
         } else {
             let fps = mpv.double("container-fps").unwrap_or(0.0);
@@ -1399,13 +1458,20 @@ impl Lightening {
             format!("player: frames take {draw:.1} ms to draw")
         };
         self.allowed = false;
-        if crate::power::saving() {
-            self.before = crate::rendering::FAST
+        // The viewer's own mpv lines stay.
+        let own = crate::tuning::tuning().custom_names();
+        let fast = || {
+            crate::rendering::FAST
                 .into_iter()
+                .filter(|(name, _)| !own.iter().any(|o| o == name))
+        };
+        self.decoding = decoding;
+        if decoding || crate::power::saving() {
+            self.before = fast()
                 .filter_map(|(name, _)| Some((name, mpv.string(name, 256)?)))
                 .collect();
         }
-        for (name, value) in crate::rendering::FAST {
+        for (name, value) in fast() {
             if !mpv.set_property(name, value) {
                 crate::app_debug!("player: mpv refused {name}");
             }
@@ -1494,6 +1560,8 @@ const MPV_LINES: usize = 200;
 struct MpvLines {
     last: String,
     count: usize,
+    /// The last errors of this file, for why it did not play.
+    errors: std::collections::VecDeque<String>,
 }
 
 impl MpvLines {
@@ -1504,6 +1572,12 @@ impl MpvLines {
             return false;
         };
         let text = without_paths(text.trim());
+        if level != "warn" && !prefix.contains("sub") && text != self.last {
+            if self.errors.len() >= KEPT_ERRORS {
+                self.errors.pop_front();
+            }
+            self.errors.push_back(text.clone());
+        }
         if text == self.last || self.count >= MPV_LINES {
             return false;
         }
@@ -1586,7 +1660,7 @@ fn without_paths(text: &str) -> String {
 struct Playing<'a> {
     stops: &'a Mutex<LineStops>,
     generation: &'a AtomicU64,
-    skips: &'a Mutex<Vec<(f64, f64, String)>>,
+    skips: &'a Mutex<SkipParts>,
     silence: &'a Mutex<crate::silence::Skipper>,
     unseen: &'a AtomicBool,
     /// The custom options mpv did not take.
@@ -1606,15 +1680,62 @@ pub(crate) fn shown_aspect(mpv: &Mpv) -> Option<f64> {
     Some(if turned { 1.0 / aspect } else { aspect })
 }
 
+/// The most of mpv's error lines kept for a file.
+const KEPT_ERRORS: usize = 20;
+
+/// The first of mpv's [errors] that says why a video did not play.
+fn cause<'a>(errors: impl IntoIterator<Item = &'a String>) -> Option<&'a str> {
+    use lumtub_extractor::failure::{self, FailureKind};
+    errors.into_iter().map(String::as_str).find(|line| {
+        failure::classify(&[line]).kind != FailureKind::Unknown
+            || failure::is_bare_open_failure(line)
+    })
+}
+
 /// Tells the page the video stopped for good, by YouTube when it [refused]
-/// the address.
-fn stopped(refused: bool, emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
+/// the address, else by what mpv's [said] errors tell.
+fn stopped(refused: bool, said: &MpvLines, emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
     let message = if refused {
         "HTTP error 403 Forbidden"
     } else {
-        "Something went wrong; please try again"
+        cause(&said.errors).unwrap_or("Something went wrong; please try again")
     };
     emit("state", json!({"state": "error", "message": message}));
+}
+
+/// Makes the picture's output again after its surfaces were lost, decoding
+/// in software the second time; at most three times in ten minutes, and
+/// once for the lines one loss brings.
+fn remake_output(
+    mpv: &Mpv,
+    remade: &mut Vec<Instant>,
+    emit: &(dyn Fn(&str, JsonValue) + Send + Sync),
+) {
+    let now = Instant::now();
+    remade.retain(|at| now.duration_since(*at) < Duration::from_secs(600));
+    let just = remade
+        .last()
+        .is_some_and(|at| now.duration_since(*at) < Duration::from_secs(5));
+    if just || remade.len() >= 3 {
+        return;
+    }
+    let again = !remade.is_empty();
+    remade.push(now);
+    if again {
+        mpv.set_property("hwdec", "no");
+    }
+    mpv.set_property("vid", "no");
+    mpv.set_property("vid", "auto");
+    crate::app_warn!("player: the graphics surfaces were lost; making the picture again");
+    let text = if again {
+        "The graphics driver reset again; decoding in software until Lumtub restarts"
+    } else {
+        "The graphics driver reset; the picture was made again"
+    };
+    emit(
+        "notice",
+        json!({"text": crate::youtube::message(text, &[])}),
+    );
 }
 
 /// The `video-crop` for the picture now decoded, empty for none.
@@ -1666,7 +1787,10 @@ fn events(
         next: Instant::now(),
         looks: 0,
         before: Vec::new(),
+        decoding: false,
     };
+    // When the video output was made again, the last 10 minutes of it.
+    let mut remade: Vec<Instant> = Vec::new();
     let mut frozen = crate::picture_health::Frozen::default();
     let mut memory = MemoryNote::new();
     let mut parking = crate::parking::Parking::default();
@@ -1691,7 +1815,7 @@ fn events(
                 waiting: seen.waiting,
             };
             if !seen.watch.tick(&now, emit) {
-                stopped(seen.watch.was_refused(), emit);
+                stopped(seen.watch.was_refused(), &said, emit);
                 seen.last_state = "error";
             }
         }
@@ -1722,7 +1846,7 @@ fn events(
             Some(Fix::Reopen) => {
                 crate::app_warn!("player: the picture is gone; opening the video again");
                 if !seen.watch.lost(emit) {
-                    stopped(seen.watch.was_refused(), emit);
+                    stopped(seen.watch.was_refused(), &said, emit);
                     seen.last_state = "error";
                 }
             }
@@ -1753,6 +1877,11 @@ fn events(
                 if said.log(event) {
                     crate::app_info!("{}", behind(mpv));
                 }
+                if let Some((_, _, text)) = mpv::log_message(event)
+                    && text.contains("Mapping hardware decoded surface failed")
+                {
+                    remake_output(mpv, &mut remade, emit);
+                }
                 if let Some((prefix, _, text)) = mpv::log_message(event)
                     && seen.last_state != "error"
                     && !seen.watch.said(
@@ -1762,7 +1891,7 @@ fn events(
                         emit,
                     )
                 {
-                    stopped(seen.watch.was_refused(), emit);
+                    stopped(seen.watch.was_refused(), &said, emit);
                     seen.last_state = "error";
                 }
                 continue;
@@ -1784,7 +1913,7 @@ fn events(
                     .is_some_and(|files| !files.is_empty())
                     && audio_tracks(mpv).is_empty();
                 if !seen.watch.loaded(silent, emit) {
-                    stopped(seen.watch.was_refused(), emit);
+                    stopped(seen.watch.was_refused(), &said, emit);
                     seen.last_state = "error";
                     mpv.command(&["stop"]);
                 }
@@ -1795,7 +1924,7 @@ fn events(
                 if end.reason == mpv::END_FILE_ERROR {
                     crate::app_error!("player: the video stopped with mpv error {}", end.error);
                     if !seen.watch.lost(emit) {
-                        stopped(seen.watch.was_refused(), emit);
+                        stopped(seen.watch.was_refused(), &said, emit);
                         seen.last_state = "error";
                     }
                 }
@@ -1859,11 +1988,10 @@ fn events(
                             }
                         }
                         if !seen.seeking
-                            && let Some((end, category)) = crate::extras::skip_from(
-                                &skips.lock().expect("lock poisoned by a panic"),
-                                seen.position,
-                                seen.duration,
-                            )
+                            && let Some((end, category)) = skips
+                                .lock()
+                                .expect("lock poisoned by a panic")
+                                .take(seen.position, seen.duration)
                         {
                             mpv.command(&["seek", &format!("{end:.3}"), "absolute"]);
                             emit("skipped", json!({"category": category, "to": end}));
@@ -2088,5 +2216,26 @@ mod tests {
         assert!(!stops.observe(9.0, 1.0));
         assert!(stops.open("another"));
         assert!(stops.lines.is_empty() && !stops.open("another"));
+    }
+
+    #[test]
+    fn a_skipped_part_is_skipped_once() {
+        let part = || vec![(10.0, 20.0, "sponsor".to_owned())];
+        let mut parts = super::SkipParts::default();
+        parts.set(part());
+        assert!(parts.take(11.0, 100.0).is_some());
+        assert!(parts.take(11.0, 100.0).is_none());
+        parts.set(part());
+        assert!(parts.take(11.0, 100.0).is_none());
+        parts.set(Vec::new());
+        parts.set(part());
+        assert!(parts.take(11.0, 100.0).is_some());
+    }
+
+    #[test]
+    fn mpv_errors_say_why_it_did_not_play() {
+        let lines = ["noise".to_owned(), "HTTP error 403 Forbidden".to_owned()];
+        assert_eq!(super::cause(&lines), Some("HTTP error 403 Forbidden"));
+        assert_eq!(super::cause(&lines[..1]), None);
     }
 }

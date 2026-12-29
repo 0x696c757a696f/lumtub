@@ -13,19 +13,19 @@ use crate::search::VideoSummary;
 
 /// The first language of `languages`, those the test is made for, in which
 /// the learner has a level, else the first with a dictionary, else the one
-/// the interface is not in (`_defaultLevelLanguage`).
+/// Spanish to an English interface and English to any other.
 fn first_language(
     languages: &[String],
     level: impl Fn(&str) -> bool,
     ready: impl Fn(&str) -> bool,
-    chinese: bool,
+    english: bool,
 ) -> String {
     languages
         .iter()
         .find(|l| level(l))
         .or_else(|| languages.iter().find(|l| ready(l)))
         .cloned()
-        .unwrap_or_else(|| if chinese { "en" } else { "es" }.to_owned())
+        .unwrap_or_else(|| if english { "es" } else { "en" }.to_owned())
 }
 
 /// The learner's level in `language`, none when unset (English: an index of
@@ -53,14 +53,14 @@ pub struct LearningHome;
 #[module]
 impl LearningHome {
     /// The language the learning page speaks of first.
-    pub fn study_language(chinese: bool) -> String {
+    pub fn study_language(interface_english: bool) -> String {
         let languages = LevelTest::languages();
         let s = state();
         first_language(
             &languages,
             |l| level(s.english_level, &s.my_levels, l).is_some(),
             |l| pack_at(l).is_some_and(|at| s.packs[at].state != PackState::Missing),
-            chinese,
+            interface_english,
         )
     }
 
@@ -126,8 +126,8 @@ mod tests {
         };
         assert_eq!(pick("es", "ja", false), "es");
         assert_eq!(pick("", "en", false), "en");
-        assert_eq!(pick("", "", false), "es");
-        assert_eq!(pick("", "", true), "en");
+        assert_eq!(pick("", "", false), "en");
+        assert_eq!(pick("", "", true), "es");
         let levels = BTreeMap::from([("ja".to_owned(), 1), ("es".to_owned(), 0)]);
         assert_eq!(level(Some(2), &levels, "en"), Some(2));
         assert_eq!(level(None, &levels, "es"), None);

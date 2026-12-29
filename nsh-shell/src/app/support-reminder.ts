@@ -1,11 +1,12 @@
 // Asks now and then whether to support Lumtub, and once for a star on
 // GitHub (lib/ui/app_shell.dart `_askForSupport`, lib/ui/pages/support_page.dart
 // `askForSupport`, `askForStar`); the timing is kept by `Reminder`.
-import {cleanup, effect, lifecycle, openUrl} from 'nsh';
+import {cleanup, effect, lifecycle, openUrl, untracked} from 'nsh';
 import {Reminder} from 'lumtub-native';
 import {tr} from './l10n';
-import {navigate, playing} from './nav';
+import {navigate, page, playing} from './nav';
 import {AlertDialog} from '../ui';
+import {dialogOpen} from '../ui/Modal';
 
 const REPOSITORY = 'https://github.com/0x696c757a696f/lumtub';
 /** How often it is looked at whether to ask. */
@@ -22,6 +23,12 @@ export async function askForSupport(): Promise<void> {
   const now = new Date();
   Reminder.used(now.getTime(), today(now));
   if (playing()) return;
+  // Nor over a dialog or a page opened from another, nor in a window not
+  // being looked at.
+  const at = untracked(page);
+  if (untracked(dialogOpen) || untracked(lifecycle) !== 'active') return;
+  if (at.name === 'support' || (at.name === 'settings' && (at.sub || at.own)))
+    return;
   const kind = Reminder.due(now.getTime());
   if (!kind) return;
   Reminder.asked(kind, now.getTime());

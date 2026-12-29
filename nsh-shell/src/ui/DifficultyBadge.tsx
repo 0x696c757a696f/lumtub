@@ -5,6 +5,7 @@ import {learningState} from '../app/learning';
 import {difficultyRevision} from '../app/learning-study';
 import {learningMode} from '../app/preferences';
 import {type ColorRole, tint} from './colors';
+import {rests, tip} from './Tip';
 import {type} from './tokens';
 
 /** The label and colour of each difficulty, 0 easy to 4 too hard. */
@@ -38,6 +39,10 @@ export function DifficultyBadge(props: {
         return (
           <View
             accessibilityLabel={`${tr(label)}, ${Math.floor(share() * 100)} % ${tr('of what is said you know')}`}
+            tooltip={tip(
+              `${Math.floor(share() * 100)} % ${tr('of what is said you know')}`,
+            )}
+            onMouseEnter={rests}
             style={{
               position: 'absolute',
               left: props.inset ?? 6,

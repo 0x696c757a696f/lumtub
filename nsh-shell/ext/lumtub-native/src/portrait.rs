@@ -178,7 +178,7 @@ pub(crate) async fn without_portraits(videos: Vec<VideoSummary>) -> Vec<VideoSum
     let mut waiting = videos
         .iter()
         .enumerate()
-        .filter(|(_, v)| v.kind == "video" && !v.live)
+        .filter(|(_, v)| v.kind == "video")
         .map(|(at, v)| (at, v.id.clone()));
     loop {
         while running.len() < AT_ONCE {

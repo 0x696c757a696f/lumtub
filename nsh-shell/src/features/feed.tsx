@@ -43,6 +43,12 @@ export type ListOf<T> = (
   refresh: Refresh,
 ) => JSX.Element;
 
+/** A list's further pages, for a button of the page's own. */
+export interface Paging {
+  hasMore: () => boolean;
+  more: () => void;
+}
+
 /** Pulling a list down reads it again (`PullToRefresh`). */
 export interface Refresh {
   refreshing: boolean;
@@ -90,6 +96,7 @@ export function Feed<P extends SearchPage>(props: {
   /** The rules that leave videos out of it as they change. */
   rules?: ListKind;
   halt?: () => boolean;
+  paging?: (paging: Paging) => void;
   rest?: (shown: number) => JSX.Element;
   /** Rows of placeholder cards while the first page loads (3). */
   skeletonRows?: number;
@@ -161,6 +168,9 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   live?: boolean;
   /** Reading on waits while this is true, and goes on when it is not. */
   halt?: () => boolean;
+  /** Heard once. With it, a list whose loaded items are all hidden reads
+   * the next page by itself. */
+  paging?: (paging: Paging) => void;
   /** Below the items, after what loading shows. */
   rest?: (shown: number) => JSX.Element;
   /** Rows of placeholder cards while the first page loads (3). */
@@ -311,6 +321,18 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
       loadingMore.set(false);
     }
   }
+
+  untracked(() => props.paging)?.({
+    hasMore: () => !done() && continuation() != null,
+    more: () => void loadMore(),
+  });
+  // The AI filter and "Hide watched" can leave nothing of what was loaded.
+  effect(() => {
+    if (!props.paging || first.loading() || first.error()) return;
+    const empty = videos().length === 0 && loaded().length > 0;
+    if (empty && continuation() != null && !loadingMore())
+      untracked(() => void loadMore());
+  });
 
   let halted = false;
   effect(() => {

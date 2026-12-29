@@ -7,6 +7,7 @@ export type IconTone =
   | 'foreground'
   | 'muted-foreground'
   | 'primary'
+  | 'inverse-primary'
   | 'primary-foreground'
   | 'primary-wash-foreground'
   | 'destructive'

@@ -32,6 +32,7 @@ import {
   Reveal,
   Button,
   Chips,
+  control,
   EmojiButton,
   Icon,
   ErrorBanner,
@@ -44,8 +45,10 @@ import {
   TextInput,
   tip,
   type,
+  smoothWheel,
 } from '../ui';
 import {EASE_POINTS, EXPAND} from '../app/motion';
+import {escapeCloses} from '../ui/Modal';
 import {RatingButtons} from './rating-buttons';
 import {ImmersiveSwitch, Translatable} from './translatable';
 
@@ -61,6 +64,9 @@ const REPLY_AVATAR = 24;
 const HEART_AVATAR = 22;
 /** The most comments "Load all comments and search" reads (`loadAll`). */
 const LOAD_ALL_MOST = 3000;
+/** A line of a comment box, and the most it grows to before it scrolls. */
+const COMPOSER_LINE = 24;
+const COMPOSER_LINES = 6;
 /** How long typing pauses before the search looks through the comments. */
 const SEARCH_SETTLE_MS = 250;
 /** The panel width from which the orders share the heading's line
@@ -109,12 +115,21 @@ export function Comments(props: {
   /** What the user wrote here, shown first until the list is loaded again;
    * declared before [first], whose load runs at once and empties it. */
   const own = signal<CommentRow[]>([]);
+  /** By comment id: the list gives its cells to other comments as it
+   * scrolls, so nothing of a comment is kept in a cell. */
+  const threads = new Map<string, Thread>();
+  const threadOf = (id: string) => {
+    let thread = threads.get(id);
+    if (!thread) threads.set(id, (thread = newThread()));
+    return thread;
+  };
   const first = resource(
     () => `${props.id} ${newest()} ${language()}`,
     async (): Promise<CommentPage> => {
       more.set([]);
       own.set([]);
       moreFailed.set(undefined);
+      threads.clear();
       const page = await (
         props.post ? CommentRatings.postPage : YouTube.comments
       )(props.id, newest(), language());
@@ -214,6 +229,7 @@ export function Comments(props: {
     clearTimeout(settle);
     loadingAll.set(false);
   });
+  escapeCloses(searching, () => toggleSearch());
   const toggleSearch = () => {
     searching.set(!searching());
     if (!searching()) {
@@ -390,6 +406,22 @@ export function Comments(props: {
           {tr('No match in the comments loaded')}
         </Text>
       </If>
+      <If
+        when={
+          continuation() &&
+          !first.loading() &&
+          !loadingMore() &&
+          moreFailed() === undefined &&
+          !(searching() && searched().trim() && shown().length === 0)
+        }
+      >
+        <Button
+          label={tr('Load more comments')}
+          variant="ghost"
+          size="sm"
+          onPress={() => void loadMore()}
+        />
+      </If>
       <If when={!loadingMore() && moreFailed() !== undefined}>
         <ErrorBanner
           text={tr("Couldn't load more comments: {0}", trMessage(moreFailed()))}
@@ -401,11 +433,11 @@ export function Comments(props: {
 
   return (
     <List
+      smoothWheel={smoothWheel()}
       ref={node => props.listRef?.(node)}
       each={shown()}
       keyExtractor={c => c.id}
       estimatedItemSize={ROW_ESTIMATE}
-      onLoadMore={loadMore}
       header={header}
       footer={footer()}
       style={{flex: 1}}
@@ -417,6 +449,7 @@ export function Comments(props: {
           creator={props.creator}
           post={props.post === true}
           onReplies={keepReplies}
+          threadOf={threadOf}
           video={canWrite() && !props.post ? props.id : undefined}
           onSeek={props.onSeek}
         />
@@ -425,9 +458,35 @@ export function Comments(props: {
   );
 }
 
+/** What is typed in a comment box, and how sending it went. */
+function newDraft() {
+  return {
+    text: signal(''),
+    sending: signal(false),
+    failedText: signal<string | null>(null),
+  };
+}
+
+/** What a comment has open under it. */
+function newThread() {
+  return {
+    open: signal(false),
+    replying: signal(false),
+    replies: signal<CommentRow[]>([]),
+    next: signal<string | null>(null),
+    loading: signal(false),
+    failed: signal<unknown>(undefined),
+    /** Whether a page of replies was read. */
+    fetched: false,
+    draft: newDraft(),
+  };
+}
+type Thread = ReturnType<typeof newThread>;
+
 /** One comment: avatar, author, when, the text, likes, and its replies. */
 function CommentView(props: {
   comment: CommentRow;
+  threadOf: (id: string) => Thread;
   post: boolean;
   reply?: boolean;
   /** Told the replies loaded under this comment. */
@@ -436,15 +495,16 @@ function CommentView(props: {
   creator?: Creator;
   onSeek?: (seconds: number) => void;
 }) {
-  const open = signal(false);
-  const replying = signal(false);
-  const replies = signal<CommentRow[]>([]);
+  const thread = () => props.threadOf(props.comment.id);
+  const open = () => thread().open();
+  const replying = () => thread().replying();
+  const replies = () => thread().replies();
+  const next = () => thread().next();
+  const loading = () => thread().loading();
+  const failed = () => thread().failed();
   effect(() => {
     if (replies().length > 0) props.onReplies?.(props.comment.id, replies());
   });
-  const next = signal<string | null>(null);
-  const loading = signal(false);
-  const failed = signal<unknown>(undefined);
   const size = () => (props.reply ? REPLY_AVATAR : AVATAR);
   /** Widens the picture's target to 48 points. */
   const slop = () => {
@@ -453,17 +513,25 @@ function CommentView(props: {
   };
 
   async function load(token: string) {
-    loading.set(true);
-    failed.set(undefined);
+    // The cell may show another comment by the time the page is here.
+    const into = thread();
+    if (into.loading()) return;
+    into.loading.set(true);
+    into.failed.set(undefined);
     try {
       const page = await YouTube.moreComments(token, props.post, language());
       expanding(EXPAND.thread, EASE_POINTS);
-      replies.set([...replies(), ...page.comments]);
-      next.set(page.continuation ?? null);
+      // The first page holds what was posted before it was read.
+      into.replies.set([
+        ...(into.fetched ? into.replies() : []),
+        ...page.comments,
+      ]);
+      into.fetched = true;
+      into.next.set(page.continuation ?? null);
     } catch (error) {
-      failed.set(error);
+      into.failed.set(error);
     } finally {
-      loading.set(false);
+      into.loading.set(false);
     }
   }
   function loadNext() {
@@ -473,12 +541,13 @@ function CommentView(props: {
   function toggle() {
     const token = props.comment.repliesToken;
     expanding(EXPAND.thread, EASE_POINTS);
-    if (open()) return open.set(false);
-    open.set(true);
-    if (replies().length === 0 && token) void load(token);
+    if (open()) return thread().open.set(false);
+    thread().open.set(true);
+    if (!thread().fetched && token) void load(token);
   }
 
   const reply = async (text: string): Promise<boolean> => {
+    const into = thread();
     const posted = await postComment(
       props.video ?? '',
       text,
@@ -486,9 +555,9 @@ function CommentView(props: {
       props.comment.replyParams ?? undefined,
     );
     if (posted) {
-      replies.set([...replies(), ownComment(text)]);
-      open.set(true);
-      replying.set(false);
+      into.replies.set([...into.replies(), ownComment(text)]);
+      into.open.set(true);
+      into.replying.set(false);
     }
     return posted;
   };
@@ -651,7 +720,7 @@ function CommentView(props: {
             <Pressable
               look="plain"
               accessibilityLabel={tr('Reply')}
-              onPress={() => replying.set(!replying())}
+              onPress={() => thread().replying.set(!replying())}
               style={{
                 marginLeft: space.sm,
                 paddingHorizontal: space.sm,
@@ -672,8 +741,9 @@ function CommentView(props: {
             <Composer
               hint={tr('Reply to {0}…', props.comment.author)}
               autoFocus
+              draft={thread().draft}
               onSubmit={reply}
-              onCancel={() => replying.set(false)}
+              onCancel={() => thread().replying.set(false)}
             />
           </View>
         </If>
@@ -722,6 +792,7 @@ function CommentView(props: {
                 {reply => (
                   <CommentView
                     comment={reply()}
+                    threadOf={props.threadOf}
                     creator={props.creator}
                     post={props.post}
                     onSeek={props.onSeek}
@@ -785,23 +856,32 @@ function Composer(props: {
   onSubmit: (text: string) => Promise<boolean>;
   onCancel?: () => void;
   thanksFor?: string;
+  /** Where the words are kept, when not with the box. */
+  draft?: ReturnType<typeof newDraft>;
 }) {
-  const text = signal('');
-  const sending = signal(false);
-  const failedText = signal<string | null>(null);
+  const local = newDraft();
+  const draft = () => props.draft ?? local;
+  const text = () => draft().text();
+  const sending = () => draft().sending();
+  const failedText = () => draft().failedText();
   const send = async () => {
+    const into = draft();
     const value = text().trim();
     if (!value || sending()) return;
-    sending.set(true);
+    into.sending.set(true);
     const posted = await props.onSubmit(value);
-    sending.set(false);
-    failedText.set(posted ? null : value);
-    if (posted) text.set('');
+    into.sending.set(false);
+    into.failedText.set(posted ? null : value);
+    if (posted) into.text.set('');
   };
+  /** The lines the words take, as the field last measured them. */
+  const written = signal(1);
+  const lines = () =>
+    text() === '' ? 1 : Math.max(1, Math.min(written(), COMPOSER_LINES));
   let field: InputRef | undefined;
   const put = (picked: string) => {
     if (field) field.insertText(picked);
-    else text.set(text() + picked);
+    else draft().text.set(text() + picked);
     field?.focus();
   };
   return (
@@ -814,8 +894,16 @@ function Composer(props: {
         autoFocus={props.autoFocus}
         disabled={sending()}
         maxLength={10000}
-        onChange={e => text.set(e.value)}
-        onSubmit={() => void send()}
+        multiline
+        onChange={e => draft().text.set(e.value)}
+        onContentSizeChange={e =>
+          written.set(Math.round(e.size.height / COMPOSER_LINE))
+        }
+        style={{
+          height: control.field + COMPOSER_LINE * (lines() - 1),
+          lineHeight: COMPOSER_LINE,
+          paddingVertical: (control.field - COMPOSER_LINE) / 2,
+        }}
       />
       <If
         when={

@@ -1,6 +1,10 @@
-import {Image, type JSX, signal, Text, View} from 'nsh';
+import {colorScheme, Image, type JSX, signal, Text, token, View} from 'nsh';
 import {Slider} from 'nsh/base';
+import {type ProgressStop, Skins} from 'lumtub-native';
+import {skin, warmNow} from '../app/appearance';
 import {clock} from '../app/clock';
+import {tint} from './colors';
+import {skinRevision} from './Surface';
 import {fingers, moving, type} from './tokens';
 
 /** The inset of the slider's rail in its track, in points: half its thumb. */
@@ -23,12 +27,38 @@ const EDGE = {position: 'absolute', top: 0, bottom: 0, width: 1.5} as const;
 /** The most stretches drawn; a video rarely has a dozen. */
 const SEGMENTS_AT_MOST = 64;
 
+/** Two small triangles above and below the spot a click would go to. */
+const pointed = (color: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="18"><path fill="${color}" d="M0 0h9L4.5 5zM0 18h9L4.5 13z"/></svg>`,
+  )}`;
+
 /** The picture shown over the pointer: [width] by [height] points, made by
  * [at] once, given the time under the pointer as it moves. */
 export interface SeekPreview {
   width: number;
   height: number;
   at: (seconds: () => number) => JSX.Element;
+}
+
+let stopsKey = '';
+let stopsNow: ProgressStop[] = [];
+
+/** The skin's gradient of the played part, which runs along the whole
+ * track, stretched to the part [played] of it that is drawn. Empty for a
+ * bar of one colour. */
+function gradient(played: number): string {
+  const dark = colorScheme() === 'dark';
+  const key = `${skin()}|${skinRevision()}|${dark}|${warmNow()}`;
+  if (key !== stopsKey) {
+    stopsKey = key;
+    stopsNow = Skins.progress(skin(), dark);
+  }
+  if (!stopsNow.length || played <= 0) return '';
+  const stops = stopsNow.map(
+    s => `${s.color} ${((s.place / played) * 100).toFixed(2)}%`,
+  );
+  return `linear-gradient(to right, ${stops.join(', ')})`;
 }
 
 /** The progress bar over a video (lib/ui/player_controls.dart
@@ -67,13 +97,20 @@ export function VideoSeekBar(props: {
   /** The pointer's place along the rail, 0 to 1; none while it is away. */
   const pointer = signal<{share: number} | undefined>(undefined);
   const width = signal(0);
+  /** Where a finger or a held button is dragging to, in seconds: touch has
+   * no hovering pointer to say so. */
+  const dragged = signal<number | undefined>(undefined);
+  const spot = () => {
+    const at = dragged();
+    return at === undefined ? pointer() : {share: share(at)};
+  };
   const column = () => (props.preview ? props.preview.width : 96);
   const left = () =>
     Math.min(
       Math.max(0, width() - column()),
       Math.max(
         0,
-        INSET + (pointer()?.share ?? 0) * (width() - INSET * 2) - column() / 2,
+        INSET + (spot()?.share ?? 0) * (width() - INSET * 2) - column() / 2,
       ),
     );
   return (
@@ -99,7 +136,7 @@ export function VideoSeekBar(props: {
       }
       onMouseLeave={() => pointer.set(undefined)}
     >
-      <If when={props.length > 0 ? pointer() : undefined}>
+      <If when={props.length > 0 ? spot() : undefined}>
         {at => (
           <View
             accessible={false}
@@ -188,15 +225,43 @@ export function VideoSeekBar(props: {
         max={Math.max(props.length, 1)}
         step={1}
         disabled={props.length <= 0}
-        onChangeEnd={e =>
-          props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)
+        onChange={e =>
+          dragged.set(Array.isArray(e.value) ? e.value[0] : e.value)
         }
+        onChangeEnd={e => {
+          dragged.set(undefined);
+          props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value);
+        }}
         style={{height: tall()}}
         trackClass={`${fingers() ? 'h-10' : 'h-5'} justify-center px-1.75`}
         indicatorClass={`h-[3.5px] rounded-full bg-on-video/20 group-hover:h-[5px] ${moving('transition-all')}`}
         rangeClass="rounded-full bg-progress"
         thumbClass={`w-3.5 h-3.5 rounded-full bg-progress scale-80 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-on-video ${moving('transition-transform')}`}
       />
+      <If when={gradient(share(props.position))}>
+        {image => (
+          <View
+            accessible={false}
+            class={`h-[3.5px] group-hover:h-[5px] ${moving('transition-all')}`}
+            style={{
+              position: 'absolute',
+              left: INSET,
+              right: INSET,
+              pointerEvents: 'none',
+            }}
+          >
+            <View
+              testID="seek-gradient"
+              class="rounded-full"
+              style={{
+                width: `${share(props.position) * 100}%`,
+                height: '100%',
+                backgroundImage: image(),
+              }}
+            />
+          </View>
+        )}
+      </If>
       <If when={segments().length > 0}>
         <View
           accessible={false}
@@ -254,6 +319,22 @@ export function VideoSeekBar(props: {
             }}
           />
         </View>
+      </If>
+      <If when={props.length > 0 ? pointer() : undefined}>
+        {at => (
+          <Image
+            src={pointed(tint('progress'))}
+            accessible={false}
+            style={{
+              position: 'absolute',
+              left: INSET + at().share * (width() - INSET * 2) - 4.5,
+              top: tall() / 2 - 9,
+              width: 9,
+              height: 18,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
       </If>
       <View
         accessible={false}

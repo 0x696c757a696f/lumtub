@@ -63,13 +63,16 @@ export function Pressable(
     look?: PressableLook;
     /** Gives the caller whether a TV's remote is on it. */
     remote?: (on: () => boolean) => void;
+    /** Gives the caller its focus on a TV. */
+    focus?: (focus: () => void) => void;
   },
 ) {
-  const [own, rest] = split(props, ['look', 'remote']);
+  const [own, rest] = split(props, ['look', 'remote', 'focus']);
   // On a TV a stop of the remote, with the rows' focus wash (docs/TV.md,
   // focus: 20 % of the text colour).
   const stop = tv() ? tvStop({off: () => props.disabled}) : null;
   if (stop) own.remote?.(stop.focused);
+  if (stop) own.focus?.(stop.focus);
   return (
     <RippleButton
       {...rest}

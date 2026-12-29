@@ -473,7 +473,11 @@ function Explained(props: {line: Line; close: () => void}) {
     if (player?.id() === line.video && lineAround(player.lines(), line.at) >= 0)
       return () => player.hear(line.at);
     return tongue()
-      ? () => void WordCards.say(line.text, tongue(), [], 100)
+      ? () => {
+          // A video playing elsewhere would be heard over it.
+          linePlayer()?.pause(true);
+          void WordCards.say(line.text, tongue(), [], 100);
+        }
       : undefined;
   };
   return (

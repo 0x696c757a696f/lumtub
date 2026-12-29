@@ -1,12 +1,4 @@
-import {
-  effect,
-  type JSX,
-  Scroll,
-  type ScrollRef,
-  signal,
-  untracked,
-  View,
-} from 'nsh';
+import {effect, type JSX, type ScrollRef, signal, untracked, View} from 'nsh';
 import {tick} from '../app/haptics';
 import {tr} from '../app/l10n';
 import {tv} from '../app/tv';
@@ -16,6 +8,7 @@ import {Chips} from './Chips';
 import {FittingTabs, labelWidth, tabsScroll} from './FittingTabs';
 import {createGlide} from './Glide';
 import type {IconName} from './icons';
+import {SideScroll} from './SideScroll';
 import {motionReduced, space} from './tokens';
 
 /** How far a strip fades at an edge it goes on past. */
@@ -71,28 +64,24 @@ export function ChipStrip<T>(props: {
     if (!props.selected(item)) tick();
     props.onPick(item);
   };
-  // The remote's own focus moves a TV's strip.
-  if (!tv())
-    effect(() => {
-      const place = glide.place();
-      const [seen, all] = [room(), content()];
-      if (!place || all <= seen) return;
-      const middle = place.x + (place.width - seen) / 2;
-      untracked(() =>
-        scroll?.scrollTo({
-          x: Math.max(0, Math.min(all - seen, middle)),
-          animated: !motionReduced(),
-        }),
-      );
-    });
+  effect(() => {
+    const place = glide.place();
+    const [seen, all] = [room(), content()];
+    if (!place || all <= seen) return;
+    const middle = place.x + (place.width - seen) / 2;
+    untracked(() =>
+      scroll?.scrollTo({
+        x: Math.max(0, Math.min(all - seen, middle)),
+        animated: !motionReduced(),
+      }),
+    );
+  });
   return (
     <View style={{flexDirection: 'row', alignItems: 'center', gap: space.xs}}>
-      <Scroll
-        ref={(view: ScrollRef) => (scroll = view)}
-        horizontal
-        scrollbar={false}
+      <SideScroll
+        ref={view => (scroll = view)}
         fadingEdgeLength={FADE}
-        onLayout={e => room.set(e.bounds.size.width)}
+        onRoom={width => room.set(width)}
         style={{flexShrink: 1}}
       >
         <View
@@ -125,8 +114,8 @@ export function ChipStrip<T>(props: {
             )}
           </Each>
         </View>
-      </Scroll>
-      <If when={!tv() && overflows()}>
+      </SideScroll>
+      <If when={overflows()}>
         <ShowAll
           items={props.items}
           label={props.label}

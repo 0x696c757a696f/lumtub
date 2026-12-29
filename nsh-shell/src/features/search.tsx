@@ -13,7 +13,7 @@ import {ChannelRow} from './channel';
 import {PagedList} from './feed';
 import {DURATIONS} from '../app/durations';
 import {stillListed} from '../app/filters';
-import {language, tr, trn} from '../app/l10n';
+import {keyNames, language, tr, trn} from '../app/l10n';
 import {tick} from '../app/haptics';
 import {back} from '../app/nav';
 import {tv} from '../app/tv';
@@ -91,7 +91,7 @@ export function SearchResults(props: {
           subtitle={loading() ? tr('Searching…') : counted(found())}
         />
         <Button
-          label={tr('Back (Alt+←)')}
+          label={keyNames(tr('Back (Alt+←)'))}
           icon="arrowLeft"
           iconOnly
           variant="ghost"

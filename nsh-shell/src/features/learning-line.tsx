@@ -9,7 +9,7 @@ import {tr} from '../app/l10n';
 import {learningState, noticePacks, refreshLearning} from '../app/learning';
 import {subtitleLook} from '../app/preferences';
 import type {Rect} from '../app/stage';
-import {onGlass, Pressable, RubyLine} from '../ui';
+import {type Ground, onGlass, Pressable, RubyLine} from '../ui';
 import {
   LINE_WIDTH,
   subtitleColor,
@@ -17,6 +17,20 @@ import {
   SubtitleText,
 } from './ui-subtitle';
 import {openedIn, openWord} from './word-card';
+
+/** On yellow or amber subtitles the amber of a hard word cannot be told
+ * apart: those take light blue (`_hardColorOn`). */
+const onAmber: Ground = Object.create(onGlass, {hard: {value: '#7fdbff'}});
+
+function groundFor(rgb: number): Ground {
+  const [r, g, b] = [rgb >> 16, (rgb >> 8) & 255, rgb & 255];
+  const [most, least] = [Math.max(r, g, b), Math.min(r, g, b)];
+  if (most === least || most !== Math.max(r, g)) return onGlass;
+  const hue =
+    60 * (most === r ? (g - b) / (most - least) : 2 + (b - r) / (most - least));
+  const amber = hue >= 20 && hue <= 75 && (most - least) / most > 0.35;
+  return amber ? onAmber : onGlass;
+}
 
 /** How long playback waits after the pointer leaves the line, in ms. */
 const RESUME_AFTER = 350;
@@ -73,8 +87,6 @@ const plain = (text: string): WordView[] => [
 ];
 
 export function LearningLine(props: LearningLineProps) {
-  /** The line the translation was pressed to show on. */
-  let pressedOn = '';
   let waiting: ReturnType<typeof setTimeout> | undefined;
   /** The pointer on the line stopped playback, which goes on after. */
   let held = false;
@@ -131,21 +143,7 @@ export function LearningLine(props: LearningLineProps) {
     if (opening) held = false;
   };
 
-  // A new translation hides the one pressed to show (模糊翻译).
-  effect(() => {
-    const clean = cleaned(props.second);
-    untracked(() => {
-      if (!props.revealed) pressedOn = '';
-      else if (clean && clean !== pressedOn) {
-        if (pressedOn) props.onRevealed(false);
-        else pressedOn = clean;
-      }
-    });
-  });
-  const reveal = () => {
-    pressedOn = cleaned(props.second);
-    props.onRevealed(!props.revealed);
-  };
+  const reveal = () => props.onRevealed(!props.revealed);
 
   /** A held finger picks words: no swipe meanwhile. */
   const picking = signal(false);
@@ -218,7 +216,7 @@ export function LearningLine(props: LearningLineProps) {
               color={subtitleColor(look().color)}
               bold={look().bold}
               font={SubtitleStyle.face(look().font, props.language)}
-              ground={onGlass}
+              ground={groundFor(look().color)}
               outline={sizes().outline}
               background={look().background}
               chosen={openedIn(props.text)}

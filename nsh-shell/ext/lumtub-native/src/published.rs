@@ -43,10 +43,14 @@ fn policy_files(folder: &Path) -> (PathBuf, PathBuf) {
 pub(crate) fn load() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
+        crate::proxy::carry_pictures();
         let Some(folder) = folder() else { return };
         stream_config::load(&folder);
         let (policy, signature) = policy_files(&folder);
-        if let (Ok(policy), Ok(signature)) = (std::fs::read(policy), std::fs::read(signature)) {
+        // The Flutter app kept its signature under a name ending `.sig3`.
+        let kept =
+            std::fs::read(&signature).or_else(|_| std::fs::read(signature.with_extension("sig3")));
+        if let (Ok(policy), Ok(signature)) = (std::fs::read(policy), kept) {
             let taken = trust_policy::take(&policy, &signature, now());
             if let Some(error) = taken.error {
                 crate::app_warn!("the kept trust policy was not taken: {error}");
@@ -181,13 +185,15 @@ pub struct Published;
 
 #[module]
 impl Published {
-    /// Looks for newer stream settings and, with [updates] (the updates
-    /// are checked by themselves), a newer trust policy.
+    /// With [updates] (the updates are checked by themselves), looks for
+    /// newer stream settings and a newer trust policy.
     pub async fn check(updates: bool) -> Result<(), String> {
         on_core(async move {
-            newer_stream_settings().await;
-            if updates && let Err(e) = policy().await {
-                crate::app_warn!("could not update the trust policy: {e}");
+            if updates {
+                newer_stream_settings().await;
+                if let Err(e) = policy().await {
+                    crate::app_warn!("could not update the trust policy: {e}");
+                }
             }
             Ok(())
         })

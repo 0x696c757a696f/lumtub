@@ -255,12 +255,14 @@ export function WithTvVideoMenu(
     open: boolean;
     onOpenChange: (open: boolean) => void;
     children: JSX.Element;
+    /** A playlist: it has no video's menu. */
+    disabled?: boolean;
   },
 ) {
   const popup = tvPopup();
   const look = computed(() => menuLook(asSheet(), 'origin-top-left'));
   return (
-    <If when={videoMenu()} else={props.children}>
+    <If when={props.disabled ? undefined : videoMenu()} else={props.children}>
       {menu => (
         <ContextMenu
           trigger={props.children}

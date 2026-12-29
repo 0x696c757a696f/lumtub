@@ -43,6 +43,8 @@ const FETCH_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 const KEPT_IN_DB: usize = 500;
 /// The origins recognized subtitles are kept under.
 const ORIGINS: [&str; 2] = ["machine-local", "machine-cloud"];
+/// The largest subtitle file of an earlier version that is taken in.
+const MOST_OLD: u64 = 4 << 20;
 /// The most of a subtitle file read back.
 const MOST_VTT: u64 = 16 << 20;
 
@@ -419,11 +421,10 @@ async fn make(
         if !vtt.contains("-->") {
             return Err(message("No speech was recognized", &[]));
         }
-        let language = heard
+        let answered = heard
             .first()
-            .and_then(|(_, answer)| language_tag(answer.get("language")))
-            .or(hint)
-            .unwrap_or_else(|| "und".to_owned());
+            .and_then(|(_, answer)| language_tag(answer.get("language")));
+        let language = label(&spoken, answered.or(hint));
         crate::app_info!("speech recognition: {id} in {} part(s)", heard.len());
         if let Some(db) = crate::summary::database()
             && let Err(e) = store_texts::put_transcript(
@@ -448,6 +449,39 @@ async fn make(
     .await;
     let _ = tokio::fs::remove_dir_all(&folder).await;
     done
+}
+
+/// The language the subtitles are listed under: the video's own tag when it
+/// states one, which keeps the Chinese script, else what was [heard].
+fn label(spoken: &str, heard: Option<String>) -> String {
+    plain_tag(spoken)
+        .then(|| spoken.to_owned())
+        .or(heard)
+        .unwrap_or_else(|| "und".to_owned())
+}
+
+/// Takes the subtitles of video [id] that versions before lumtub.db kept as
+/// `speech/<id>.<language>.vtt` beside it into [db]; the language and text.
+fn moved_in(db: &str, id: &str) -> Option<(String, String)> {
+    let folder = Path::new(db).parent()?.join("speech");
+    let prefix = format!("{id}.");
+    let (path, language) = std::fs::read_dir(folder).ok()?.find_map(|entry| {
+        let entry = entry.ok()?;
+        let name = entry.file_name().into_string().ok()?;
+        let language = name.strip_prefix(&prefix)?.strip_suffix(".vtt")?;
+        plain_tag(language).then(|| (entry.path(), language.to_owned()))
+    })?;
+    if std::fs::metadata(&path).ok()?.len() > MOST_OLD {
+        return None;
+    }
+    let body = std::fs::read_to_string(&path).ok()?;
+    match store_texts::put_transcript(db, id, &language, "machine-cloud", "", &body, KEPT_IN_DB) {
+        Ok(_) => {
+            let _ = std::fs::remove_file(&path);
+        }
+        Err(e) => crate::app_warn!("speech recognition: could not keep subtitles: {e:?}"),
+    }
+    Some((language, body))
 }
 
 /// 语音识别 for TSX.
@@ -478,13 +512,15 @@ impl Speech {
         }
         let db = crate::summary::database()?;
         let origins = ORIGINS.map(str::to_owned);
-        let found = store_texts::transcripts(&db, &id, &origins)
+        let (language, body) = store_texts::transcripts(&db, &id, &origins)
             .map_err(|e| crate::app_warn!("speech recognition: could not read lumtub.db: {e:?}"))
             .ok()?
             .into_iter()
-            .find(|t| plain_tag(&t.lang))?;
-        let path = file_for(&id, &found.lang, &found.body)?;
-        listed(source, &found.lang, path)
+            .find(|t| plain_tag(&t.lang))
+            .map(|t| (t.lang, t.body))
+            .or_else(|| moved_in(&db, &id))?;
+        let path = file_for(&id, &language, &body)?;
+        listed(source, &language, path)
     }
 
     /// The translations listed after the speech subtitle in `language`.
@@ -519,6 +555,13 @@ impl Speech {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_videos_own_tag_names_the_recognized_subtitles() {
+        assert_eq!(label("zh-Hant", Some("zh".to_owned())), "zh-Hant");
+        assert_eq!(label("", Some("ja".to_owned())), "ja");
+        assert_eq!(label("", None), "und");
+    }
 
     #[test]
     fn yt_dlp_saves_the_smallest_audio_and_prints_where() {

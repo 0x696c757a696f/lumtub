@@ -13,6 +13,7 @@ import {
   windowSize,
 } from 'nsh';
 import {type BookCard, ReviewText, Reviews, WordMedia} from 'lumtub-native';
+import {wordFace} from '../app/appearance';
 import {isPhone, textGrowth, touchFirst} from '../app/form';
 import {clockOf} from '../app/clock';
 import {tr} from '../app/l10n';
@@ -474,7 +475,7 @@ function Back(props: SceneProps & {ground: Ground}) {
           <CardLine
             card={card()}
             color={props.ground.learning}
-            style={body()}
+            style={{...body(), fontFamily: wordFace(card().language)}}
           />
         </Row>
       </If>

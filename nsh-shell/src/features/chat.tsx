@@ -18,7 +18,7 @@ import {Account, type ChatLine} from 'lumtub-native';
 import type {ChatFeed, Pinned} from '../app/chat';
 import {clock} from '../app/clock';
 import {account} from '../app/account';
-import {tr, trMessage} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {
   CHAT_VIEWS,
   chatView,
@@ -41,6 +41,7 @@ import {
   Spinner,
   TextInput,
   type,
+  smoothWheel,
 } from '../ui';
 import {openChannel} from './channel';
 import {
@@ -262,6 +263,7 @@ function LiveList(props: {
   return (
     <View style={{flex: 1}}>
       <List
+        smoothWheel={smoothWheel()}
         ref={node => (list = node)}
         each={shown()}
         keyExtractor={m => m.id}
@@ -587,10 +589,10 @@ function ChatInput(props: {video: string}) {
   const tries = signal(0);
   const box = resource(
     () =>
-      `${props.video} ${account().webSignIns} ${account().webSignedIn} ${tries()}`,
+      `${props.video} ${account().webSignIns} ${account().webSignedIn} ${language()} ${tries()}`,
     async () => {
       try {
-        return await Account.chatBox(props.video);
+        return await Account.chatBox(props.video, language());
       } catch {
         return {params: null, closed: "Couldn't open the chat box", emojis: []};
       }

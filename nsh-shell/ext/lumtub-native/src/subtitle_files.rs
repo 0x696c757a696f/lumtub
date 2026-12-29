@@ -171,7 +171,9 @@ pub(crate) fn add(
     http::runtime().spawn(async move {
         let shown = load(&player, generation, &url, flag, (slot, ask), added).await;
         if slot.is(ask) {
-            player.subtitle_came(generation, std::ptr::eq(slot, &SECOND));
+            let second = std::ptr::eq(slot, &SECOND);
+            player.subtitle_came(generation, second);
+            (player.emit)("subtitleCame", serde_json::json!({"second": second}));
         }
         if let Some(source) = shown {
             fetch_fonts(&player, generation, &source).await;
@@ -621,6 +623,49 @@ fn speech_of(url: &str) -> Option<String> {
     let lang = param(url, "lang").unwrap_or_default();
     (youtube && before.ends_with("/api/timedtext") && !is_asr(url) && !lang.is_empty())
         .then(|| edited(url, &["tlang", "name", "kind"], &[("kind", "asr")]))
+}
+
+/// The whole track at [url] to be saved, as the player shows it: rolling
+/// captions in whole lines, and a translation YouTube does not give made
+/// here (`wholePathFor`).
+pub(crate) async fn whole(url: &str) -> Option<String> {
+    let url = url.to_owned();
+    http::runtime()
+        .spawn(async move { whole_here(&url).await })
+        .await
+        .ok()
+        .flatten()
+}
+
+async fn whole_here(url: &str) -> Option<String> {
+    let in_lines = |text: String| {
+        if is_asr(url) || core_cues::rolls(&text) {
+            write(&line_cues(&caption_lines::lines_of(&core_cues::cues(
+                &text,
+            ))))
+        } else {
+            text
+        }
+    };
+    let Some(source) = source_of(url) else {
+        return get(url).await.ok().map(in_lines);
+    };
+    let original = get(&source.url).await.ok()?;
+    if !translates_itself(url)
+        && let Ok(text) = download(url).await
+        && core_cues::may_be_written_in(&text, &source.target)
+        && (core_cues::in_other_script(&source.target) || !core_cues::same_words(&text, &original))
+    {
+        let text = in_lines(text);
+        return Some(church::apply(&text, &source.target, church::playing(), ""));
+    }
+    let job = Arc::new(Job::new(&source.target, &source.from));
+    let rolling = is_asr(&source.url) || core_cues::rolls(&original);
+    let mut plan = Plan::new(&original, rolling, job.chunk_length());
+    for batch in plan.order(0).chunks(CONCURRENCY) {
+        plan.run(&job, batch).await.ok()?;
+    }
+    Some(plan.file())
 }
 
 /// The text at [url]; the status YouTube answered with (0 when there was
@@ -1175,6 +1220,7 @@ async fn follow(
             break;
         }
         let shown = reload(&player, generation, &file.to_string_lossy());
+        (player.emit)("subtitleGrew", serde_json::json!({}));
         if plan.done() {
             return;
         }

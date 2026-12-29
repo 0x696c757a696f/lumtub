@@ -35,8 +35,14 @@ export function flyBullets(o: {
   command: (name: string, args: object) => void;
 }): void {
   const moments = signal<ChatLine[]>([]);
-  const add = (lines: ChatLine[]) =>
-    lines.length > 0 && o.command('danmakuAdd', {messages: lines.map(bullet)});
+  // The player takes this many at once; a long replay goes in pieces.
+  const most = 2000;
+  const add = (lines: ChatLine[]) => {
+    for (let at = 0; at < lines.length; at += most)
+      o.command('danmakuAdd', {
+        messages: lines.slice(at, at + most).map(bullet),
+      });
+  };
   const wanted = () => danmaku().enabled && (o.chat() || danmaku().comments);
   // The comments are read once, the first time they are wanted.
   let read = false;

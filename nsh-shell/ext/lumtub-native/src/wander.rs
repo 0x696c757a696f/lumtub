@@ -257,6 +257,8 @@ fn view(answer: &Value) -> WanderView {
         .filter_map(|key| answer.get(key).and_then(Value::as_array))
         .flatten()
         .filter(|s| s.get("enabled").and_then(Value::as_bool).unwrap_or(false))
+        // What Wander found itself is no collection to choose.
+        .filter(|s| s.get("id").and_then(Value::as_str) != Some("found"))
         .filter_map(|s| {
             let id = s.get("id")?.as_str()?.to_owned();
             let title = s

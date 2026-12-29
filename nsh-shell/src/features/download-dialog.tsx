@@ -2,6 +2,7 @@ import {
   computed,
   effect,
   type JSX,
+  platform,
   resource,
   Scroll,
   signal,
@@ -43,6 +44,7 @@ import {
   type,
 } from '../ui';
 import {SwitchRow} from './setting-tiles';
+import {withTrack} from './subtitle-panel';
 import {download, QUALITIES, recordLive} from './downloads';
 import {formatBytes} from '../app/local-data';
 
@@ -155,7 +157,7 @@ function subtitleLabel(s: Subtitle, name: string | undefined): string {
   const named = name || s.name || s.language;
   if (s.kind === 'automatic') return tr('{0} (auto-generated)', named);
   if (s.kind === 'translated') return tr('{0} (auto-translated)', named);
-  return named;
+  return withTrack(s, named);
 }
 
 /** The names of [list]'s languages in the interface language. */
@@ -178,10 +180,13 @@ function namesOf(list: () => Subtitle[]) {
 async function saveExtra(save: () => Promise<string>): Promise<void> {
   try {
     const path = await save();
-    say(tr('Saved: {0}', path.split(/[\\/]/).pop() ?? path), {
-      label: tr('Open folder'),
-      run: () => Downloads.reveal(path),
-    });
+    say(
+      tr('Saved: {0}', path.split(/[\\/]/).pop() ?? path),
+      // Only a computer can open the folder.
+      platform.os === 'android' || platform.os === 'ios'
+        ? undefined
+        : {label: tr('Open folder'), run: () => Downloads.reveal(path)},
+    );
   } catch (e: unknown) {
     say(tr('Could not save: {0}', trMessage(e)));
   }

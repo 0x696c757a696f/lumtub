@@ -79,6 +79,7 @@ import {
   TextField,
   type,
   fingers,
+  smoothWheel,
 } from '../ui';
 import {Feed} from './feed';
 import {WanderView} from './wander';
@@ -337,6 +338,7 @@ function ZoneRail(props: ZoneListProps) {
   return (
     <View style={{flex: 1}}>
       <Scroll
+        smoothWheel={smoothWheel()}
         style={{
           flex: 1,
           paddingStart: space.sm,
@@ -392,6 +394,10 @@ function ZoneStrip(
   let scroll: ScrollRef | undefined;
   let offset = 0;
   const atStart = signal(true);
+  const at = signal(0);
+  const room = signal(0);
+  const atEnd = () =>
+    at() >= (props.zones.length + EXTRAS.length) * tileWidth() - room() - 1;
   const by = (tiles: number) => {
     offset = Math.max(
       0,
@@ -429,7 +435,9 @@ function ZoneStrip(
         onScroll={e => {
           offset = e.offset.x;
           atStart.set(offset <= 0);
+          at.set(offset);
         }}
+        onLayout={e => room.set(e.bounds.size.width)}
         style={{flex: 1}}
       >
         <View style={{flexDirection: 'row'}}>
@@ -461,12 +469,13 @@ function ZoneStrip(
           </Each>
         </View>
       </Scroll>
-      <View style={ARROW_SLOT}>
+      <View style={{...ARROW_SLOT, opacity: atEnd() ? 0 : 1}}>
         <Button
           label={tr('Scroll right')}
           icon="caretRight"
           iconOnly
           variant="ghost"
+          disabled={atEnd()}
           onPress={() => by(4)}
         />
       </View>
@@ -801,7 +810,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   };
   /** The filters that are set, the narrowest first, each with what takes
    * it off (`_loosen`). */
-  const loosen = (): {label: string; take: () => void}[] => [
+  const loosen = (): {
+    label: string;
+    take: () => void;
+    /** Not one of the filters the filter button counts. */
+    uncounted?: boolean;
+  }[] => [
     ...(exploreQuality() !== 'any'
       ? [
           {
@@ -834,6 +848,29 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           },
         ]
       : []),
+    ...(counted() && period() !== 'any'
+      ? [
+          {
+            label: tr(PERIODS.find(p => p.value === period())?.label ?? ''),
+            take: () => period.set('any'),
+            uncounted: true,
+          },
+        ]
+      : []),
+    ...[inner(), sub()].flatMap((z, i) =>
+      z && !zone().mix
+        ? [
+            {
+              label: nameOf(z),
+              take: () => {
+                innerKey.set(null);
+                if (i === 1) subKey.set(null);
+              },
+              uncounted: true,
+            },
+          ]
+        : [],
+    ),
     ...(exploreRegion()
       ? [
           {
@@ -858,6 +895,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     zone().mix
       ? ''
       : inner()?.tradition || sub()?.tradition || zone().tradition;
+  const filtersSet = () => loosen().filter(l => !l.uncounted).length;
   const what = () =>
     [zone(), sub(), inner()].flatMap(z => (z ? [nameOf(z)] : [])).join(' · ');
 
@@ -868,8 +906,11 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     const alike = tabsOf(next) === tabsOf(now) && isLive(next) === isLive(now);
     wandering.set(false);
     section.set(next);
-    subKey.set(null);
-    innerKey.set(null);
+    // The sub-category is kept while the section and the zone stay.
+    if (next !== now) {
+      subKey.set(null);
+      innerKey.set(null);
+    }
     if (!alike || !modes().some(m => m.value === mode()))
       mode.set(defaultMode(next));
   };
@@ -877,7 +918,16 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     const next = zonesFor(from)[index];
     if (!next) return;
     if (next.opens) return showSection(next.opens);
-    if (next.mix) mixRound.set(mixRound() + 1);
+    const other =
+      next.key !==
+      (zonesFor(from).find(z => z.key === picked()[from]) ?? zonesFor(from)[0])
+        ?.key;
+    // The mixed All is searched anew only when another zone was shown.
+    if (next.mix && (other || from !== section())) mixRound.set(mixRound() + 1);
+    if (other) {
+      subKey.set(null);
+      innerKey.set(null);
+    }
     picked.set({...picked(), [from]: next.key});
     showSection(from);
   };
@@ -1068,11 +1118,14 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             <Icon name="arrowsClockwise" size={size} tone="primary" />
           )}
           variant="chip"
+          disabled={busy()}
           onPress={() => mixRound.set(mixRound() + 1)}
         />
       </If>
     </>
   );
+  /** Whether the list shown is still loading. */
+  let busy: () => boolean = () => false;
   const header = () => (
     <View style={{paddingBottom: space.lg}}>
       {title(subtitle())}
@@ -1161,13 +1214,41 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
             items={modes()}
             compact
             trailing={
-              <Button
-                label={tr('Filters')}
-                icon="funnel"
-                iconOnly
-                variant={loosen().length > 0 ? 'primary' : 'ghost'}
-                onPress={() => dialog.set('filters')}
-              />
+              <View>
+                <Button
+                  label={
+                    filtersSet() > 0
+                      ? `${tr('Filters')} (${filtersSet()})`
+                      : tr('Filters')
+                  }
+                  icon="funnel"
+                  iconOnly
+                  variant={filtersSet() > 0 ? 'primary' : 'ghost'}
+                  onPress={() => dialog.set('filters')}
+                />
+                <If when={filtersSet() > 0}>
+                  <View
+                    class="bg-destructive"
+                    style={{
+                      pointerEvents: 'none',
+                      position: 'absolute',
+                      top: 0,
+                      right: 0,
+                      minWidth: 16,
+                      height: 16,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text
+                      class="text-destructive-foreground"
+                      style={{fontSize: 11, lineHeight: 16, fontWeight: '600'}}
+                    >
+                      {String(filtersSet())}
+                    </Text>
+                  </View>
+                </If>
+              </View>
             }
           />
         }
@@ -1195,8 +1276,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
   const refused = signal(false);
   const REFUSED =
     'YouTube stopped answering for now. Try again in a few minutes.';
+  /** How much further a language is looked for than at first, and for
+   * which list. */
+  const further = signal({of: '', depth: 0});
+  const depth = () => (further().of === baseKey() ? further().depth : 0);
+  const listKey = () => `${baseKey()}:${depth()}`;
   /** What the list shown depends on. */
-  const listKey = () =>
+  const baseKey = () =>
     `explore:${queries().join('|')}:${mode()}:${counted() ? period() : ''}:${duration()}:${exploreRegion()}:${exploreLanguage()}:${exploreQuality()}:${beforeAi()}:${language()}:${tradition()}`;
   /** The list last asked for: asked for again, it is searched anew. */
   let asked = '';
@@ -1221,7 +1307,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     const page = await YouTube.explore(
       queries(),
       mode(),
-      period(),
+      // The chosen time counts for Popular and Long videos only; Frontier's
+      // Selected keeps to the past year.
+      counted()
+        ? period()
+        : section() === 'frontier' && mode() === 'curated' && !beforeAi()
+          ? 'year'
+          : 'any',
       continuation,
       language(),
       tradition(),
@@ -1239,6 +1331,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         own: own(),
         leftOut: leftOut(),
         anew,
+        depth: depth(),
       },
     );
     // Another list was opened meanwhile.
@@ -1293,7 +1386,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     };
   };
   /** Keep looking, and a chip for each filter set that takes it off. */
-  const loosenOrGoOn = (goOn: boolean) => (
+  const loosenOrGoOn = (goOn?: () => void) => (
     <Chips
       items={loosen()}
       label={l => tr('Without {0}', l.label)}
@@ -1306,12 +1399,29 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           <Button
             label={tr('Keep looking')}
             icon="magnifyingGlass"
-            onPress={() => stopped.set(false)}
+            onPress={goOn}
           />
         ) : undefined
       }
     />
   );
+  const keepLooking = () => stopped.set(false);
+  /** The list's own paging, once it is made. */
+  let paging: {hasMore: () => boolean; more: () => void} | undefined;
+  /** What Keep looking does where no video is shown: goes on with a load
+   * that stopped, looks for the language further down, or reads the next
+   * page. */
+  const goOnFromNothing = () => {
+    if (stopped()) return keepLooking;
+    if (spoken() && read() > 0)
+      return () =>
+        further.set({
+          of: baseKey(),
+          // The check gives up after 240 videos at first, then twice, ...
+          depth: Math.max(depth() + 1, Math.floor(read() / 240)),
+        });
+    return paging?.hasMore() ? paging.more : undefined;
+  };
   const feed = () => (
     <If
       when={!wandering()}
@@ -1332,8 +1442,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           continuation && page < MAX_PAGES ? explore(continuation) : null
         }
         onOpen={props.onOpen}
-        header={header}
+        header={(_, loading) => {
+          busy = loading;
+          return header();
+        }}
         halt={stopped}
+        paging={p => (paging = p)}
         rest={shown => (
           <If when={stopped() && shown > 0}>
             <View style={{padding: space.lg, gap: space.sm}}>
@@ -1349,11 +1463,13 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
               >
                 {lookedFor()}
               </Text>
-              {loosenOrGoOn(true)}
+              {loosenOrGoOn(keepLooking)}
             </View>
           </If>
         )}
-        empty={<Notice {...nothing()} extra={loosenOrGoOn(stopped())} />}
+        empty={
+          <Notice {...nothing()} extra={loosenOrGoOn(goOnFromNothing())} />
+        }
       />
     </If>
   );

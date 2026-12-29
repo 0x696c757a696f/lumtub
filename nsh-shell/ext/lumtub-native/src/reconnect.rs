@@ -217,6 +217,10 @@ impl Watch {
             shared.refusals += 1;
             if shared.refusals == 2 {
                 shared.quick_off = Some(now + QUICK_OFF);
+                // Not visionOS alone again: it was just refused.
+                if !cfg!(test) {
+                    crate::ytdlp::ask_default_clients(Some(QUICK_OFF));
+                }
             }
             // A yt-dlp behind YouTube's latest change looks like this too.
             if shared.refusals == 3 && !cfg!(test) {

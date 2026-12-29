@@ -7,6 +7,8 @@
 //! (lib/learning/sentence_explainer.dart).
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use nsh_core::prelude::*;
@@ -19,6 +21,7 @@ use crate::learning_entries::{
     english_segment, romanize_korean, wiktionary_lookup, wiktionary_segment,
 };
 use crate::learning_japanese::Entry as JapaneseEntry;
+use crate::learning_level::KNOWN_CHANCE;
 use crate::learning_license::hex;
 use crate::learning_store::{Known, Word, now_ms, word_key, write_atomic, write_synced};
 use crate::learning_text::{
@@ -740,6 +743,33 @@ impl WordCards {
         Some(views)
     }
 
+    /// A key line's pieces: the words being learnt and those likely new are
+    /// marked whatever the subtitles show; none while not ready.
+    pub fn key_line(text: String) -> Option<Vec<WordView>> {
+        let mut s = state();
+        let tokens = words_of(&mut s, &text)?;
+        let marking = s.unlocked();
+        let chance = chances(&mut s, &tokens, false);
+        let views = tokens.iter().zip(chance).map(|(t, chance)| {
+            let word = t.is_word && marking;
+            let learning = word && is_learning(&mut s, t);
+            let known = word && (knows(&mut s, t) || chance >= KNOWN_CHANCE);
+            WordView {
+                text: t.text.clone(),
+                reading: None,
+                is_word: t.is_word,
+                language: t.language().to_owned(),
+                hard: false,
+                known,
+                learning,
+                unknown: word && !known && !learning && counts(t),
+                hidden: false,
+                saved: t.is_word && saved(&s, t.language(), t.key()),
+            }
+        });
+        Some(views.collect())
+    }
+
     /// Opens the words `first` to `last` (the same for one word) of the
     /// pieces `line` gave for `sentence`, as a phrase when several: counts
     /// the lookup (the free ones run out without the pack), notes it for
@@ -928,6 +958,7 @@ impl WordCards {
         word.insert("word".into(), text.clone().into());
         word.insert("language".into(), language.into());
         word.insert("kind".into(), "sentence".into());
+        word.insert("key".into(), key.into());
         word.insert("sentence".into(), text.into());
         for (name, value) in [
             ("meaning", meaning),
@@ -1009,12 +1040,23 @@ impl WordCards {
 }
 
 pub(crate) fn save_learner(s: &State) {
-    let (file, text) = (s.learner.file.clone(), s.learner.save_text());
-    std::thread::spawn(move || {
-        if let Err(e) = write_synced(&file, &text) {
-            crate::app_error!("Could not save the learner model: {e}");
-        }
+    // One writer, in order; of saves waiting only the newest is written.
+    static WRITER: LazyLock<Mutex<Sender<(PathBuf, String)>>> = LazyLock::new(|| {
+        let (send, saves) = channel::<(PathBuf, String)>();
+        std::thread::spawn(move || {
+            while let Ok(mut save) = saves.recv() {
+                while let Ok(newer) = saves.try_recv() {
+                    save = newer;
+                }
+                if let Err(e) = write_synced(&save.0, &save.1) {
+                    crate::app_error!("Could not save the learner model: {e}");
+                }
+            }
+        });
+        Mutex::new(send)
     });
+    let save = (s.learner.file.clone(), s.learner.save_text());
+    let _ = WRITER.lock().expect("lock poisoned by a panic").send(save);
 }
 
 /// The meanings `meanings` puts first: the chosen language's, or the other's

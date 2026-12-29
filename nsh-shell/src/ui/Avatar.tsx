@@ -1,4 +1,5 @@
 import {Image, linkedSignal, Text, View} from 'nsh';
+import {PictureWarmth} from './PictureWarmth';
 import {duration} from './tokens';
 
 /** A channel's round picture, its initial while there is none
@@ -44,6 +45,7 @@ export function Avatar(props: {
           onError={() => picture.set('')}
           style={{width: '100%', height: '100%', objectFit: 'cover'}}
         />
+        <PictureWarmth />
       </If>
     </View>
   );

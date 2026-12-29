@@ -109,6 +109,12 @@ fn clean_font(font: &str) -> Option<String> {
 
 /// [font] as libmpv is asked for it here for a subtitle in [language].
 fn font_for_system(font: &str, language: &str) -> String {
+    // None is kept off Windows, where it stands for the default.
+    let font = if font.is_empty() && !cfg!(windows) {
+        DEFAULT_FONT
+    } else {
+        font
+    };
     if (cfg!(target_os = "ios") || font == DEFAULT_FONT)
         && let Some(family) = crate::font_packs::cjk_family(language)
     {
@@ -384,7 +390,7 @@ impl Style {
         self.look(
             shown_view(),
             cfg!(any(target_os = "android", target_os = "ios")),
-            SystemSettings::access().caption_scale.clamp(0.5, 3.0),
+            SystemSettings::access().caption_scale.clamp(0.25, 4.0),
         )
     }
 
@@ -596,10 +602,11 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
     let em = 32.0 * (1280.0f64 * 720.0 / (1920.0 * 1080.0)).sqrt();
     let margin = (24.0 + f64::from(100 - look.position.min(100)) * 4.0).round();
     let family = |font: &str| {
-        if font.is_empty() {
+        let face = font_for_system(font, "");
+        if face.is_empty() {
             "sans-serif".to_owned()
         } else {
-            font.to_owned()
+            face
         }
     };
     let (font, second_font) = (family(&look.font), family(&look.second_font));
@@ -922,7 +929,7 @@ impl SubtitleStyle {
             height,
             small,
             cfg!(any(target_os = "android", target_os = "ios")),
-            SystemSettings::access().caption_scale.clamp(0.5, 3.0),
+            SystemSettings::access().caption_scale.clamp(0.25, 4.0),
         )
     }
 
@@ -932,7 +939,14 @@ impl SubtitleStyle {
         if cfg!(any(target_os = "android", target_os = "ios")) {
             return font;
         }
-        font_for_system(&font, &language)
+        // No font asked for, in a CJK language: that language's own face.
+        let cjk = ["ja", "ko", "zh"].iter().any(|l| language.starts_with(l));
+        let font = if font.is_empty() && cjk {
+            DEFAULT_FONT
+        } else {
+            &font
+        };
+        font_for_system(font, &language)
     }
 
     /// Libmpv draws the subtitles ([on]) or the app does.
@@ -1012,6 +1026,13 @@ mod tests {
             shifted,
             "[Events]\nDialogue: 0,0:00:02.00,0:00:03.00,Default,,0,0,0,,c"
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn no_font_in_japanese_takes_a_japanese_face() {
+        let face = SubtitleStyle::face(String::new(), "ja".into());
+        assert_ne!(face, "sans-serif");
     }
 
     #[test]
@@ -1111,7 +1132,11 @@ mod tests {
         assert!(Style::of("", 1.0, 0.0, 1.0, 101.0, 3.0, false, false).is_none());
         let boxed = Style::of("", 1.0, 0.0, 1.0, 100.0, 3.0, true, false).expect("offered");
         let options = boxed.options();
-        assert!(options.contains(&("sub-font", "sans-serif".to_string())));
+        assert!(
+            options
+                .iter()
+                .any(|(name, font)| *name == "sub-font" && !font.is_empty())
+        );
         assert!(options.contains(&("sub-border-style", "background-box".to_string())));
     }
 

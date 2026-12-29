@@ -176,12 +176,7 @@ impl Task {
             saving: self.live() && self.stop.as_ref().is_some_and(|s| s.load(Ordering::SeqCst)),
             status: self.status().to_owned(),
             file: self.text("file").map(str::to_owned),
-            label: self
-                .saved
-                .get("selection")
-                .and_then(|s| s.get("label"))
-                .and_then(Value::as_str)
-                .map(str::to_owned),
+            label: self.saved.get("selection").and_then(format_label),
             size: self.size(),
             error: self.text("error").map(str::to_owned),
             downloaded: self.downloaded,
@@ -190,6 +185,31 @@ impl Task {
             eta: self.eta,
         }
     }
+}
+
+/// The formats a download's [selection] locked, as `VP9 · 1080p · MP4`
+/// (`DownloadSelection.label`).
+fn format_label(selection: &Value) -> Option<String> {
+    let text = |key: &str| selection.get(key).and_then(Value::as_str);
+    if let Some(label) = text("label") {
+        return Some(label.to_owned());
+    }
+    if selection.get("audioOnly").and_then(Value::as_bool) == Some(true) {
+        return Some("Audio only".to_owned());
+    }
+    let codec = match text("codec")? {
+        "av1" => "AV1",
+        "vp9" => "VP9",
+        "h264" => "H.264",
+        _ => "VP8",
+    };
+    let container = match text("container")? {
+        "webm" => "WebM",
+        "mkv" => "MKV",
+        _ => "MP4",
+    };
+    let height = selection.get("height").and_then(Value::as_u64)?;
+    Some(format!("{codec} \u{b7} {height}p \u{b7} {container}"))
 }
 
 #[derive(Default)]
@@ -226,7 +246,19 @@ fn read_list(file: &Path) -> Option<Map<String, Value>> {
     let mut text = String::new();
     let opened = std::fs::File::open(file).ok()?;
     std::io::Read::read_to_string(&mut std::io::Read::take(opened, MAX_FILE), &mut text).ok()?;
-    serde_json::from_str(&text).ok()
+    serde_json::from_str(&text)
+        .inspect_err(|_| set_aside(file))
+        .ok()
+}
+
+/// Keeps a damaged data file as `<name>.broken`, for it to be recovered,
+/// before the next save writes over it.
+pub(crate) fn set_aside(file: &Path) {
+    let mut broken = file.as_os_str().to_owned();
+    broken.push(".broken");
+    if std::fs::rename(file, broken).is_ok() {
+        crate::app_warn!("a damaged data file was set aside as .broken");
+    }
 }
 
 /// The tasks saved in [list], then those of [early] whose video it lacks.
@@ -275,7 +307,12 @@ fn move_to(saved: &mut Map<String, Value>, directory: &str) {
 /// Videos/Lumtub in the user's folders (lib/user_folders.dart), else
 /// downloads in the data folder.
 fn default_directory() -> String {
-    match user_folder("VIDEOS", "Videos") {
+    let name = if cfg!(target_os = "macos") {
+        "Movies"
+    } else {
+        "Videos"
+    };
+    match user_folder("VIDEOS", name) {
         Some(videos) => Path::new(&videos)
             .join("Lumtub")
             .to_string_lossy()
@@ -528,6 +565,7 @@ fn pump(state: &mut State) {
                     recording::run(
                         &id,
                         &stem,
+                        saved["item"]["title"].as_str().unwrap_or_default(),
                         &stop,
                         |bytes, speed| recorded(&id, bytes, speed),
                         || downloading(&id),
@@ -992,7 +1030,8 @@ async fn run(
     let status = child.wait().await.map_err(|_| message("No answer", &[]))?;
     let errors = errors.await.unwrap_or_default();
     if !status.success() {
-        return Err(ytdlp::reason(&errors));
+        // Marked as yt-dlp's own words, which the page does not show as is.
+        return Err(format!("ERROR: {}", ytdlp::reason(&errors)));
     }
     let title = saved
         .get("item")
@@ -1525,5 +1564,13 @@ mod tests {
     fn a_failed_video_is_queued_anew() {
         assert!(replaceable("failed", None) && replaceable("done", Some("/no/such/file")));
         assert!(!replaceable("paused", None));
+    }
+
+    #[test]
+    fn a_download_names_its_locked_formats() {
+        let selection = json!({"codec": "vp9", "height": 1080, "container": "mp4"});
+        let label = format_label(&selection).unwrap();
+        assert_eq!(label, "VP9 \u{b7} 1080p \u{b7} MP4");
+        assert_eq!(format_label(&json!({})), None);
     }
 }

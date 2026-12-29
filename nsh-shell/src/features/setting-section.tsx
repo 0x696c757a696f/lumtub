@@ -17,7 +17,7 @@ import {grown} from '../app/form';
 import {tr} from '../app/l10n';
 import {scrollKeys} from '../app/page-scroll';
 import {tv} from '../app/tv';
-import {Icon, space, tint, type} from '../ui';
+import {Icon, smoothWheel, space, tint, type} from '../ui';
 
 /** One setting: its name, for the search, and its row. */
 export interface Entry {
@@ -434,6 +434,7 @@ export function LongRows(props: {entries: Entry[]}) {
   return (
     <RowsPane>
       <List
+        smoothWheel={smoothWheel()}
         each={lines(props.entries)}
         keyExtractor={line => line.id}
         estimatedItemSize={ROW_ESTIMATE}

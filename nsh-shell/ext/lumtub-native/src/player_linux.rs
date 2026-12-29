@@ -215,6 +215,8 @@ impl Player {
         let mut video = vec![("vo", "libmpv".to_owned())];
         if let Some(fonts) = crate::font_packs::subtitle_folder() {
             video.push(("sub-fonts-dir", fonts.to_string_lossy().into_owned()));
+            // The bullet chat's overlay draws with the OSD's fonts.
+            video.push(("osd-fonts-dir", fonts.to_string_lossy().into_owned()));
         }
         let area = gtk::GLArea::new();
         area.set_has_depth_buffer(false);

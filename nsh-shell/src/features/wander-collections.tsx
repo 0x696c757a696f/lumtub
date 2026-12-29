@@ -471,6 +471,7 @@ function AddressDialog(props: {onDone: (url?: string) => void}) {
           value={url()}
           onChange={url.set}
           onSubmit={() => done(url())}
+          url
           autoFocus
         />
         <Small

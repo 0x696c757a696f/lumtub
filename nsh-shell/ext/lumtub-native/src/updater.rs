@@ -493,10 +493,23 @@ async fn release_from_pages() -> Result<Value, String> {
     }
     if !is_test(PACKAGE) {
         let tag = answer.url().path().rsplit('/').next().unwrap_or_default();
-        return Ok(match safe_tag(tag) {
-            Ok(_) => release_of_tag(tag, update_package(), None),
-            Err(_) => json!({}),
-        });
+        if safe_tag(tag).is_err() {
+            return Ok(json!({}));
+        }
+        // The feed dates the release: a rebuild keeps its version number.
+        let feed = http::client()
+            .get(format!("https://github.com/{REPOSITORY}/releases.atom"))
+            .header("User-Agent", user_agent())
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status);
+        let published = match feed {
+            Ok(feed) => feed.text().await.ok(),
+            Err(_) => None,
+        }
+        .and_then(|atom| feed::release_updated(&atom, tag));
+        return Ok(release_of_tag(tag, update_package(), published.as_deref()));
     }
     let atom = answer.text().await.map_err(|e| e.to_string())?;
     let Some(tag) = newest_tag_in(&atom) else {
@@ -704,6 +717,21 @@ fn prune() {
     }
 }
 
+/// Whether setup.log is of the installer of [version].
+fn installed_version(log: &str, version: &str) -> bool {
+    log.lines()
+        .find_map(|line| line.split_once("Original Setup EXE:"))
+        .and_then(|(_, path)| path.rsplit(['\\', '/']).next())
+        .is_some_and(|name| name.trim().starts_with(&format!("Lumtub_{version}_")))
+}
+
+/// The last [lines] of [text].
+fn tail(text: &str, lines: usize) -> String {
+    let mut last: Vec<&str> = text.lines().rev().take(lines).collect();
+    last.reverse();
+    last.join("\n")
+}
+
 /// Removes the packages of updates already installed, after logging how
 /// the last install went (update.log). A package of another version than
 /// this one, not installed yet, stays with its signature until the first
@@ -715,12 +743,34 @@ fn clean_up() {
     let Ok(entries) = std::fs::read_dir(&folder) else {
         return;
     };
-    if let Ok(text) = std::fs::read_to_string(folder.join("update.log")) {
-        let last = text
-            .lines()
+    let read = |name: &str| {
+        std::fs::read(folder.join(name))
+            .ok()
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+    };
+    let outcome = read("update.log");
+    let last = outcome.as_deref().map(|text| {
+        text.lines()
             .rfind(|l| !l.trim().is_empty())
-            .unwrap_or_default();
-        crate::app_info!("Last Lumtub update: {}", last.trim());
+            .unwrap_or_default()
+            .trim()
+    });
+    if let Some(last) = last {
+        crate::app_info!("Last Lumtub update: {last}");
+    }
+    if !last.is_some_and(|l| l.ends_with(" updated"))
+        && let Some(setup) = read("setup.log")
+    {
+        // The installer notes success only where no link lies on the way; a
+        // package of the version running did install all the same.
+        if last.is_none() && installed_version(&setup, VERSION) {
+            crate::app_info!("Last Lumtub update: {} installed", VERSION);
+        } else {
+            crate::app_warn!(
+                "Lumtub update did not finish; installer log ends with:\n{}",
+                lumtub_platform::redact::redact_for_sharing(&tail(&setup, 8))
+            );
+        }
     }
     for entry in entries.flatten() {
         if entry.file_type().is_ok_and(|t| t.is_file())
@@ -1294,7 +1344,11 @@ async fn install_now(relaunch: bool) -> bool {
         }
         Err(error) => {
             crate::app_warn!("Could not start the Lumtub update: {error}");
-            state().install_error = error;
+            state().install_error = if error.contains("os error") {
+                crate::failures::file(&error)
+            } else {
+                error
+            };
             false
         }
     }
@@ -1434,6 +1488,14 @@ impl Updater {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_installer_log_names_its_version() {
+        let log = "x\n 12:00 Original Setup EXE: C:\\u\\Lumtub_0.3.1_x64-setup.exe\ny";
+        assert!(super::installed_version(log, "0.3.1"));
+        assert!(!super::installed_version(log, "0.3.2"));
+        assert_eq!(super::tail("a\nb\nc", 2), "b\nc");
+    }
+
     use super::*;
 
     const BUILT_AT: i64 = 1_761_393_600;

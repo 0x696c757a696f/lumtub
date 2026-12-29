@@ -482,6 +482,18 @@ fn keep(kind: &str, file: PathBuf, doc: &Value, s: &mut State) -> std::io::Resul
                 }
             }
             all.insert("settingsChanged".to_owned(), doc["changed"].clone());
+            // Not started yet: the code waits in the file, where the start
+            // checks it; a device's own code stays.
+            if !s.started
+                && all
+                    .get("license")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .is_empty()
+                && let Some(code) = doc["license"].as_str().filter(|c| !c.is_empty())
+            {
+                all.insert("license".to_owned(), code.into());
+            }
             write_atomic(&file, &Value::Object(all).to_string())?;
             if s.started {
                 s.read_settings();
@@ -1126,10 +1138,11 @@ mod tests {
         let doc = json!({"pinyin": false, "license": "code", "changed": 7});
         keep("settings", choices.clone(), &doc, &mut s).unwrap();
         let kept = Value::Object(read_object(&choices));
-        assert_eq!(
-            kept,
-            json!({"trial": {"taken": 3}, "pinyin": false, "settingsChanged": 7})
-        );
+        // The pack's code waits there until the next start takes it in.
+        let taken = json!({
+            "trial": {"taken": 3}, "pinyin": false, "settingsChanged": 7, "license": "code"
+        });
+        assert_eq!(kept, taken);
         let _ = std::fs::remove_dir_all(dir);
     }
 

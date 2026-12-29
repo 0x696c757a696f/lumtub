@@ -8,7 +8,7 @@ import {
   type ReviewToday,
 } from 'lumtub-native';
 import {learningState} from './learning';
-import {tr} from './l10n';
+import {language, tr} from './l10n';
 import {navigate} from './nav';
 import {playFrom} from './progress';
 
@@ -34,9 +34,9 @@ export function refreshReview(): void {
 }
 
 /** The language the learning page speaks of first. */
-export function studyLanguage(chinese: boolean): string {
+export function studyLanguage(): string {
   learningState();
-  return LearningHome.studyLanguage(chinese);
+  return LearningHome.studyLanguage(language().startsWith('en'));
 }
 
 /** The learner's level in [language], none as -1 (English: an index of its

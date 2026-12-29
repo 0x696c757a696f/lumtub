@@ -13,6 +13,13 @@ use serde_json::Value;
 use crate::skin_theme::Color;
 use crate::warm::warm_color;
 
+#[path = "skin_scene_land.rs"]
+mod land;
+#[path = "skin_scene_props.rs"]
+mod props;
+#[path = "skin_scene_sea.rs"]
+mod sea;
+
 /// `dart:math`'s `Random(seed)` as the Dart VM makes it: the seed mixed by
 /// Thomas Wang's hash, a multiply-with-carry generator cranked four times.
 pub(crate) struct DartRandom {
@@ -894,9 +901,16 @@ fn dunes(c: &mut Canvas, w: f64, h: f64, random: &mut DartRandom, night: bool) {
     );
 }
 
-/// The landscapes Lumtub paints (`sceneNames`); only those drawn here are
-/// listed, the others draw nothing yet.
-const SCENES: &[&str] = &["dunes"];
+/// The landscapes Lumtub paints (`sceneNames`).
+const SCENES: &[&str] = &[
+    "dunes",
+    "underwater",
+    "aurora",
+    "city",
+    "meadow",
+    "sky",
+    "collage",
+];
 
 fn scene(c: &mut Canvas, w: f64, h: f64, d: &Value) {
     let name = d.get("scene").and_then(Value::as_str).unwrap_or("");
@@ -905,7 +919,15 @@ fn scene(c: &mut Canvas, w: f64, h: f64, d: &Value) {
     }
     let night = d.get("night") == Some(&Value::Bool(true));
     let mut random = DartRandom::new(seed(d, 3));
-    dunes(c, w, h, &mut random, night);
+    match name {
+        "meadow" => land::meadow(c, w, h, &mut random, night),
+        "sky" => land::open_sky(c, w, h, &mut random, night),
+        "collage" => land::collage(c, w, h, &mut random, night),
+        "underwater" => sea::underwater(c, w, h, &mut random, night),
+        "aurora" => sea::aurora(c, w, h, &mut random),
+        "city" => sea::city(c, w, h, &mut random, night),
+        _ => dunes(c, w, h, &mut random, night),
+    }
 }
 
 /// The pattern ornament: a pattern over the whole window, fading out

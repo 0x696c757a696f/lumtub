@@ -1,4 +1,4 @@
-import {Text, token, View, type ViewRef} from 'nsh';
+import {Scroll, Text, token, View, type ViewRef} from 'nsh';
 import {createGlide, type Glide} from '../ui/Glide';
 import {
   markedSection,
@@ -15,6 +15,7 @@ import {
   moving,
   Pressable,
   skinSurface,
+  smoothWheel,
   space,
   Surface,
   type,
@@ -112,7 +113,13 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
     return selected() ? 'selected-foreground' : 'rail-foreground';
   };
   const fill = () => {
-    if (material() || tabs()) return '';
+    if (material()) return '';
+    // A skin's tab is washed under the pointer and while held.
+    if (tabs()) {
+      return selected() && plated()
+        ? 'group-active:bg-tab-foreground/20'
+        : 'group-hover:bg-tab-foreground/10 group-active:bg-tab-foreground/20';
+    }
     if (!selected()) return 'group-hover:bg-ink-hover';
     if (gliding()) return '';
     return plated() ? 'bg-nav-selected' : 'bg-selected';
@@ -160,7 +167,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
     >
       <View
         ref={(view: ViewRef) => !props.bottom && choose(view)}
-        class={`rounded-(--radius) ${moving('transition-colors')} ${props.bottom ? '' : press.class()} ${fill()}`}
+        class={`rounded-(--radius) ${moving('transition-colors')} ${material() ? '' : press.class()} ${fill()}`}
         onLayout={e => {
           plate.measure(e.bounds.size.width, e.bounds.size.height);
           if (glides()) props.glide.laid();
@@ -215,7 +222,9 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
                 : props.bottom
                   ? type.small
                   : type.caption,
-              fontWeight: selected() ? '700' : '400',
+              fontWeight: selected() ? '700' : tabs() ? '500' : '400',
+              letterSpacing:
+                tabs() && token('tabs-caps') === 1 ? 0.6 : undefined,
               lineHeight: props.bottom ? undefined : 17,
               numberOfLines: 1,
             }}
@@ -250,24 +259,33 @@ export function Rail() {
   });
   return (
     <Surface part="sideBar" style={{flex: 1}}>
-      <View
-        ref={glide.container}
-        onLayout={glide.laid}
-        role="tablist"
+      {/* A short window scrolls to the lower pages. */}
+      <Scroll
+        scrollbar={false}
+        smoothWheel={smoothWheel()}
         style={{
+          flex: 1,
           width: railIconsOnly() ? NARROW_RAIL_WIDTH : namedWidth(),
-          paddingTop: space.md,
-          gap: space.xs,
-          alignItems: 'center',
         }}
       >
-        <If when={!skinRail()}>
-          <glide.Mark class="bg-selected rounded-(--radius)" />
-        </If>
-        <Each of={shown(RAIL_ENTRIES)}>
-          {entry => <Entry entry={entry()} bottom={false} glide={glide} />}
-        </Each>
-      </View>
+        <View
+          ref={glide.container}
+          onLayout={glide.laid}
+          role="tablist"
+          style={{
+            paddingTop: space.md,
+            gap: space.xs,
+            alignItems: 'center',
+          }}
+        >
+          <If when={!skinRail()}>
+            <glide.Mark class="bg-selected rounded-(--radius)" />
+          </If>
+          <Each of={shown(RAIL_ENTRIES)}>
+            {entry => <Entry entry={entry()} bottom={false} glide={glide} />}
+          </Each>
+        </View>
+      </Scroll>
     </Surface>
   );
 }

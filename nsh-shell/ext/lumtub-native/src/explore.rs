@@ -202,6 +202,9 @@ pub struct ExploreOptions {
     pub left_out: Vec<String>,
     /// The list is asked for by hand while it shows: not from memory.
     pub anew: bool,
+    /// How much further than at first a language is looked for (Keep
+    /// looking after none was found): 0, 1, ...
+    pub depth: f64,
 }
 
 impl ExploreOptions {
@@ -217,6 +220,9 @@ impl ExploreOptions {
 /// Videos the language check goes over before a load that kept none
 /// gives up (`VideoLanguages.giveUpAfterDefault`).
 const GIVE_UP_AFTER: usize = 240;
+
+/// The deepest a language is looked for.
+const MAX_DEPTH: usize = 20;
 
 /// What a load's language check went over (`LanguageCheck`).
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
@@ -236,10 +242,11 @@ impl Heard {
     /// in a quarter of that with nearly all told as another language (the
     /// search brings another language's videos, and reading on costs
     /// seconds for nothing).
-    pub(crate) fn gives_up(&self) -> bool {
+    pub(crate) fn gives_up(&self, depth: usize) -> bool {
+        let after = GIVE_UP_AFTER * (depth.min(MAX_DEPTH) + 1);
         self.kept == 0
-            && (self.asked >= GIVE_UP_AFTER
-                || (self.asked >= GIVE_UP_AFTER / 4
+            && (self.asked >= after
+                || (self.asked >= after / 4
                     && (self.heard + self.by_channel) * 4 >= self.asked * 3))
     }
 }
@@ -1297,13 +1304,16 @@ mod tests {
             by_channel,
             unanswered: 0,
         };
-        assert!(!went(59, 0, 59, 0).gives_up());
+        assert!(!went(59, 0, 59, 0).gives_up(0));
         // Nearly all told as another language.
-        assert!(went(60, 0, 40, 5).gives_up());
-        assert!(!went(60, 0, 20, 5).gives_up());
-        assert!(!went(239, 0, 0, 0).gives_up());
-        assert!(went(240, 0, 0, 0).gives_up());
-        assert!(!went(400, 1, 300, 0).gives_up());
+        assert!(went(60, 0, 40, 5).gives_up(0));
+        assert!(!went(60, 0, 20, 5).gives_up(0));
+        assert!(!went(239, 0, 0, 0).gives_up(0));
+        assert!(went(240, 0, 0, 0).gives_up(0));
+        assert!(!went(400, 1, 300, 0).gives_up(0));
+        // Keep looking goes further.
+        assert!(!went(479, 0, 0, 0).gives_up(1));
+        assert!(went(480, 0, 0, 0).gives_up(1));
     }
 
     #[test]

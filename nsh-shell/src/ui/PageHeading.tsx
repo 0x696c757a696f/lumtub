@@ -1,6 +1,6 @@
 import {type JSX, Text, View, windowSize} from 'nsh';
 import {grown, isPhone, textGrowth} from '../app/form';
-import {tr} from '../app/l10n';
+import {keyNames, tr} from '../app/l10n';
 import {back} from '../app/nav';
 import {tv} from '../app/tv';
 import {Button} from './Button';
@@ -116,7 +116,7 @@ export function BackHeading(props: {
         }}
       >
         <Button
-          label={tr('Back (Alt+←)')}
+          label={keyNames(tr('Back (Alt+←)'))}
           icon="arrowLeft"
           iconOnly
           variant="ghost"

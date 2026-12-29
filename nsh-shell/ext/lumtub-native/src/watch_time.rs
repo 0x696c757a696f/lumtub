@@ -36,7 +36,15 @@ fn with_kept<T>(f: impl FnOnce(&mut Kept) -> T) -> T {
     let kept = kept.get_or_insert_with(|| {
         let read = file()
             .and_then(|f| std::fs::read_to_string(f).ok())
-            .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+            .and_then(|text| {
+                serde_json::from_str::<Value>(&text)
+                    .inspect_err(|_| {
+                        if let Some(f) = file() {
+                            crate::downloads::set_aside(&f);
+                        }
+                    })
+                    .ok()
+            });
         let map = |key: &str| {
             read.as_ref()
                 .and_then(|r| r.get(key))

@@ -84,9 +84,18 @@ pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
             ("gloss".to_owned(), 0.5.into()),
         ]));
     }
-    let mut base = match surface_at(side, name)? {
-        Value::Object(map) if name != "window" => map.clone(),
-        fill => Map::from_iter([("fill".to_owned(), fill.clone())]),
+    // On a TV a skin without a focused look rings the focused box in its
+    // accent with a glow (`SkinSurface._remoteFocus`).
+    let ring = (state == Some("focused")
+        && crate::skins::device() == "tv"
+        && surface_at(side, name).is_none_or(|s| s.get("focused").is_none()))
+    .then(|| side.pointer("/colors/accent").and_then(Value::as_str))
+    .flatten();
+    let mut base = match surface_at(side, name) {
+        None if ring.is_some() => Map::new(),
+        None => return None,
+        Some(Value::Object(map)) if name != "window" => map.clone(),
+        Some(fill) => Map::from_iter([("fill".to_owned(), fill.clone())]),
     };
     let look = match state {
         Some("pressed") => match (base.get("pressed"), base.get("bevel")) {
@@ -111,6 +120,13 @@ pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
     };
     for (key, value) in look.into_iter().flatten() {
         base.insert(key, value);
+    }
+    if let Some(accent) = ring {
+        base.insert(
+            "border".into(),
+            serde_json::json!({"color": accent, "width": 3}),
+        );
+        base.insert("glow".into(), accent.into());
     }
     Some(base)
 }
@@ -360,6 +376,7 @@ fn pattern(
             );
         }
         "grain" => {
+            open_turn(body, angle, width, height);
             let mut random = Seeded(7);
             let mut y = 0.0;
             while y < height {
@@ -371,9 +388,11 @@ fn pattern(
                 );
                 y += step * (0.5 + random.next());
             }
+            body.push_str("</g>");
             return;
         }
         "stitch" => {
+            open_turn(body, angle, width, height);
             let dash = (size * 3.0).max(2.0);
             for y in [step, height - step - size] {
                 let mut x = step;
@@ -386,6 +405,7 @@ fn pattern(
                     x += dash * 2.0;
                 }
             }
+            body.push_str("</g>");
             return;
         }
         _ => {
@@ -402,6 +422,16 @@ fn pattern(
     let _ = write!(
         body,
         r#"<rect width="{width}" height="{height}" fill="url(#p{id})"/>"#
+    );
+}
+
+/// Opens a group turned by a pattern's `angle` about the box's middle.
+fn open_turn(body: &mut String, angle: f64, width: f64, height: f64) {
+    let _ = write!(
+        body,
+        r#"<g transform="rotate({angle} {} {})">"#,
+        width / 2.0,
+        height / 2.0
     );
 }
 
@@ -496,12 +526,12 @@ pub(crate) fn svg(
                     if !plain
                         && map.get("fit").and_then(Value::as_str) == Some("tile")
                         && let Some(bytes) = picture(name)
-                        && let Some((w, h)) = png_size(&bytes)
+                        && let Some((w, h)) = picture_size(&bytes)
                     {
                         let _ = write!(
                             defs,
                             r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{w}" height="{h}"><image width="{w}" height="{h}" href="{}"/></pattern>"#,
-                            data_url(name, &bytes)
+                            data_url(&bytes)
                         );
                         let _ = write!(
                             body,
@@ -593,7 +623,7 @@ fn shadows_under(
             let at = |key| num(s.get(key)).unwrap_or(0.0).clamp(-100.0, 100.0);
             Some((color, at("x"), at("y"), at("blur").max(0.0), at("spread")))
         })
-        .chain(text(surface.get("glow")).map(|glow| (glow, 0.0, 0.0, 10.0, 1.0)));
+        .chain(text(surface.get("glow")).map(|glow| (glow, 0.0, 0.0, 16.45, 1.0)));
     // A skin's few; more would only cost time.
     for (i, (color, x, y, blur, spread)) in shadows.take(8).enumerate() {
         let (hex, alpha) = paint(color, warmth);
@@ -737,22 +767,54 @@ pub(crate) fn pictures(surface: &Map<String, Value>) -> Vec<Picture> {
         .collect()
 }
 
-/// The width and height of a PNG, from its header.
-fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.get(..8)? != b"\x89PNG\r\n\x1a\n" {
+/// The width and height of a PNG, a JPEG or a WebP, from its header.
+fn picture_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    let le = |at: usize, n: usize| {
+        let part = bytes.get(at..at + n)?;
+        Some(part.iter().rev().fold(0u32, |v, &b| v << 8 | u32::from(b)))
+    };
+    let be16 = |at: usize| {
+        Some(u32::from(u16::from_be_bytes(
+            bytes.get(at..at + 2)?.try_into().ok()?,
+        )))
+    };
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        let be = |at: usize| Some(be16(at)? << 16 | be16(at + 2)?);
+        return Some((be(16)?, be(20)?));
+    }
+    if bytes.starts_with(b"RIFF") && bytes.get(8..12)? == b"WEBP" {
+        return match bytes.get(12..16)? {
+            b"VP8 " => Some((le(26, 2)? & 0x3fff, le(28, 2)? & 0x3fff)),
+            b"VP8L" => {
+                let v = le(21, 4)?;
+                Some(((v & 0x3fff) + 1, (v >> 14 & 0x3fff) + 1))
+            }
+            b"VP8X" => Some((le(24, 3)? + 1, le(27, 3)? + 1)),
+            _ => None,
+        };
+    }
+    if !bytes.starts_with(&[0xff, 0xd8]) {
         return None;
     }
-    let be = |at: usize| Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
-    Some((be(16)?, be(20)?))
+    // The segments of a JPEG, up to the one that starts a frame.
+    let mut at = 2;
+    while *bytes.get(at)? == 0xff {
+        let marker = *bytes.get(at + 1)?;
+        if matches!(marker, 0xc0..=0xcf) && !matches!(marker, 0xc4 | 0xc8 | 0xcc) {
+            return Some((be16(at + 7)?, be16(at + 5)?));
+        }
+        at += 2 + be16(at + 2)? as usize;
+    }
+    None
 }
 
-/// [bytes] as a `data:` URL of the picture's kind, by [name]'s extension.
-pub(crate) fn data_url(name: &str, bytes: &[u8]) -> String {
+/// [bytes] as a `data:` URL of the picture's kind, by how it starts.
+pub(crate) fn data_url(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let kind = if name.ends_with(".png") {
-        "png"
-    } else {
-        "jpeg"
+    let kind = match bytes {
+        [0x89, b'P', ..] => "png",
+        [b'R', b'I', b'F', b'F', ..] => "webp",
+        _ => "jpeg",
     };
     let mut out = String::with_capacity(bytes.len() * 4 / 3 + 32);
     out.push_str("data:image/");
@@ -828,7 +890,7 @@ pub(crate) fn edges(surface: &Map<String, Value>, warmth: f64) -> Edges {
                 .get("glow")
                 .and_then(Value::as_str)
                 .and_then(Color::parse)
-                .map(|glow| format!("0px 0px 10px 1px {}", css(glow))),
+                .map(|glow| format!("0px 0px 20px 1px {}", css(glow))),
         )
         .collect::<Vec<_>>()
         .join(", ");
@@ -979,7 +1041,7 @@ pub(crate) fn preview(
                 body,
                 r#"<image id="w{i}" width="{width}" height="{height}" opacity="{}" preserveAspectRatio="{aspect}" href="{}"/>"#,
                 p.opacity,
-                data_url(&p.name, &bytes)
+                data_url(&bytes)
             );
         }
         if let Some(drawn) = svg(&window, width, height, true, warmth, picture) {
@@ -1203,9 +1265,11 @@ mod tests {
 
     #[test]
     fn pictures_become_data_urls() {
-        assert_eq!(data_url("a.png", b"Man"), "data:image/png;base64,TWFu");
-        assert_eq!(data_url("a.jpg", b"Ma"), "data:image/jpeg;base64,TWE=");
-        assert_eq!(data_url("a.jpg", b"M"), "data:image/jpeg;base64,TQ==");
+        assert_eq!(data_url(b"\x89PN"), "data:image/png;base64,iVBO");
+        assert_eq!(data_url(b"Ma"), "data:image/jpeg;base64,TWE=");
+        assert_eq!(data_url(b"M"), "data:image/jpeg;base64,TQ==");
+        let jpeg = [0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 0, 2, 0, 3];
+        assert_eq!(picture_size(&jpeg), Some((3, 2)));
         let side = json!({"window": {"background": [
             "#e9eff5",
             {"image": "day.jpg", "fit": "cover", "focus": [0.2, 0.8]},

@@ -12,6 +12,7 @@
 //! [PARALLEL] at once, and stops when YouTube stops answering.
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use lumtub_learning::level;
@@ -61,6 +62,8 @@ const LEAST_SAID: u64 = 40;
 const GIVE_UP_AFTER: i64 = 240;
 
 static READS: Semaphore = Semaphore::const_new(PARALLEL);
+/// Counts the searches: one for a list since left or changed reads no more.
+static SEARCH: AtomicU64 = AtomicU64::new(0);
 
 /// The region picked in Explore, empty for none.
 static REGION: Mutex<String> = Mutex::new(String::new());
@@ -219,6 +222,21 @@ async fn subtitles(
     language: &str,
     known: Option<Vec<Track>>,
 ) -> Option<(Vec<(i64, i64, String)>, bool)> {
+    // The language check's tracks first; when there are none, or their
+    // address no longer answers, the video is asked about again.
+    if let Some(tracks) = known.filter(|t| !t.is_empty())
+        && let Some(found) = cues_of(id, language, Some(tracks)).await
+    {
+        return Some(found);
+    }
+    cues_of(id, language, None).await
+}
+
+async fn cues_of(
+    id: &str,
+    language: &str,
+    known: Option<Vec<Track>>,
+) -> Option<(Vec<(i64, i64, String)>, bool)> {
     let tracks = match known {
         Some(tracks) => tracks,
         None => languages::own_tracks(&player_for_list(id).await?),
@@ -264,7 +282,7 @@ async fn subtitles(
 /// worked out again from the kept words when what the learner knows
 /// changed, else read from its subtitles. None when YouTube did not
 /// answer.
-async fn read(id: String, channel: String, language: String) -> Option<Reading> {
+async fn read(id: String, channel: String, language: String, search: u64) -> Option<Reading> {
     let now = seconds();
     let stamp = stamp(&state());
     let before = store().reading(&id).cloned();
@@ -291,6 +309,9 @@ async fn read(id: String, channel: String, language: String) -> Option<Reading> 
         }
     }
     let _turn = READS.acquire().await.ok()?;
+    if SEARCH.load(Ordering::Relaxed) != search {
+        return None;
+    }
     let stamp = kept::stamp(&state());
     let subtitles = tokio::time::timeout(
         READ_TIMEOUT,
@@ -357,6 +378,7 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
         learning_on,
         counts,
     } = request;
+    let search = SEARCH.fetch_add(1, Ordering::Relaxed) + 1;
     let lessons = kind == "lessons";
     let graded = kind == "graded";
     let spoken = if lessons { &explained_in } else { &language };
@@ -406,7 +428,7 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
         let (mut asked, mut kept_count, mut heard, mut by_channel) = (0_i64, 0_i64, 0_i64, 0_i64);
         let started = std::time::Instant::now();
         let mut stop = false;
-        while !stop && pool.len() < limit {
+        while !stop && pool.len() < limit && SEARCH.load(Ordering::Relaxed) == search {
             let batch: Vec<VideoSummary> = match listing.next().await {
                 Ok(batch) if !batch.is_empty() => batch,
                 Ok(_) => break,
@@ -415,7 +437,7 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
             };
             let batch: Vec<VideoSummary> = batch
                 .into_iter()
-                .filter(|v| v.kind == "video" && !v.live && !v.members)
+                .filter(|v| v.kind == "video" && !v.live && !v.members && v.starts.is_none())
                 .collect();
             let batch = crate::portrait::without_portraits(batch).await;
             // Only videos heard in the language.
@@ -499,14 +521,21 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
                 }
                 reads.push((
                     at,
-                    tokio::spawn(read(video.id.clone(), video.channel_id.clone(), language.clone())),
+                    tokio::spawn(read(
+                        video.id.clone(),
+                        video.channel_id.clone(),
+                        language.clone(),
+                        search,
+                    )),
                 ));
             }
+            // One wait for the whole batch, not one after another.
+            let until = tokio::time::Instant::now() + GRADED_WAIT;
             for (at, mut handle) in reads {
                 // Graded listening is all shown: one whose subtitles are slow
                 // to come is not held back for long, only left unsorted.
                 let done = if graded {
-                    match tokio::time::timeout(GRADED_WAIT, &mut handle).await {
+                    match tokio::time::timeout_at(until, &mut handle).await {
                         Ok(done) => done.ok().flatten(),
                         Err(_) => {
                             accepted.push((at, None));
@@ -705,6 +734,11 @@ impl LevelVideos {
     /// interface language.
     pub fn explained_in(picked: Option<String>, interface_language: String) -> String {
         explained(picked, &interface_language)
+    }
+
+    /// Ends the search that is running: its page was left.
+    pub fn stop() {
+        SEARCH.fetch_add(1, Ordering::Relaxed);
     }
 
     /// Searches from the region picked in Explore, `gl` empty for none.

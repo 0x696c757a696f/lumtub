@@ -75,6 +75,21 @@ export async function restartToUpdate(): Promise<void> {
   if (started && platform.os !== 'android') Application.quit();
 }
 
+/** A downloaded package waits for Lumtub to quit; Android's own installer
+ * takes its from a click. */
+export const installsOnQuit = () =>
+  platform.os !== 'android' && updateStatus().readyVersion !== '';
+
+let installing: Promise<unknown> | undefined;
+
+/** Starts the installer, once, before Lumtub quits; it waits for the end and
+ * does not start Lumtub again. */
+export async function installOnQuit(): Promise<void> {
+  if (platform.os === 'android' || !Updater.status().readyVersion) return;
+  installing ??= Updater.install(false).catch(() => false);
+  await installing;
+}
+
 /** Closes the home page's notice until there is news. */
 export function dismissUpdateNotice(): void {
   Updater.dismiss();

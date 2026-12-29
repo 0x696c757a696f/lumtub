@@ -239,6 +239,50 @@ pub(crate) fn player(side: &Value, warmth: f64) -> Option<SkinPlayer> {
     Some(out)
 }
 
+/// The most colours of a progress bar's gradient that are drawn.
+const MAX_PROGRESS_STOPS: usize = 8;
+
+/// One colour of a progress bar's gradient and its place along the track.
+#[derive(Debug, Clone, JsObject)]
+pub struct ProgressStop {
+    pub color: String,
+    /// 0 to 1.
+    pub place: f64,
+}
+
+/// The gradient of the progress bar's played part, along the whole track,
+/// under the warm light of [warmth]; empty for one colour
+/// (`_progressStyle`).
+pub(crate) fn progress_gradient(side: &Value, warmth: f64) -> Vec<ProgressStop> {
+    gradient_stops(side, warmth).unwrap_or_default()
+}
+
+fn gradient_stops(side: &Value, warmth: f64) -> Option<Vec<ProgressStop>> {
+    let paint = match side.get("player")?.get("progress")? {
+        Value::Array(list) => list.last()?,
+        one => one,
+    };
+    let gradient = paint.get("linear").or_else(|| paint.get("radial"))?;
+    let colors: Vec<Color> = gradient
+        .get("colors")?
+        .as_array()?
+        .iter()
+        .take(MAX_PROGRESS_STOPS)
+        .filter_map(|c| c.as_str().and_then(Color::parse))
+        .collect();
+    let last = colors.len().checked_sub(1).filter(|&n| n > 0)?;
+    let stops = gradient.get("stops").and_then(Value::as_array);
+    let stop = |(i, color): (usize, &Color)| ProgressStop {
+        color: crate::warm::warm_color(*color, warmth).hex(),
+        place: stops
+            .and_then(|s| s.get(i))
+            .and_then(Value::as_f64)
+            .unwrap_or(i as f64 / last as f64)
+            .clamp(0.0, 1.0),
+    };
+    Some(colors.iter().enumerate().map(stop).collect())
+}
+
 /// The colour the progress bar's played part ends in (`_progressStyle`).
 pub(crate) fn progress(side: &Value) -> Option<Color> {
     let paint = match side.get("player")?.get("progress")? {
@@ -360,7 +404,7 @@ impl Svg {
         let low = self.radial(
             cx,
             cy + r * 0.62,
-            r * 0.6,
+            r * 0.25,
             &[(0.0, white(0.45)), (1.0, white(0.0))],
         );
         let _ = write!(
@@ -668,7 +712,7 @@ pub(crate) fn deck_button(side: &Value, kind: &str, state: &str, warmth: f64) ->
     let pool = svg.radial(
         c,
         c + r * 0.6,
-        r * 0.75,
+        r * 0.4,
         &[
             (0.0, Color { a: 0.9, ..light }),
             (1.0, Color { a: 0.0, ..light }),
@@ -838,6 +882,16 @@ mod tests {
         let source = std::fs::read_to_string(path).expect("skin file");
         let json = lumtub_settings::skin_tsx::read(&source).expect("skin");
         lumtub_settings::skin_tsx::side(&json, "desktop", "light")
+    }
+
+    #[test]
+    fn a_progress_gradient_keeps_its_places() {
+        let side = serde_json::json!({"player": {"progress":
+            {"linear": {"colors": ["#000000", "#ffffff"]}}}});
+        let stops = progress_gradient(&side, 0.0);
+        let places: Vec<_> = stops.iter().map(|s| (s.color.as_str(), s.place)).collect();
+        assert_eq!(places, [("#000000", 0.0), ("#ffffff", 1.0)]);
+        assert!(progress_gradient(&serde_json::json!({}), 0.0).is_empty());
     }
 
     fn whole(svg: &str) {

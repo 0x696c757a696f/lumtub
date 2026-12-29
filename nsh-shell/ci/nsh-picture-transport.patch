@@ -1,0 +1,306 @@
+--- a/crates/nsh-core/src/image/loader.rs
++++ b/crates/nsh-core/src/image/loader.rs
+@@ -221,6 +221,19 @@ pub fn set_transport(transport: Arc<dyn Transport>) {
+     let _ = TRANSPORT.set(transport);
+ }
+ 
++static FALLBACK: OnceLock<Arc<dyn Transport>> = OnceLock::new();
++
++/// A backend's own transport, used while the app has set none.
++pub fn set_fallback_transport(transport: Arc<dyn Transport>) {
++    let _ = FALLBACK.set(transport);
++}
++
++/// The transport the app set ([`set_transport`]), for a backend that would
++/// otherwise download by itself.
++pub fn app_transport() -> Option<Arc<dyn Transport>> {
++    TRANSPORT.get().cloned()
++}
++
+ /// The next hop of a redirect from `url` to `location` (relative or
+ /// absolute): granted by `access`, and never from `https` down to `http`.
+ pub fn redirect(access: &Access, url: &str, location: &str) -> Result<String, String> {
+@@ -1645,7 +1658,11 @@ fn download(
+     cancelled: &AtomicBool,
+     progress: &mut dyn FnMut(u64, u64),
+ ) -> Result<super::Fetched, String> {
+-    let transport = context.transport.as_ref().or(TRANSPORT.get());
++    let transport = context
++        .transport
++        .as_ref()
++        .or(TRANSPORT.get())
++        .or(FALLBACK.get());
+     let fetched = match transport {
+         Some(transport) => transport.get(Get {
+             url,
+--- a/crates/nsh-platform-android/java/com/longbridge/nsh/Images.java
++++ b/crates/nsh-platform-android/java/com/longbridge/nsh/Images.java
+@@ -912,6 +912,19 @@ final class Images {
+             if (bytes == null) throw new java.io.FileNotFoundException(uri);
+             return bytes;
+         }
++        if ((uri.startsWith("http://") || uri.startsWith("https://")) && Native.imageCarried()) {
++            // The app's own transport, with its proxy and TLS rules; the
++            // disk cache is asked on the same side.
++            long[] last = new long[1];
++            return Native.imageCarry(handle, uri, (loaded, total) -> {
++                long now = android.os.SystemClock.uptimeMillis();
++                if (now - last[0] >= PROGRESS_INTERVAL || loaded == total) {
++                    last[0] = now;
++                    main.post(() -> progress(download, loaded, total));
++                }
++                return !download.cancelled();
++            });
++        }
+         if (uri.startsWith("http://") || uri.startsWith("https://")) {
+             // Through the disk cache: a fresh copy is all it takes, a stale
+             // one is revalidated (its conditions sent).
+--- a/crates/nsh-platform-android/java/com/longbridge/nsh/Native.java
++++ b/crates/nsh-platform-android/java/com/longbridge/nsh/Native.java
+@@ -208,6 +208,20 @@ final class Native {
+     static native byte[] imageCacheComplete(
+             long handle, String url, int status, String[] headers, byte[] body, String[] redirects);
+ 
++    /** What {@link #imageCarry} reports to; false stops the download. */
++    interface Carried {
++        boolean heard(long loaded, long total);
++    }
++
++    /** Whether the app set a transport for remote pictures. Any thread. */
++    static native boolean imageCarried();
++
++    /**
++     * The bytes of {@code url}, from the running app's disk cache or through the app's transport. Blocks; an image
++     * thread only.
++     */
++    static native byte[] imageCarry(long handle, String url, Carried heard) throws java.io.IOException;
++
+     /**
+      * The embedding app's theme overrides (a shadcn/ui theme file, null: the
+      * app's own theme). Returns why the file does not parse, or null.
+--- a/crates/nsh-platform-android/src/host.rs
++++ b/crates/nsh-platform-android/src/host.rs
+@@ -1125,6 +1125,107 @@ extern "system" fn Java_com_longbridge_nsh_Native_imageCacheComplete<'local>(
+     }
+ }
+ 
++/// Whether the app set a transport for remote pictures
++/// ([`nsh_core::image::loader::set_transport`]).
++#[unsafe(no_mangle)]
++extern "system" fn Java_com_longbridge_nsh_Native_imageCarried<'local>(
++    _: JNIEnv<'local>,
++    _: JClass<'local>,
++) -> jboolean {
++    nsh_core::image::loader::app_transport().is_some().into()
++}
++
++/// The bytes of `url`: the disk cache's fresh copy, else what the app's
++/// transport downloads, through that cache. `heard` hears the progress and
++/// stops it by answering false. Throws `IOException`. Called on the image
++/// threads.
++#[unsafe(no_mangle)]
++extern "system" fn Java_com_longbridge_nsh_Native_imageCarry<'local>(
++    mut env: JNIEnv<'local>,
++    _: JClass<'local>,
++    handle: jlong,
++    url: JString<'local>,
++    heard: JObject<'local>,
++) -> JByteArray<'local> {
++    let result = carry(&mut env, handle, &url, &heard).and_then(|bytes| {
++        env.byte_array_from_slice(&bytes)
++            .map_err(|err| err.to_string())
++    });
++    match result {
++        Ok(bytes) => bytes,
++        Err(err) => {
++            let _ = env.throw_new("java/io/IOException", err);
++            JByteArray::default()
++        }
++    }
++}
++
++fn carry(
++    env: &mut JNIEnv<'_>,
++    handle: jlong,
++    url: &JString<'_>,
++    heard: &JObject<'_>,
++) -> Result<Vec<u8>, String> {
++    use nsh_core::image::{Lookup, loader};
++    // Without a surface there is no access policy to check redirects
++    // against, and nothing goes out past the app's transport.
++    let (Some(transport), false) = (loader::app_transport(), handle == 0) else {
++        return Err("no transport".to_owned());
++    };
++    // SAFETY: Java passes its live handle.
++    let host = unsafe { host(handle) };
++    let url = env
++        .get_string(url)
++        .map(String::from)
++        .map_err(|err| err.to_string())?;
++    let cache = host.image_cache.lock().expect("image cache").clone();
++    let access = host.access.lock().expect("access").clone();
++    let headers = match cache.as_ref().map(|c| c.lookup(&url, &access)) {
++        Some(Lookup::Fresh(bytes)) => return Ok(bytes.to_vec()),
++        Some(lookup) => lookup.request_headers(),
++        None => Vec::new(),
++    };
++    let cancelled = AtomicBool::new(false);
++    let response = transport.get(loader::Get {
++        url: &url,
++        headers: &headers,
++        cached: cache.is_some(),
++        access: &access,
++        cancelled: &cancelled,
++        progress: &mut |loaded, total| {
++            let on = env.call_method(
++                heard,
++                "heard",
++                "(JJ)Z",
++                &[JValue::Long(loaded as jlong), JValue::Long(total as jlong)],
++            );
++            if !on.and_then(|v| v.z()).unwrap_or(false) {
++                cancelled.store(true, Ordering::Relaxed);
++            }
++        },
++    });
++    if cancelled.load(Ordering::Relaxed) {
++        return Err("cancelled".to_owned());
++    }
++    let response = response.and_then(|fetched| {
++        if fetched.body.len() as u64 > loader::MAX_BYTES {
++            Err("the picture is too large".to_owned())
++        } else {
++            Ok(fetched)
++        }
++    });
++    match cache {
++        Some(cache) => cache
++            .complete(&url, &access, response)
++            .map(|bytes| bytes.to_vec()),
++        None => response.and_then(|fetched| match (fetched.refusal, fetched.status) {
++            (Some(refusal), _) => Err(refusal),
++            (None, status) if status >= 300 => Err(format!("HTTP {status}")),
++            _ => Ok(fetched.body),
++        }),
++    }
++}
++
+ /// The embedding app's theme overrides: a theme file of shadcn/ui's
+ /// (`cssVars`, as `nsh.json`'s `"theme"`), whose tokens win over the app's
+ /// of the same names (null: the app's own theme again). Applies at once and
+--- a/crates/nsh-platform-ios/src/image.rs
++++ b/crates/nsh-platform-ios/src/image.rs
+@@ -19,7 +19,10 @@ use dispatch2::{DispatchQueue, DispatchQueueGlobalPriority, GlobalQueueIdentifie
+ use nsh_core::{
+     ImageData, ImageSource, NodeId, ResizeMode,
+     geometry::{Points, Size},
+-    image::{CacheHeaders, DiskCache, Fetched, Lookup},
++    image::{
++        CacheHeaders, DiskCache, Fetched, Lookup,
++        loader::{Context, Location, Priority, Progress, Ticket},
++    },
+ };
+ use nsh_platform_apple::image_source::{self, source_size};
+ use objc2::{
+@@ -193,6 +196,9 @@ enum Want {
+ struct Download {
+     id: u64,
+     task: Option<Retained<NSURLSessionDataTask>>,
++    /// The download through the app's transport instead; dropping it
++    /// cancels.
++    carried: Option<Ticket>,
+     wants: Vec<Want>,
+ }
+ 
+@@ -558,6 +564,7 @@ impl ImageLoader {
+             Download {
+                 id,
+                 task,
++                carried: None,
+                 wants: vec![want],
+             },
+         );
+@@ -570,10 +577,23 @@ impl ImageLoader {
+         if self
+             .downloads
+             .get(uri)
+-            .is_none_or(|d| d.id != id || d.task.is_some())
++            .is_none_or(|d| d.id != id || d.task.is_some() || d.carried.is_some())
+         {
+             return;
+         }
++        // An app's transport keeps its own proxy and TLS rules for the
++        // pictures too.
++        if (uri.starts_with("http://") || uri.starts_with("https://"))
++            && nsh_core::image::loader::app_transport().is_some()
++        {
++            let ticket = self.carry(id, uri);
++            if let Some(download) = self.downloads.get_mut(uri)
++                && download.id == id
++            {
++                download.carried = Some(ticket);
++            }
++            return;
++        }
+         let Some(url) = url(uri) else {
+             self.bytes_ready(id, uri, Err(format!("bad URL {uri}")));
+             return;
+@@ -594,6 +614,47 @@ impl ImageLoader {
+         }
+     }
+ 
++    /// Downloads `uri` on the core loader's threads: its limits, disk cache
++    /// and cancellation, with the app's transport.
++    fn carry(&self, id: u64, uri: &str) -> Ticket {
++        let context = Context {
++            access: self.access.clone(),
++            disk: self.disk.clone(),
++            ..Context::default()
++        };
++        let (notify, what) = (self.notify.clone(), uri.to_owned());
++        let progress: Progress = std::sync::Arc::new(move |loaded, total| {
++            let uri = what.clone();
++            on_main(
++                &notify,
++                LoadEvent::Progress {
++                    id,
++                    uri,
++                    loaded,
++                    total,
++                },
++            );
++        });
++        let (notify, what) = (self.notify.clone(), uri.to_owned());
++        nsh_core::image::loader::loader().read(
++            Location::Url(uri.to_owned()),
++            &context,
++            Priority::Visible,
++            Some(progress),
++            Box::new(move |result| {
++                let result = result.map(|bytes| ns_data(&bytes));
++                on_main(
++                    &notify,
++                    LoadEvent::Bytes {
++                        id,
++                        uri: what,
++                        result,
++                    },
++                );
++            }),
++        )
++    }
++
+     /// The bytes of a download arrived (main thread).
+     pub(crate) fn bytes_ready(
+         &mut self,
+--- a/crates/nsh-platform-macos/src/image.rs
++++ b/crates/nsh-platform-macos/src/image.rs
+@@ -160,7 +160,7 @@ fn context(surface: &Surface, uri: &str) -> Context {
+ /// Has the core loader download with `NSURLSession` ([`UrlSession`]), for
+ /// every load of the process (the engine's `svg()` too).
+ pub(crate) fn install_transport() {
+-    nsh_core::image::loader::set_transport(Arc::new(UrlSession));
++    nsh_core::image::loader::set_fallback_transport(Arc::new(UrlSession));
+ }
+ 
+ /// What a download's delegate hears (on the session's queue).

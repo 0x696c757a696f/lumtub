@@ -23,11 +23,15 @@ import {videoOf} from '../app/queue';
 import {say} from '../app/say';
 import {tv} from '../app/tv';
 import {clock} from '../app/clock';
-import {touchFirst} from '../app/form';
+import {isPhone, touchFirst} from '../app/form';
 import {formatBytes} from '../app/local-data';
 import {
   AlertDialog,
   Button,
+  ButtonMenu,
+  Icon,
+  type IconName,
+  LineMenuItem,
   Notice,
   ProgressBar,
   RippleButton,
@@ -36,11 +40,20 @@ import {
   type,
   HeadingLine,
   PageHeading,
+  smoothWheel,
 } from '../ui';
 
 /** About how tall a download is before it is measured, in points: a list
  * takes an unmeasured row for 50 and builds too many of them. */
 const ROW_ESTIMATE = 96;
+
+/** The button that opens a download's other actions on a phone. */
+const MORE = {
+  width: 48,
+  height: 48,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
 
 /** How often the list is read while the page is open, in milliseconds. */
 const REFRESH = 1000;
@@ -90,7 +103,7 @@ function status(item: DownloadItem): string {
     case 'done':
       return [
         tr('Completed'),
-        item.label ?? qualityLabel(item.quality),
+        item.label ? tr(item.label) : qualityLabel(item.quality),
         item.size != null ? formatBytes(item.size) : '',
       ]
         .filter(p => p)
@@ -213,6 +226,7 @@ export function DownloadsPage(props: {onOpen: (video: VideoSummary) => void}) {
         when={list().items.length === 0}
         else={
           <List
+            smoothWheel={smoothWheel()}
             each={list().items}
             keyExtractor={item => item.id}
             estimatedItemSize={ROW_ESTIMATE}
@@ -258,11 +272,64 @@ function DownloadRow(props: {
       : 0;
   const active = () =>
     props.item.status === 'queued' || props.item.status === 'downloading';
+  const actions = () => {
+    const {id, live, saving, status: state} = props.item;
+    const act = (
+      label: string,
+      icon: IconName,
+      run: () => void,
+    ): {label: string; icon: IconName; run: () => void} => ({
+      label,
+      icon,
+      run,
+    });
+    const list = [];
+    if (active() && live && !saving)
+      list.push(
+        act(tr('Stop recording and save'), 'stop', () =>
+          props.onAct(id, 'pause'),
+        ),
+      );
+    if (active() && !live)
+      list.push(
+        act(tr('Pause'), 'pauseCircle', () => props.onAct(id, 'pause')),
+      );
+    if (state === 'paused' && !live)
+      list.push(
+        act(tr('Resume'), 'playCircle', () => props.onAct(id, 'resume')),
+      );
+    if ((active() || state === 'paused') && !saving)
+      list.push(act(tr('Cancel'), 'x', () => props.onAct(id, 'cancel')));
+    if (state === 'failed' || state === 'cancelled')
+      list.push(
+        act(tr('Retry'), 'arrowClockwise', () => props.onAct(id, 'resume')),
+      );
+    // Only a computer can show a file in its folder.
+    if (state === 'done' && platform.os !== 'android' && platform.os !== 'ios')
+      list.push(
+        act(tr('Show in folder'), 'folderOpen', () =>
+          Downloads.reveal(props.item.file ?? null),
+        ),
+      );
+    if (!active())
+      list.push(
+        act(tr('Delete'), 'trashSimple', () => props.onDelete(props.item)),
+      );
+    return list;
+  };
+  /** How many stand as buttons; on a phone the rest go in a menu, so the
+   * title keeps room to be read. */
+  const shown = () =>
+    isPhone() && actions().length > 2 ? 1 : actions().length;
   const facts = () => (
     <>
       <View
         class="bg-raised rounded-(--radius-thumbnail)"
-        style={{width: 160, height: 90, overflow: 'hidden'}}
+        style={{
+          width: isPhone() ? 96 : 160,
+          height: isPhone() ? 54 : 90,
+          overflow: 'hidden',
+        }}
       >
         <Image
           src={props.item.thumbnail}
@@ -293,10 +360,12 @@ function DownloadRow(props: {
         >
           {status(props.item)}
         </Text>
-        <If when={active()}>
+        <If when={active() || props.item.status === 'paused'}>
           <ProgressBar
             value={fraction()}
-            indeterminate={props.item.status === 'queued' || !props.item.total}
+            indeterminate={
+              props.item.status === 'queued' || (active() && !props.item.total)
+            }
             label={props.item.title}
           />
         </If>
@@ -331,76 +400,38 @@ function DownloadRow(props: {
         </RippleButton>
       </If>
       <View style={{flexDirection: 'row', gap: space.xs}}>
-        <If when={active() && props.item.live && !props.item.saving}>
-          <Button
-            label={tr('Stop recording and save')}
-            icon="stop"
-            iconOnly
-            variant="ghost"
-            onPress={() => props.onAct(props.item.id, 'pause')}
-          />
-        </If>
-        <If when={active() && !props.item.live}>
-          <Button
-            label={tr('Pause')}
-            icon="pauseCircle"
-            iconOnly
-            variant="ghost"
-            onPress={() => props.onAct(props.item.id, 'pause')}
-          />
-        </If>
-        <If when={props.item.status === 'paused' && !props.item.live}>
-          <Button
-            label={tr('Resume')}
-            icon="playCircle"
-            iconOnly
-            variant="ghost"
-            onPress={() => props.onAct(props.item.id, 'resume')}
-          />
-        </If>
-        <If
-          when={
-            (active() || props.item.status === 'paused') && !props.item.saving
-          }
-        >
-          <Button
-            label={tr('Cancel')}
-            icon="x"
-            iconOnly
-            variant="ghost"
-            onPress={() => props.onAct(props.item.id, 'cancel')}
-          />
-        </If>
-        <If
-          when={
-            props.item.status === 'failed' || props.item.status === 'cancelled'
-          }
-        >
-          <Button
-            label={tr('Retry')}
-            icon="arrowClockwise"
-            iconOnly
-            variant="ghost"
-            onPress={() => props.onAct(props.item.id, 'resume')}
-          />
-        </If>
-        <If when={props.item.status === 'done'}>
-          <Button
-            label={tr('Show in folder')}
-            icon="folderOpen"
-            iconOnly
-            variant="ghost"
-            onPress={() => Downloads.reveal(props.item.file ?? null)}
-          />
-        </If>
-        <If when={!active()}>
-          <Button
-            label={tr('Delete')}
-            icon="trashSimple"
-            iconOnly
-            variant="ghost"
-            onPress={() => props.onDelete(props.item)}
-          />
+        {actions()
+          .slice(0, shown())
+          .map(a => (
+            <Button
+              label={a.label}
+              icon={a.icon}
+              iconOnly
+              variant="ghost"
+              onPress={a.run}
+            />
+          ))}
+        <If when={shown() < actions().length}>
+          <ButtonMenu
+            label={tr('More')}
+            height={MORE.height}
+            trigger={
+              <View
+                role="button"
+                accessibilityLabel={tr('More')}
+                class={`rounded-full ${STATE_LAYER}`}
+                style={MORE}
+              >
+                <Icon name="dotsThreeVertical" size={20} />
+              </View>
+            }
+          >
+            {actions()
+              .slice(shown())
+              .map(a => (
+                <LineMenuItem icon={a.icon} label={a.label} onSelect={a.run} />
+              ))}
+          </ButtonMenu>
         </If>
       </View>
     </View>

@@ -6,7 +6,12 @@ import {space, type} from './tokens';
 
 /** A failure to load beside what is there, and the way to try again, or
  * what else has gone wrong (`ErrorBanner`). */
-export function ErrorBanner(props: {text: string; onRetry?: () => void}) {
+export function ErrorBanner(props: {
+  text: string;
+  onRetry?: () => void;
+  /** What the button says when it does not try again. */
+  action?: string;
+}) {
   return (
     <View
       role="alert"
@@ -33,7 +38,11 @@ export function ErrorBanner(props: {text: string; onRetry?: () => void}) {
         {props.text}
       </Text>
       <If when={props.onRetry}>
-        <Button label={tr('Retry')} variant="ghost" onPress={props.onRetry} />
+        <Button
+          label={props.action ?? tr('Retry')}
+          variant="ghost"
+          onPress={props.onRetry}
+        />
       </If>
     </View>
   );

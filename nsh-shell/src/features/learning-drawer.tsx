@@ -13,6 +13,7 @@ import {
   Text,
   untracked,
   View,
+  type ScrollRef,
 } from 'nsh';
 import {
   type LineSpan,
@@ -127,9 +128,12 @@ export function LearningDrawer(props: LearningDrawerProps) {
         : null,
   );
   const words = () => (readable() ? (detail() ?? undefined) : undefined);
+  let page: ScrollRef | undefined;
   const show = (next: Tab) => {
     if (next !== tab()) tick();
     tab.set(next);
+    // Each tab starts at its top.
+    page?.scrollTo({y: 0, animated: false});
   };
   return (
     <PlayerPanel
@@ -141,6 +145,7 @@ export function LearningDrawer(props: LearningDrawerProps) {
         <Tabs value={tab()} onChange={show} />
       </View>
       <Scroll
+        ref={(view: ScrollRef) => (page = view)}
         style={{flex: 1}}
         contentStyle={{
           gap: space.lg,
@@ -149,6 +154,9 @@ export function LearningDrawer(props: LearningDrawerProps) {
           paddingBottom: space.xl,
         }}
       >
+        <If when={detail.loading() && readable() && unlocked()}>
+          <ProgressBar value={0} indeterminate label={tr('Loading…')} />
+        </If>
         <If when={tab() === 'study'}>
           <If when={!props.live}>
             <StudySection {...props} />

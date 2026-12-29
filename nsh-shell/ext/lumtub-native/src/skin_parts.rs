@@ -76,7 +76,7 @@ pub(crate) fn pictures(
         .into_iter()
         .filter_map(|p| {
             Some(SkinPicture {
-                url: skin_paint::data_url(&p.name, &picture(&p.name)?),
+                url: skin_paint::data_url(&picture(&p.name)?),
                 fit: p.fit,
                 opacity: p.opacity,
                 focus_x: p.focus.0,

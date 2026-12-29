@@ -34,6 +34,10 @@ import {tv, TV, TvLayer} from '../app/tv';
 
 /** The open dialogs' ways out, the last opened last. */
 const leavers: ((done: () => void) => void)[] = [];
+const openDialogs = signal(0);
+
+/** Whether a dialog is open over the page. */
+export const dialogOpen = (): boolean => openDialogs() > 0;
 
 /** Closes the dialog on top with its way out, then runs [done], which may
  * take the dialog away: for a button that removes its own dialog. */
@@ -186,6 +190,7 @@ function listing(leave: (done: () => void) => void) {
     const at = leavers.indexOf(leave);
     if (at >= 0) leavers.splice(at, 1);
     if (open) leavers.push(leave);
+    openDialogs.set(leavers.length);
   };
   cleanup(() => listed(false));
   return listed;

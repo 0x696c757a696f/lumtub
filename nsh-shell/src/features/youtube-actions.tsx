@@ -171,7 +171,8 @@ export function SaveToYouTubeDialogs() {
                     onPress={() => {
                       const video = choosing();
                       close();
-                      if (video) void saveToPlaylist(video, list().id);
+                      if (video)
+                        void saveToPlaylist(video, list().id, list().title);
                     }}
                   />
                 )}

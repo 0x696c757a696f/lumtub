@@ -23,6 +23,7 @@ import {
   age,
   audience,
   lead,
+  PlaylistStrip,
   readReason,
   ReasonTag,
   WatchedLine,
@@ -127,6 +128,7 @@ export function VideoRow(props: {
         accessibilityLabel={[
           spokenTitle(titleFor(video()), translation()),
           why()?.text ?? '',
+          video().kind === 'playlist' ? tr('Playlist') : '',
           ...spokenFacts(video()),
           video().channel,
           facts(),
@@ -182,6 +184,9 @@ export function VideoRow(props: {
             }}
           >
             <Thumbnail video={video()} />
+            <If when={video().kind === 'playlist'}>
+              <PlaylistStrip video={video()} narrow />
+            </If>
             <If when={status() || video().length}>
               <DurationBadge
                 label={status() || video().length}
@@ -236,7 +241,9 @@ export function VideoRow(props: {
                       <Fact strong text={tr('Members only')} tone="members" />
                     </If>
                     <If when={why()}>
-                      {reason => <ReasonTag label={reason().label} />}
+                      {reason => (
+                        <ReasonTag label={reason().label} tip={reason().text} />
+                      )}
                     </If>
                     <Fact
                       text={
@@ -273,12 +280,14 @@ export function VideoRow(props: {
       removeLabel={props.removeLabel}
       open={ok.menu()}
       onOpenChange={open => ok.menu.set(open)}
+      disabled={video().kind === 'playlist'}
     >
       {line()}
     </WithTvVideoMenu>
   ) : (
     <WithVideoMenu
       video={video()}
+      disabled={video().kind === 'playlist'}
       onOpen={open}
       onRemove={props.onRemove}
       removeLabel={props.removeLabel}

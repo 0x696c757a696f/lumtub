@@ -1,7 +1,7 @@
 import {Picker} from 'nsh';
 import {saveExport} from '../app/save-export';
 import {YouTube} from 'lumtub-native';
-import {followAll, follows} from '../app/follows';
+import {fillPictures, followAll, follows} from '../app/follows';
 import {tr, trFileMessage} from '../app/l10n';
 
 /** The largest file taken as a follow list export, as the core reads it. */
@@ -47,6 +47,7 @@ export async function importFollows(): Promise<string | null> {
     );
   }
   const outcome = followAll(found.channels);
+  void fillPictures();
   return tr(
     'Imported: {0} added, {1} already followed, {2} skipped',
     outcome.added,

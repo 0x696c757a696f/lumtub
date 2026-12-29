@@ -82,6 +82,27 @@ fn vtt(formats: &[Value]) -> Option<(String, String)> {
     Some((url, short(name)))
 }
 
+/// The language of yt-dlp's entry [key] for [url]. A language with more
+/// than one track gets the track's id after it ("en-uYU-mmqFLq8"), and a
+/// translation of such a track both: the address says which language it is.
+fn tag_of<'a>(key: &'a str, url: &str) -> &'a str {
+    let tag = key.strip_suffix("-orig").unwrap_or(key);
+    let query = url.split_once('?').map_or("", |(_, q)| q);
+    let named = |name: &str| {
+        query
+            .split('&')
+            .filter_map(|pair| pair.split_once('='))
+            .find(|(k, v)| *k == name && !v.is_empty())
+            .map(|(_, v)| v)
+    };
+    match named("tlang").or_else(|| named("lang")) {
+        Some(named) if tag.strip_prefix(named).is_some_and(|r| r.starts_with('-')) => {
+            &tag[..named.len()]
+        }
+        _ => tag,
+    }
+}
+
 /// The subtitles of yt-dlp's answer [info].
 pub(crate) fn from_info(info: &Value) -> Vec<Track> {
     let read = |key: &str, automatic: bool| -> Vec<Track> {
@@ -95,7 +116,7 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
                 let original =
                     tag.ends_with("-orig") || name.contains("(Original)") || name.contains("原始");
                 Some(Track {
-                    language: short(tag.strip_suffix("-orig").unwrap_or(tag)),
+                    language: short(tag_of(tag, &url)),
                     name,
                     url,
                     kind: match (automatic, original) {
@@ -438,7 +459,14 @@ pub(crate) fn spoken(tag: &str) -> String {
     match tag.as_str() {
         "zh" | "zh-hans" | "zh-cn" | "zh-sg" => "zh-hans".to_owned(),
         "zh-hant" | "zh-tw" | "zh-hk" | "zh-mo" => "zh-hant".to_owned(),
-        _ => tag.split(['-', '_']).next().unwrap_or_default().to_owned(),
+        _ => match tag.split(['-', '_']).next().unwrap_or_default() {
+            // One language under two codes.
+            "fil" => "tl".to_owned(),
+            "jv" => "jw".to_owned(),
+            "nb" | "nn" => "no".to_owned(),
+            "he" => "iw".to_owned(),
+            first => first.to_owned(),
+        },
     }
 }
 
@@ -690,8 +718,14 @@ impl Subtitles {
     ) -> f64 {
         let languages: Vec<String> = languages.into_iter().take(MAX_TRACKS).collect();
         let choice = || first_choice(&languages, &kinds, &want, &second, original_first);
+        // Speech recognition's, made before, stands for a video with none
+        // of its own.
+        let recognized = kinds.iter().any(|k| k == "speech")
+            && !kinds.iter().any(|k| k == "uploaded" || k == "automatic");
         let found = match mode.as_str() {
-            "manual" => choice().filter(|&i| kinds.get(i).is_some_and(|k| k == "uploaded")),
+            "manual" => {
+                choice().filter(|&i| recognized || kinds.get(i).is_some_and(|k| k == "uploaded"))
+            }
             "always" => choice(),
             "foreign" => {
                 if !spoken.is_empty() && understands(&spoken, &understood) {
@@ -833,6 +867,18 @@ mod tests {
         assert_eq!(auto("manual", "en", &[]), 1.0);
         // A translation is not human-made.
         assert_eq!(auto("manual", "fr", &[]), -1.0);
+        // Recognized before, for a video with no subtitles of its own.
+        let recognized = Subtitles::auto(
+            vec!["en".to_owned()],
+            vec!["speech".to_owned()],
+            "en".to_owned(),
+            "manual".to_owned(),
+            Vec::new(),
+            String::new(),
+            false,
+            String::new(),
+        );
+        assert_eq!(recognized, 0.0);
         assert_eq!(auto("always", "fr", &[]), 2.0);
         // A language the user understands is left alone.
         assert_eq!(auto("foreign", "en", &["en"]), -1.0);
@@ -1094,5 +1140,13 @@ mod tests {
             "subtitles": {"ar": vtt, "en": vtt},
         }));
         assert_eq!(tracks[0].language, "en");
+    }
+
+    #[test]
+    fn a_tracks_id_is_not_its_language_and_two_codes_are_one() {
+        let url = "https://s.example/t?lang=en&tlang=zh-Hans";
+        assert_eq!(tag_of("zh-Hans-en-uYU", url), "zh-Hans");
+        assert_eq!(tag_of("en-GB", "https://s.example/t?lang=en-GB"), "en-GB");
+        assert!(speaks("fil", "tl") && speaks("jv", "jw") && speaks("nb", "no"));
     }
 }

@@ -18,6 +18,7 @@ import {
   type Playable,
   type SubtitleLine,
   SubtitleList,
+  Summary,
   WordCards,
   type WordView,
 } from 'lumtub-native';
@@ -27,6 +28,7 @@ import {learningState} from '../app/learning';
 import {beside, linePlayer} from '../app/line-player';
 import {navigate, playing} from '../app/nav';
 import {say} from '../app/say';
+import {subtitlesGrown} from '../app/speech';
 import {tr, trMessage, trFileMessage} from '../app/l10n';
 import {translateForeign, translateTarget} from '../app/translation';
 import {tv} from '../app/tv';
@@ -132,6 +134,7 @@ export function SubtitleLines(props: {
         props.of.second,
         subtitleListMode(),
         bySentence(),
+        subtitlesGrown(),
       ] as const,
     async ([source, first, second, mode, sentences]) =>
       SubtitleList.lines(source, first, second, mode, sentences),
@@ -185,7 +188,9 @@ export function SubtitleLines(props: {
         viewPosition: READING_PLACE,
       });
   });
-  const both = () => props.of.first >= 0 && props.of.second >= 0;
+  const both = () =>
+    (props.of.first >= 0 && props.of.second >= 0) ||
+    SubtitleList.withOriginal(props.of.source, props.of.first, props.of.second);
 
   function step(by: number) {
     const places = shown();
@@ -249,11 +254,13 @@ export function SubtitleLines(props: {
   const menu = () => (
     <>
       <If when={part()}>
-        <LineMenuItem
-          icon="lightbulb"
-          label={tr('Explain the selection with AI')}
-          onSelect={() => explain(pointed, part())}
-        />
+        <If when={Summary.can()}>
+          <LineMenuItem
+            icon="lightbulb"
+            label={tr('Explain the selection with AI')}
+            onSelect={() => explain(pointed, part())}
+          />
+        </If>
         <LineMenuItem
           icon="notePencil"
           label={tr('Save the selection as a note')}
@@ -266,11 +273,13 @@ export function SubtitleLines(props: {
         label={tr('Copy')}
         onSelect={() => copy(all()[pointed])}
       />
-      <LineMenuItem
-        icon="lightbulb"
-        label={tr('Explain with AI')}
-        onSelect={() => explain(pointed)}
-      />
+      <If when={Summary.can()}>
+        <LineMenuItem
+          icon="lightbulb"
+          label={tr('Explain with AI')}
+          onSelect={() => explain(pointed)}
+        />
+      </If>
       <LineMenuItem
         icon="notePencil"
         label={tr('Save as note')}
@@ -357,9 +366,7 @@ export function SubtitleLines(props: {
               flex: 1,
             }}
           >
-            {shown().length === 0
-              ? '0'
-              : `${Math.max(0, match()) + 1}/${shown().length}`}
+            {shown().length === 0 ? '0' : `${match() + 1}/${shown().length}`}
           </Text>
           <Button
             label={tr('Previous match')}
@@ -387,7 +394,7 @@ export function SubtitleLines(props: {
       {header}
       <View class="border-t border-border" style={{flex: 1}}>
         <If
-          when={!lines.loading()}
+          when={!lines.loading() || all().length > 0}
           else={
             <View
               style={{flex: 1, alignItems: 'center', justifyContent: 'center'}}
@@ -455,7 +462,11 @@ export function SubtitleLines(props: {
                       query={query()}
                       playing={i() === current()}
                       whole={
-                        bySentence() && !subtitleListMode().startsWith('second')
+                        bySentence() &&
+                        !(
+                          subtitleListMode() === 'secondOver' &&
+                          all()[i()].second
+                        )
                           ? wholes
                           : undefined
                       }
@@ -483,7 +494,7 @@ export function SubtitleLines(props: {
                 <Button
                   label={tr('Back to the current line')}
                   icon="crosshair"
-                  variant="primary"
+                  variant="tonal"
                   onPress={felt(() => follow.set(true))}
                 />
               </View>

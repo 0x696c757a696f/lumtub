@@ -3,6 +3,7 @@
 // panel beside the video, and each new batch for 弹幕.
 import {cleanup, effect, signal, untracked, type Signal} from 'nsh';
 import {Chat, type ChatLine, type Pinned} from 'lumtub-native';
+import {language} from './l10n';
 import {chatView} from './preferences';
 
 export type {Pinned};
@@ -54,6 +55,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
   effect(() => {
     const video = id();
     const all = chatView() === 'all';
+    const shown = language();
     tries();
     untracked(() => {
       feed.messages.set([]);
@@ -67,7 +69,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
     if (!video) return;
     let number: number;
     try {
-      number = Chat.open(video, all);
+      number = Chat.open(video, all, shown);
     } catch (error) {
       feed.error.set(String(error));
       feed.loading.set(false);

@@ -913,6 +913,9 @@ impl Translate {
         let config = config_now();
         let keys = keys_now(&config);
         match keys.get(&key_name(&config, &name)).map(|k| k.trim()) {
+            // MyMemory's is an e-mail address, not a secret: shown whole,
+            // so a typo is seen.
+            Some(key) if !key.is_empty() && name == "mymemory" => key.to_owned(),
             Some(key) if !key.is_empty() => masked(key),
             _ => String::new(),
         }
@@ -925,7 +928,10 @@ impl Translate {
             if text.trim().is_empty() {
                 return Ok(text);
             }
-            let job = Job::new(&target, &from);
+            let mut job = Job::new(&target, &from);
+            // Only "Test translation" asks this way, so the service answers
+            // now and not an earlier answer: a key broken since would pass.
+            job.scope = format!("test {:?}", std::time::SystemTime::now());
             translate_text(&job, &text).await.map_err(|e| e.message)
         })
         .await

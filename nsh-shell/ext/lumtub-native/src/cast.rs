@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lumtub_cast::cast::{Ask, Server};
 use lumtub_player::relay::Web;
@@ -35,12 +35,15 @@ use crate::proxy;
 use crate::relay;
 use crate::stream;
 use crate::youtube::{message, on_core};
-use crate::{cast_dlna, cast_mdns, ytdlp};
+use crate::{cast_dlna, cast_mdns};
 
 /// How long a search for devices lasts.
 const SEARCH: Duration = Duration::from_secs(6);
 /// How often the device is asked for its status.
 const POLL: Duration = Duration::from_secs(1);
+/// The same while the page has not taken the session, its window hidden or
+/// minimised.
+const POLL_HIDDEN: Duration = Duration::from_secs(5);
 /// Failed status requests in a row after which the device has gone away.
 const MISSES: u32 = 8;
 /// How often the cast server's log is read and the stream addresses are
@@ -234,6 +237,9 @@ struct Active {
     media: Media,
     status: Status,
     seen_playing: bool,
+    /// A seek is loading the stream anew: what the device reports meanwhile
+    /// is of the old one.
+    seeking: bool,
     misses: u32,
 }
 
@@ -444,12 +450,14 @@ impl Joined {
     /// Resolves the video again and gives the cast server the new
     /// addresses of the two streams.
     fn renew(&self) {
-        let fresh = lumtub_net::http::runtime().handle().block_on(ytdlp::info(
-            &self.video,
-            &stream::settings(0, 0, 0),
-            self.ytdlp_proxy.as_deref(),
-        ));
-        let Ok(fresh) = fresh else {
+        let fresh = lumtub_net::http::runtime()
+            .handle()
+            .block_on(crate::account::info(
+                &self.video,
+                &stream::settings(0, 0, 0),
+                self.ytdlp_proxy.as_deref(),
+            ));
+        let Ok((fresh, _)) = fresh else {
             crate::app_warn!("Cast: could not renew the stream addresses");
             return;
         };
@@ -599,8 +607,9 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
     } = want;
     let settings = stream::settings(0, 0, 0);
     let route = proxy::route().await;
-    let info = match ytdlp::info(&id, &settings, route.ytdlp.as_deref()).await {
-        Ok(info) => Some(info),
+    // As playback does: signed in when YouTube refuses without.
+    let info = match crate::account::info(&id, &settings, route.ytdlp.as_deref()).await {
+        Ok((info, _)) => Some(info),
         Err(e) => {
             crate::app_warn!("Cast: yt-dlp could not resolve: {e}");
             None
@@ -788,6 +797,7 @@ fn begin(found: &Found, media: Media, video: String) -> Result<(), String> {
             },
             media,
             seen_playing: false,
+            seeking: false,
             misses: 0,
         });
     }
@@ -798,12 +808,33 @@ fn begin(found: &Found, media: Media, video: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Asks the device for its status every [POLL] while the session lives.
+/// When the page last took the session.
+static TAKEN: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Whether the device is due another status request: [untaken] is how long
+/// the page has not taken the session, [unasked] since the last request.
+fn due(untaken: Duration, unasked: Duration) -> bool {
+    untaken < POLL * 3 || unasked >= POLL_HIDDEN
+}
+
+/// Asks the device for its status every [POLL], or every [POLL_HIDDEN] while
+/// nobody looks, while the session lives.
 fn poll(serial: u64) {
-    while {
+    let mut asked = Instant::now();
+    loop {
         std::thread::sleep(POLL);
-        refresh(serial)
-    } {}
+        let untaken = TAKEN
+            .lock()
+            .expect("lock poisoned by a panic")
+            .map_or(Duration::MAX, |at| at.elapsed());
+        if !due(untaken, asked.elapsed()) {
+            continue;
+        }
+        asked = Instant::now();
+        if !refresh(serial) {
+            return;
+        }
+    }
 }
 
 /// One status request; false once the session ended.
@@ -833,6 +864,9 @@ fn refresh(serial: u64) -> bool {
         return true;
     };
     active.misses = 0;
+    if active.seeking {
+        return true;
+    }
     let media = &active.media;
     if media.offset > 0.0 || media.duration.is_some() {
         next.position += media.offset;
@@ -1176,6 +1210,7 @@ impl Cast {
 
     /// The session and what it last reported; a notice is given once.
     pub fn take() -> CastSession {
+        *TAKEN.lock().expect("lock poisoned by a panic") = Some(Instant::now());
         let mut now = session();
         let notice = now.notice.take();
         let error = now.error.clone();
@@ -1308,6 +1343,14 @@ impl Cast {
                 return;
             };
             session().error = None;
+            // Stopped while the new stream loads is not the end of the video.
+            if media.restart.is_some()
+                && let Some(active) = session().active.as_mut()
+            {
+                active.seeking = true;
+                active.seen_playing = false;
+                active.status.state = State::Loading;
+            }
             let moved = match &media.restart {
                 Some(joined) => joined.media(position).and_then(|next| {
                     device.load(&next)?;
@@ -1319,10 +1362,13 @@ impl Cast {
             let current = now
                 .active
                 .as_mut()
-                .filter(|a| Arc::ptr_eq(&a.device, &device));
+                .filter(|a| Arc::ptr_eq(&a.device, &device))
+                .map(|a| {
+                    a.seeking = false;
+                    a
+                });
             match (moved, current) {
                 (Ok(Some(next)), Some(active)) => {
-                    active.seen_playing = false;
                     active.status = Status {
                         state: State::Loading,
                         position: next.offset,
@@ -1357,5 +1403,18 @@ impl Cast {
             Some(at)
         })
         .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hidden_window_asks_the_device_less_often() {
+        let second = Duration::from_secs(1);
+        assert!(due(second, second));
+        assert!(!due(POLL_HIDDEN, second));
+        assert!(due(Duration::MAX, POLL_HIDDEN));
     }
 }

@@ -23,6 +23,7 @@ import {
 } from '../app/preferences';
 import {say} from '../app/say';
 import {
+  answered,
   languageLabel,
   languageLabels,
   standIn,
@@ -759,7 +760,7 @@ export function KeyRow(props: {
               : tr('Not set')
         }
         onPress={() => (
-          typed.set(''),
+          typed.set(props.plain ? masked() : ''),
           shownKey.set(Boolean(props.plain)),
           open.set(true)
         )}
@@ -846,6 +847,7 @@ function TestButton(props: {ai: boolean}) {
       result.set({text: String(error), failed: true});
     } finally {
       testing.set(false);
+      if (!props.ai) answered();
     }
   };
   return (

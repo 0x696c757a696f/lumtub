@@ -10,7 +10,7 @@ import {
   type SavedFeed,
   type VideoSummary,
 } from 'lumtub-native';
-import {account, whenLeft} from './account';
+import {account, whenLeft, whenSwitched} from './account';
 import {feedForYou, feedVideos} from './feed';
 import {touchFirst} from './form';
 import {follows} from './follows';
@@ -159,6 +159,10 @@ export function startForYou() {
   forgetForYou();
   effect(() => {
     if (lifecycle() === 'background') void untracked(keepForYou);
+  });
+  // Another channel has other suggestions.
+  whenSwitched(() => {
+    if (homeFeed()) void readForYou('anew');
   });
   // The video just left steers what comes next.
   whenLeft(({id, position, duration}) => {

@@ -65,7 +65,7 @@ export function SubtitleText(props: {
         paddingVertical: look().background ? Math.max(2, props.size * 0.14) : 0,
         borderRadius: Math.max(8, props.size * 0.24),
         backgroundColor: look().background
-          ? tint('video', 0.62)
+          ? tint('video', 0.74)
           : 'transparent',
       }}
     >

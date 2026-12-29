@@ -92,7 +92,10 @@ export function toTop(): boolean {
 
 /** Loads the page shown again, if it has videos to load (F5, `_refreshPage`). */
 export function refreshPage(): void {
-  if (REFRESHABLE.includes(untracked(page).name)) shown.refreshers.at(-1)?.();
+  if (!REFRESHABLE.includes(untracked(page).name)) return;
+  // The new videos come in at the top, under the ring.
+  shown.keys?.list.scrollTo({y: 0, animated: false});
+  shown.refreshers.at(-1)?.();
 }
 
 /** Scrolls the page shown to its top; already there, loads it again. */
@@ -112,8 +115,9 @@ export function selectSection(section: Section): void {
 export function scrollPage(pages: number): void {
   const keys = target().keys;
   if (!keys) return;
-  if (pages === Infinity) keys.list.scrollToEnd({animated: true});
-  else if (pages === -Infinity) keys.list.scrollTo({y: 0, animated: true});
+  const animated = !untracked(motionReduced);
+  if (pages === Infinity) keys.list.scrollToEnd({animated});
+  else if (pages === -Infinity) keys.list.scrollTo({y: 0, animated});
   else
     keys.list.scrollTo({
       // Until the first scroll says how tall the view is, the window is.
@@ -121,6 +125,6 @@ export function scrollPage(pages: number): void {
         0,
         keys.top + pages * PAGE * (keys.view || windowSize().height),
       ),
-      animated: true,
+      animated,
     });
 }

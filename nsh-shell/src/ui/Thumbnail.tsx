@@ -1,4 +1,6 @@
-import {Image, signal} from 'nsh';
+import {Image, signal, View} from 'nsh';
+import {Icon} from './Icon';
+import {PictureWarmth} from './PictureWarmth';
 import type {VideoSummary} from 'lumtub-native';
 import {ownThumbnail, thumbnailFor} from '../app/dearrow';
 import {duration} from './tokens';
@@ -56,18 +58,37 @@ export function Thumbnail(props: {
     return pictureAmong([first, own, least], coolUntil, Date.now());
   };
   return (
-    <Image
-      src={address()}
-      onError={e => {
-        const gone = address();
-        if (!gone) return;
-        cooled(gone, e.message, Date.now());
-        failures.set(failures() + 1);
-      }}
-      accessible={false}
-      fadeDuration={duration('normal')}
-      class={props.class}
-      style={{width: '100%', height: '100%', objectFit: 'cover'}}
-    />
+    <If
+      when={address()}
+      else={
+        // No picture to be had: say that one stood here.
+        <View
+          accessible={false}
+          style={{
+            width: '100%',
+            height: '100%',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="television" size={32} tone="muted-foreground" />
+        </View>
+      }
+    >
+      <Image
+        src={address()}
+        onError={e => {
+          const gone = address();
+          if (!gone) return;
+          cooled(gone, e.message, Date.now());
+          failures.set(failures() + 1);
+        }}
+        accessible={false}
+        fadeDuration={duration('normal')}
+        class={props.class}
+        style={{width: '100%', height: '100%', objectFit: 'cover'}}
+      />
+      <PictureWarmth />
+    </If>
   );
 }

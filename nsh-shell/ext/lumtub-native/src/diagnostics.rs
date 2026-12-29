@@ -142,6 +142,22 @@ fn exit_check(
     (check(name, ok, Some(ms), route, detail), ip)
 }
 
+/// What the running check has found so far, shown while the rest go on.
+static SOFAR: std::sync::Mutex<Vec<NetworkCheck>> = std::sync::Mutex::new(Vec::new());
+
+#[derive(Default)]
+struct Checks(Vec<NetworkCheck>);
+
+impl Checks {
+    fn push(&mut self, check: NetworkCheck) {
+        self.0.push(check);
+        SOFAR
+            .lock()
+            .expect("lock poisoned by a panic")
+            .clone_from(&self.0);
+    }
+}
+
 /// The checks, one after another.
 async fn run() -> Vec<NetworkCheck> {
     let route = proxy::route().await;
@@ -160,7 +176,8 @@ async fn run() -> Vec<NetworkCheck> {
         Some(a) => message("Proxy {0}", &[&proxy::redacted(a)]),
         None => message("System proxy as yt-dlp finds it", &[]),
     };
-    let mut checks = Vec::new();
+    SOFAR.lock().expect("lock poisoned by a panic").clear();
+    let mut checks = Checks::default();
 
     // The proxy first: when it is down, everything after fails through it.
     if let Some(address) = &address {
@@ -494,10 +511,10 @@ async fn run() -> Vec<NetworkCheck> {
     });
     crate::app_info!(
         "network check: {} of {} passed",
-        checks.iter().filter(|c| c.ok || c.skipped).count(),
-        checks.len()
+        checks.0.iter().filter(|c| c.ok || c.skipped).count(),
+        checks.0.len()
     );
-    checks
+    checks.0
 }
 
 /// The network check.
@@ -509,6 +526,11 @@ impl Diagnostics {
     /// Tries each kind of request in turn.
     pub async fn network() -> Result<Vec<NetworkCheck>, String> {
         on_core(async { Ok(run().await) }).await
+    }
+
+    /// What [network](Self::network) has found so far.
+    pub fn network_so_far() -> Vec<NetworkCheck> {
+        SOFAR.lock().expect("lock poisoned by a panic").clone()
     }
 
     /// Begins the playback test; `None` while one is running.

@@ -20,11 +20,18 @@ const LOOKS = 12;
 const read = signal<VideoSummary[]>([]);
 /** The videos found live: the channels' feeds do not say. */
 const liveNow = signal<ReadonlySet<string>>(new Set());
+/** When the streams and premieres found not yet started are scheduled. */
+const startsAt = signal<ReadonlyMap<string, number>>(new Map());
 export const feedVideos = computed(() => {
   const live = liveNow();
-  return live.size === 0
+  const starts = startsAt();
+  return live.size === 0 && starts.size === 0
     ? read()
-    : read().map(v => (live.has(v.id) ? {...v, live: true} : v));
+    : read().map(v => {
+        if (live.has(v.id)) return {...v, live: true};
+        const at = starts.get(v.id);
+        return at == null ? v : {...v, starts: at};
+      });
 });
 /** Each channel's place in the feed by its newest video, 0 for the newest
  * (`rankInFeed`). */
@@ -83,6 +90,7 @@ export async function forgetFeed(): Promise<void> {
   feedLoading.set(false);
   read.set([]);
   liveNow.set(new Set());
+  startsAt.set(new Map());
   await Storage.removeItem(KEPT_SUBSCRIPTIONS);
 }
 
@@ -92,8 +100,21 @@ async function lookForLive(serial: number): Promise<void> {
   if (lowResource()) return;
   const ids = VideoFacts.toLook(read(), [...liveNow()]);
   for (let i = 0; i < ids.length; i += LOOKS) {
-    const {live, over} = await VideoFacts.live(ids.slice(i, i + LOOKS));
+    const {live, over, upcoming} = await VideoFacts.live(
+      ids.slice(i, i + LOOKS),
+    );
     if (serial !== reading) return;
+    if (upcoming?.length) {
+      startsAt.set(
+        new Map([
+          ...startsAt(),
+          ...upcoming.map(
+            (u: {id: string; starts: number}) => [u.id, u.starts] as const,
+          ),
+        ]),
+      );
+      keep();
+    }
     const now = liveNow();
     if (live.some(id => !now.has(id)) || over.some(id => now.has(id))) {
       const next = new Set([...now, ...live]);

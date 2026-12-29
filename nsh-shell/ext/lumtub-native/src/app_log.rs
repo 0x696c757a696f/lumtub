@@ -122,9 +122,13 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
+    // Local time, as the clock beside the log page shows it.
+    let local = now
+        .as_secs()
+        .saturating_add_signed(crate::learning::local_offset());
     let line = format!(
         "{} {} {}\n",
-        utc(now.as_secs(), now.subsec_millis()),
+        utc(local, now.subsec_millis()).trim_end_matches('Z'),
         tag(level),
         lumtub_platform::redact::redact(&message.to_string())
     );
@@ -143,6 +147,16 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
 pub(crate) fn keep_panics() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
+        // What ended the last run, which a crash could not log itself. A
+        // phone ends apps without their leave, so only a desktop asks.
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(logs) = folder() {
+            std::thread::spawn(move || {
+                if let Some(report) = lumtub_platform::last_run::begin(&logs) {
+                    write(Level::Warn, format_args!("{report}"));
+                }
+            });
+        }
         let before = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
             write(Level::Error, format_args!("panic: {info}"));
@@ -349,6 +363,11 @@ impl Logs {
             text.drain(..from);
         }
         text
+    }
+
+    /// Lumtub quits as it should: the next start has nothing to report.
+    pub fn end_run() {
+        lumtub_platform::last_run::end();
     }
 
     /// The name an export is offered under (`lumtub-log-20261217-0100.txt`).

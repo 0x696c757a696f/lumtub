@@ -4,7 +4,7 @@ import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {touchFirst} from '../app/form';
-import {askLearning} from '../app/learning-buy';
+import {askLearning, buyLearningPack} from '../app/learning-buy';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {levelIn} from '../app/learning-study';
 import {showLocked} from '../app/learning-buy';
@@ -402,7 +402,24 @@ function PackRows() {
                 >
                   {trialLine()}
                 </Text>
-                <View style={{flexDirection: 'row'}}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: space.sm,
+                  }}
+                >
+                  <Button
+                    label={tr('Buy the learning pack')}
+                    icon="sparkle"
+                    variant="primary"
+                    onPress={() => void buyLearningPack()}
+                  />
+                  <Button
+                    label={tr('I bought it: unlock')}
+                    icon="key"
+                    onPress={() => askLearning({name: 'claim'})}
+                  />
                   <Button
                     label={tr('Have a license code? Enter it')}
                     icon="key"
@@ -436,6 +453,12 @@ function PackRows() {
                   )}
                 </Text>
               </View>
+              <Button
+                label={tr('Devices')}
+                icon="key"
+                variant="ghost"
+                onPress={() => askLearning({name: 'devices', code: ''})}
+              />
               <Button
                 label={tr('Remove')}
                 icon="trash"

@@ -4,7 +4,7 @@
 // a video is cast. An AirPlay receiver that wants its PIN is paired first
 // (`_pairAirPlay`); AirPlay 2 speakers ticked together play in step, and a
 // speaker or the Audio only choice sends the sound alone.
-import {signal, Storage} from 'nsh';
+import {lifecycle, signal, Storage} from 'nsh';
 import {
   Cast,
   type CastDevice,
@@ -60,13 +60,18 @@ export interface CastVideo {
   subtitle: number;
   second: number;
   language: string;
-  /** Pauses the local player. */
+  /** Whether the local player plays now. */
+  playing: boolean;
+  /** Pauses the local player, and plays on when the cast did not start. */
   pause: () => void;
+  play: () => void;
   /** Moves the local player to a position, in seconds. */
   seek: (seconds: number) => void;
 }
 
 function take(): void {
+  // Nothing to show in a hidden window; the Rust side asks the device less.
+  if (lifecycle() === 'background') return;
   const now = Cast.take();
   castSession.set(now);
   if (now.notice) say(trMessage(now.notice));
@@ -145,6 +150,11 @@ export async function castTo(
       video.thumbnail,
     );
   };
+  // Not both at once while the device loads.
+  video.pause();
+  const carryOn = () => {
+    if (video.playing) video.play();
+  };
   let started: CastStarted;
   try {
     started = await start();
@@ -152,16 +162,15 @@ export async function castTo(
     for (let tries = 0; started.pin && tries <= devices.length; tries++) {
       const waiting = devices.find(d => d.id === started.pin) ?? first;
       say('');
-      if (!(await pair(waiting))) return;
+      if (!(await pair(waiting))) return carryOn();
       started = await start();
     }
     if (started.pin) throw new Error('PIN needed');
   } catch (e: unknown) {
     say(tr('Cannot cast: {0}', trMessage(e)));
-    return;
+    return carryOn();
   }
   say(started.failed.map(trMessage).join(' · '));
-  video.pause();
   take();
   timer ??= setInterval(take, TAKE_EVERY);
 }

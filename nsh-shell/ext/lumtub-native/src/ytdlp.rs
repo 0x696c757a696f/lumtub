@@ -13,8 +13,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use lumtub_extractor::ytdlp_tls;
 use lumtub_platform::process_tree;
@@ -44,18 +43,19 @@ const PHONE_LIVE_CLIENTS: &str = "default,android_vr";
 const TV_NEEDED_FOR: Duration = Duration::from_secs(30 * 60);
 /// The wait before a run that hit a network error is made again.
 const RETRY_AFTER: Duration = Duration::from_secs(2);
-static TV_NEEDED_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+/// Its name among the pauses kept across starts.
+const TV_PAUSE: &str = "tvClients";
 
 /// Asks yt-dlp's default clients, not visionOS alone, for `period`.
 pub(crate) fn ask_default_clients(period: Option<Duration>) {
-    *TV_NEEDED_UNTIL.lock().expect("lock poisoned by a panic") = period.map(|p| Instant::now() + p);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    crate::cooldowns::set(TV_PAUSE, period.map(|p| (now + p).as_millis() as i64));
 }
 
 fn avoiding_tv() -> bool {
-    TV_NEEDED_UNTIL
-        .lock()
-        .expect("lock poisoned by a panic")
-        .is_none_or(|until| Instant::now() >= until)
+    crate::cooldowns::until(TV_PAUSE).is_none()
 }
 
 /// Keeps a run to the one client a quick start asks as: with its default
@@ -91,7 +91,7 @@ const MAX_ANSWER: u64 = 32 * 1024 * 1024;
 /// How deep a version folder is searched for the program.
 const MAX_DEPTH: usize = 4;
 /// The most of yt-dlp's error output kept; the rest is read and dropped.
-const MAX_ERRORS: u64 = 64 * 1024;
+const MAX_ERRORS: u64 = 1024 * 1024;
 /// A version folder an install gave up on (lib/tool_manager.dart).
 pub(crate) const FAILED_MARKER: &str = "failed";
 
@@ -664,24 +664,25 @@ async fn run(
         vision_only(&mut args);
     }
     let plain_run = live.is_none() && cookies.is_none() && token.is_none();
-    let (status, answer, errors) = match plain_run.then(|| standby::key(&args, proxy)) {
-        Some(key) => {
-            let done = match standby::take(&key, id).await {
-                Some((child, tree)) => collect(child, tree, TIMEOUT).await,
-                None => {
-                    command.args(args);
-                    output(command, TIMEOUT).await
-                }
-            };
-            // One waits for the next video.
-            standby::warm(&tools, proxy, key);
-            done?
-        }
-        None => {
-            command.args(args);
-            output(command, TIMEOUT).await?
-        }
-    };
+    let (status, answer, errors) =
+        match plain_run.then(|| standby::key(&args, proxy, &tools.program)) {
+            Some(key) => {
+                let done = match standby::take(&key, id).await {
+                    Some((child, tree)) => collect(child, tree, TIMEOUT).await,
+                    None => {
+                        command.args(args);
+                        output(command, TIMEOUT).await
+                    }
+                };
+                // One waits for the next video.
+                standby::warm(&tools, proxy, key);
+                done?
+            }
+            None => {
+                command.args(args);
+                output(command, TIMEOUT).await?
+            }
+        };
     let warnings = warnings(&errors);
     if !warnings.is_empty() {
         crate::app_warn!("yt-dlp warnings for {id}:\n{warnings}");
@@ -760,6 +761,7 @@ pub(crate) async fn listing(
 /// the app's Python.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod standby {
+    use std::path::Path;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::Duration;
@@ -787,11 +789,14 @@ mod standby {
 
     /// What one is started with: the arguments of a run but for the
     /// address, which it reads from its input, with the route it takes.
-    pub(super) fn key(args: &[String], proxy: Option<&str>) -> Vec<String> {
+    pub(super) fn key(args: &[String], proxy: Option<&str>, program: &Path) -> Vec<String> {
         let mut key = args[..args.len().saturating_sub(2)].to_vec();
         key.extend(["--batch-file".to_owned(), "-".to_owned()]);
         let family = crate::ip_family::argument(proxy.is_some());
-        key.push(format!("{}|{}", proxy.unwrap_or("-"), family.unwrap_or("")));
+        // The program too: a newer yt-dlp ends the one waiting.
+        let program = program.display();
+        let proxy = proxy.unwrap_or("-");
+        key.push(format!("{program}|{proxy}|{}", family.unwrap_or("")));
         key
     }
 
@@ -842,7 +847,7 @@ mod standby {
 mod standby {
     use super::{Child, Tools, Tree};
 
-    pub(super) fn key(_: &[String], _: Option<&str>) -> Vec<String> {
+    pub(super) fn key(_: &[String], _: Option<&str>, _: &std::path::Path) -> Vec<String> {
         Vec::new()
     }
 
@@ -920,7 +925,7 @@ async fn collect(
         let mut out = (&mut stdout).take(MAX_ANSWER);
         let (read, _) = tokio::join!(
             out.read_to_end(&mut answer),
-            keep_head(&mut stderr, MAX_ERRORS, &mut errors)
+            keep_tail(&mut stderr, MAX_ERRORS, &mut errors)
         );
         read.map_err(|_| missing())?;
         let status = child.wait().await.map_err(|_| missing())?;
@@ -940,16 +945,27 @@ async fn collect(
     }
 }
 
-/// Reads [reader] to its end, keeping the first [limit] bytes in [kept]
-/// and dropping the rest, so the process never blocks on a full pipe.
-async fn keep_head(
+/// Reads [reader] to its end, keeping the last [limit] bytes in [kept]
+/// (the error that matters is written last), so the process never blocks on
+/// a full pipe.
+async fn keep_tail(
     reader: &mut (impl AsyncReadExt + Unpin),
     limit: u64,
     kept: &mut Vec<u8>,
 ) -> std::io::Result<()> {
-    let mut head = reader.take(limit);
-    head.read_to_end(kept).await?;
-    tokio::io::copy(head.get_mut(), &mut tokio::io::sink()).await?;
+    let limit = limit as usize;
+    let mut chunk = [0; 8192];
+    loop {
+        let read = reader.read(&mut chunk).await?;
+        if read == 0 {
+            break;
+        }
+        kept.extend_from_slice(&chunk[..read]);
+        if kept.len() > 2 * limit {
+            kept.drain(..kept.len() - limit);
+        }
+    }
+    kept.drain(..kept.len().saturating_sub(limit));
     Ok(())
 }
 
@@ -1043,7 +1059,7 @@ mod tests {
     #[test]
     fn a_run_that_writes_much_error_output_still_ends() {
         let mut command = Command::new("sh");
-        command.args(["-c", "head -c 300000 /dev/zero >&2; echo '{}'"]);
+        command.args(["-c", "head -c 3000000 /dev/zero >&2; echo '{}'"]);
         let (status, answer, errors) = lumtub_net::http::runtime()
             .block_on(output(command, Duration::from_secs(20)))
             .unwrap();

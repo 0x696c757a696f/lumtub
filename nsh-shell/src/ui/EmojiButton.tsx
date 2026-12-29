@@ -4,6 +4,7 @@ import {tr} from '../app/l10n';
 import {Button, type ButtonSize} from './Button';
 import {Popover} from './Menu';
 import {Pressable} from './Pressable';
+import {rests, tip} from './Tip';
 import {space, type} from './tokens';
 
 /** The emoji offered, by group (lib/ui/emoji_picker.dart `emojiGroups`):
@@ -85,7 +86,18 @@ function Cell(props: {
         opacity: props.disabled ? 0.38 : 1,
       }}
     >
-      {props.children}
+      <View
+        tooltip={tip(props.label)}
+        onMouseEnter={rests}
+        style={{
+          width: 36,
+          height: 36,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {props.children}
+      </View>
     </Pressable>
   );
 }
@@ -101,7 +113,7 @@ export function EmojiButton(props: {
   const open = signal(false);
   let anchor: ViewRef | undefined;
   const pick = (text: string) => {
-    open.set(false);
+    // Stays open, for picking several.
     props.onPick(text);
   };
   const heading = (name: string) => (

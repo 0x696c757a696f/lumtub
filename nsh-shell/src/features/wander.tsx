@@ -3,6 +3,7 @@
 import {
   cleanup,
   createMotion,
+  effect,
   type JSX,
   openUrl,
   resource,
@@ -10,13 +11,14 @@ import {
   type Signal,
   signal,
   Text,
+  untracked,
   View,
   windowSize,
 } from 'nsh';
 import {Wander, type VideoSummary, type WanderPick} from 'lumtub-native';
 import {grown, isPhone} from '../app/form';
 import {felt, tick} from '../app/haptics';
-import {tr} from '../app/l10n';
+import {tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {scrollKeys} from '../app/page-scroll';
 import {tv} from '../app/tv';
@@ -48,7 +50,7 @@ import {
 } from './wander-cards';
 import {changes} from './wander-page';
 import {PostcardOpener} from './wander-postcard';
-import {modeLabel, RulePanel} from './wander-rule';
+import {modeLabel, modeText, RulePanel} from './wander-rule';
 
 /** The stage's width from which the ways stand in a rail beside it, in
  * points (`useSideRail`); under it they are a strip over it. */
@@ -122,7 +124,7 @@ type State =
   | {name: 'ready'; pick: WanderPick}
   | {name: 'exhausted'}
   | {name: 'empty'}
-  | {name: 'failed'};
+  | {name: 'failed'; why: string};
 
 /** The widest the page's content grows (`WanderView.maxWidth`). */
 const PAGE_MAX = 1160;
@@ -310,7 +312,7 @@ function DayPicks(props: {
   onOpen: (video: VideoSummary) => void;
 }) {
   const picks = resource(
-    () => `${props.kinds.map(k => k.kind).join()} ${today()}`,
+    () => `${props.kinds.map(k => k.kind).join()} ${today()} ${changes()}`,
     async () =>
       Promise.all(props.kinds.map(k => Wander.today(k.kind, today()))),
   );
@@ -397,12 +399,21 @@ export function WanderView(props: {
     close();
     state.set({name: 'idle'});
   };
+  // The session holds its own copy of the pool: changed collections end it.
+  const opened = untracked(changes);
+  effect(() => {
+    if (changes() !== opened) untracked(reset);
+  });
   const draw = async () => {
     const of = session;
-    const pick = await Wander.next(of).catch(() => undefined);
+    let why = '';
+    const pick = await Wander.next(of).catch(error => {
+      why = trMessage(error);
+      return undefined;
+    });
     // What was begun has been ended meanwhile.
     if (of !== session || state().name === 'idle') return;
-    if (!pick) state.set({name: 'failed'});
+    if (!pick) state.set({name: 'failed', why});
     else if (pick.kind === 'candidate') state.set({name: 'ready', pick});
     else state.set({name: pick.kind === 'empty' ? 'empty' : 'exhausted'});
   };
@@ -422,7 +433,7 @@ export function WanderView(props: {
       today(),
     );
     if (begun.error) {
-      state.set({name: 'failed'});
+      state.set({name: 'failed', why: trMessage(begun.error)});
       return;
     }
     if (begun.videos === 0) {
@@ -540,6 +551,7 @@ export function WanderView(props: {
           <Note
             icon="warningCircle"
             title={tr('Could not pick a video')}
+            body={now.why}
             action={tr('Try again')}
             onAction={() => void start()}
           />
@@ -622,6 +634,7 @@ export function WanderView(props: {
             icon="shuffle"
             iconTone="muted-foreground"
             variant="chip"
+            hint={modeText(mode())}
             onPress={() => asking.set('rule')}
           />
         }

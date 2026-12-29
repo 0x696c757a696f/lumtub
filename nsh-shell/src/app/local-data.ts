@@ -63,6 +63,8 @@ export const SETTINGS_KEYS = [
   'glass',
   'language',
   'exploreFilters',
+  'exploreZones',
+  'channelSorts',
 ];
 
 /** "1.2 MB" (lib/models.dart `formatBytes`). */

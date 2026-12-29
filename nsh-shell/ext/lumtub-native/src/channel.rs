@@ -454,7 +454,7 @@ pub(crate) fn latest(page: ChannelPage) -> Vec<VideoSummary> {
 }
 
 /// The Subscriptions feed: the videos of the Atom feeds [feeds] (each a
-/// channel's id and the feed's text), Shorts left out, and those [read]
+/// channel's id and the feed's text) and those [read]
 /// from pages, newest first, the undated last, at most [MAX_FEED], each
 /// once. O(n log n) in the videos read.
 pub(crate) fn merge(
@@ -465,8 +465,12 @@ pub(crate) fn merge(
     let mut found = read;
     for (channel_id, xml) in feeds {
         for video in feed::parse(xml) {
-            if video.short || !search::is_video_id(&video.id) {
+            if !search::is_video_id(&video.id) {
                 continue;
+            }
+            // Kept unless Settings hide Shorts.
+            if video.short {
+                crate::filters::note_short(&video.id);
             }
             let views = video.views.map(|v| v as f64);
             found.push(VideoSummary {
@@ -624,7 +628,7 @@ mod tests {
     }
 
     #[test]
-    fn feeds_merge_newest_first_without_shorts() {
+    fn feeds_merge_newest_first_with_shorts_marked() {
         let entry = |id: &str, title: &str, at: &str, link: &str| {
             format!(
                 "<entry><yt:videoId>{id}</yt:videoId><title>{title}</title><link rel=\"alternate\" href=\"{link}\"/><author><name>A</name></author><published>{at}</published></entry>"
@@ -657,7 +661,8 @@ mod tests {
         let feeds = [(ID.to_owned(), one), (ID.to_owned(), two)];
         let videos = merge(&feeds, Vec::new(), "en");
         let titles: Vec<&str> = videos.iter().map(|v| v.title.as_str()).collect();
-        assert_eq!(titles, vec!["New", "Old"]);
+        assert_eq!(titles, vec!["Short", "New", "Old"]);
+        assert!(crate::filters::listed_short("bbbbbbbbbbb"));
         assert_eq!(videos[0].channel_id, ID);
 
         // A channel without a feed, read from its page: in its place by
@@ -684,8 +689,8 @@ mod tests {
         };
         let videos = merge(&feeds, latest(page), "en");
         let titles: Vec<&str> = videos.iter().map(|v| v.title.as_str()).collect();
-        assert_eq!(titles, vec!["New", "Between", "Old", "Undated"]);
-        assert_eq!(videos[1].channel, "Page");
+        assert_eq!(titles, vec!["Short", "New", "Between", "Old", "Undated"]);
+        assert_eq!(videos[2].channel, "Page");
     }
 
     #[test]

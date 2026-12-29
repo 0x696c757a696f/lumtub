@@ -29,6 +29,12 @@ pub struct Phone;
 
 #[module]
 impl Phone {
+    /// The app left the screen or came back: lookups for lists wait while it
+    /// is away.
+    pub fn app_hidden(on: bool) {
+        crate::list_lookups::hidden(on);
+    }
+
     /// Where a sideways swipe of [dx] points over a picture [width] wide
     /// seeks to, from [from] seconds into a video [duration] long: across
     /// the whole picture is the whole video, or 3 minutes of a longer one.

@@ -51,6 +51,7 @@ export function SearchField(props: SearchFieldProps) {
         accessibilityLabel={props.placeholder}
         returnKeyType="search"
         autoCorrect={corrects}
+        autoCapitalize="none"
         autoFocus={props.autoFocus}
         maxLength={500}
         onChange={e => props.onChange(e.value)}

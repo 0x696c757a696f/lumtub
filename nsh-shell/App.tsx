@@ -4,6 +4,7 @@
 
 import './src/fonts';
 import {
+  cleanup,
   effect,
   keymap,
   lifecycle,
@@ -44,12 +45,13 @@ import {
   startPreferences,
   subtitlesByService,
 } from './src/app/preferences';
-import {lightsOff} from './src/app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from './src/app/form';
 import {language, startLanguage} from './src/app/l10n';
 import {
   back,
+  framedLayout,
   navigate,
+  overWatch,
   page,
   playerLayout,
   playing,
@@ -74,7 +76,14 @@ import {SaidSnack} from './src/shell/SaidSnack';
 import {StatusBar} from './src/shell/StatusBar';
 import {PeekingBar} from './src/shell/PeekingBar';
 import {TopBar} from './src/shell/TopBar';
-import {menuBarKeys, ResizeEdges, WindowBars} from './src/shell/WindowBars';
+import {
+  barsHeight,
+  menuBarKeys,
+  ownTitle,
+  pressedAt,
+  ResizeEdges,
+  WindowBars,
+} from './src/shell/WindowBars';
 import {HistoryPage} from './src/features/history';
 import {SettingsPage} from './src/features/settings';
 import {SkinsPage} from './src/features/skins';
@@ -310,6 +319,7 @@ function App() {
   if (win) useTray(win);
   Application.on('quit', () => {
     Playback.hush();
+    Logs.endRun();
     return keepForYou();
   });
   const bench = Bench.video();
@@ -383,6 +393,7 @@ function App() {
       const now = lifecycle();
       if (now === was) return;
       was = now;
+      Phone.appHidden(now === 'background');
       Logs.write('info', `App ${now}`);
     });
   }
@@ -397,6 +408,8 @@ function App() {
   keymap.bind({
     f5: refreshPage,
     'mod+r': refreshPage,
+    // Shown beside Settings in the menu bar.
+    'mod+,': () => navigate({name: 'settings'}),
     'ctrl+shift+g': () =>
       navigate(page().name === 'gallery' ? {name: 'home'} : {name: 'gallery'}),
   });
@@ -410,7 +423,7 @@ function App() {
         is('watch') &&
         (playerLayout() === 'fill' || playerLayout() === 'pip')
       ) {
-        playerLayout.set('normal');
+        playerLayout.set(framedLayout());
         if (win.state()?.mode === 'fullScreen') win.setMode('normal');
       } else back();
     },
@@ -446,10 +459,9 @@ function App() {
       const now = playing();
       if (target) {
         if (!now || !sameVideo(now, target)) playing.set(target);
+        if (playerLayout() === 'normal') playerLayout.set(framedLayout());
       } else {
-        if (!miniPlayer()) close();
-        // The page around the mini player stays lit.
-        lightsOff.set(false);
+        if (!miniPlayer() && !overWatch()) close();
         if (playerLayout() !== 'normal') playerLayout.set('normal');
       }
     });
@@ -474,7 +486,24 @@ function App() {
   const watchingOnPhone = () => is('watch') && watchesLikePhone();
   /** A phone's mini player is a bar across the bottom, above which the
    * page ends. */
-  const miniBar = () => playing() !== undefined && !is('watch') && isPhone();
+  const miniBar = () =>
+    playing() !== undefined && !is('watch') && !unseen() && isPhone();
+  /** Settings over the watch page with the mini player off: the video goes
+   * on behind it, out of sight. */
+  const unseen = () => !miniPlayer() && overWatch();
+  // Filling the window takes the system's title bar away too, where the
+  // app draws none of its own (`_useCustomFrame(ownTitleBar || filling)`).
+  if (!touchFirst && win) {
+    effect(() => {
+      if (!(is('watch') && playerLayout() === 'fill') || ownTitle()) return;
+      win.set(
+        platform.os === 'macos'
+          ? {titleBar: {style: 'hidden'}}
+          : {frame: 'none'},
+      );
+      cleanup(() => win.set({frame: 'default', titleBar: {style: 'default'}}));
+    });
+  }
   // Android's back: past the dialogs (NSH closes the top one), out of
   // the video filling the screen, then through the pages; on the first
   // page the app goes to the background, as Home does, so a video goes
@@ -549,7 +578,10 @@ function App() {
       {...(touchFirst ? {} : menuBarKeys)}
       onFocusIn={() => focusWithin(true)}
       onFocusOut={() => focusWithin(false)}
-      onTouchStartCapture={notePress}
+      onTouchStartCapture={e => {
+        notePress(e);
+        pressedAt(e.pageY, barsHeight());
+      }}
       onLayout={e => windowWidth.set(e.bounds.size.width)}
     >
       <EdgeSwipe follows={() => playing() === undefined}>
@@ -669,6 +701,7 @@ function App() {
                         <WatchPage
                           target={target()}
                           mini={!is('watch')}
+                          hidden={unseen()}
                           onOpen={open}
                           onExpand={() => expand(target())}
                           onClose={close}

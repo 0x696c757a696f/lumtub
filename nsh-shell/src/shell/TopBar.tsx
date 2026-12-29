@@ -37,7 +37,7 @@ import {
 } from '../ui';
 import {account, syncAccount, syncing} from '../app/account';
 import {checkComponents, componentStatus} from '../app/components';
-import {tr} from '../app/l10n';
+import {keyNames, tr} from '../app/l10n';
 import {incognito, toggleIncognito} from '../app/preferences';
 import {touchFirst, SETTINGS_WIDE} from '../app/form';
 import {forgetSearch, rememberSearch, useSearchOptions} from '../app/searches';
@@ -53,11 +53,16 @@ const WIDE = 720;
  * around it as a control's size asks for. */
 const LOGO_WIDTH = 38;
 
-let field: {focus(): void; blur(): void} | undefined;
+let field:
+  | {
+      focus(): void;
+      blur(): void;
+      setSelection(start: number, end: number): void;
+    }
+  | undefined;
 /** The search box has the keyboard. */
 export const searchFocused = signal(false);
 
-/** Puts the keyboard in the search box (File › Search or open a link…). */
 /** [category]'s settings: a page of its own in a narrow window, else
  * beside the other groups (`openSettingsCategory`). */
 function openSettingsGroup(category: string) {
@@ -68,8 +73,12 @@ function openSettingsGroup(category: string) {
   });
 }
 
+/** Puts the keyboard in the search box (File › Search or open a link…),
+ * what it holds selected so that typing replaces it. */
 export function focusSearch(): void {
   field?.focus();
+  // The box takes 500 characters at most.
+  field?.setSelection(0, 500);
 }
 /** Searches shown with nothing typed, the most shown while typing, and
  * the pause before YouTube is asked (`_SearchFieldState._options`). */
@@ -520,13 +529,13 @@ export function TopBar() {
         }}
       >
         <Button
-          label={
+          label={keyNames(
             incognito()
               ? tr('Incognito mode is on; click to turn it off (Ctrl+Shift+N)')
               : tr(
                   "Incognito mode: don't record watching and searching (Ctrl+Shift+N)",
-                )
-          }
+                ),
+          )}
           icon="eyeSlash"
           iconOnly
           fill={incognito()}

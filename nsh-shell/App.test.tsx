@@ -300,7 +300,12 @@ test('the account page offers both sign-ins while signed out', async () => {
 });
 
 test('importing a cookies.txt offers to wipe the file afterwards', async () => {
-  const app = await open('./App.tsx', desktop);
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {'Account.pickCookieFile': async () => 'cookies.txt'},
+    },
+  });
   await app.press('label:Sign in (optional)');
   await app.press('label:Import a cookies.txt instead');
   await app.waitFor('text:Import cookies.txt?');
@@ -5923,4 +5928,55 @@ test('a channel imported later is the newest followed', async () => {
   await app.waitFor('text:Imported: 1 added, 1 already followed, 0 skipped');
   const kept = JSON.parse(app.storage().follows ?? '[]') as {id: string}[];
   expect(kept.map(c => c.id)).toEqual([id('b'), id('a')]);
+});
+
+test('the next comments are read at the button, not by scrolling', async () => {
+  const video = {
+    id: 'abcdefghijk',
+    title: 'Talk',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    height: 1500,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.comments': () => ({
+          comments: [said('ann')],
+          continuation: 'next',
+          count: '2',
+          createParams: null,
+        }),
+        'YouTube.moreComments': () => ({
+          comments: [said('bob')],
+          continuation: null,
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('text:Comments');
+  await app.press('text:Comments');
+  await app.waitFor('text:Words of ann');
+  expect(app.shows('text:Words of bob')).toBe(false);
+  await app.press('label:Load more comments');
+  await app.waitFor('text:Words of bob');
+});
+
+test('Alt and a letter opens its menu, Ctrl+comma opens Settings', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.keyboard.press('alt+f');
+  await app.waitFor('label:History');
+  await app.keyboard.press('escape');
+  await app.keyboard.press('ctrl+,');
+  await app.waitFor('text:Appearance');
 });

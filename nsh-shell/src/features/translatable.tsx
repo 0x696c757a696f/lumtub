@@ -116,8 +116,8 @@ export function Translatable(props: {
 
   // A new text, service or language: what shows is made again the new way
   // (the cache answers what was made before).
-  effect(() => {
-    const setup = [
+  const setup = () =>
+    [
       props.text,
       translateTarget(),
       immersiveTarget(),
@@ -126,6 +126,8 @@ export function Translatable(props: {
       JSON.stringify(translationConfig()),
       ...neverTranslate(),
     ].join('|');
+  effect(() => {
+    const now = setup();
     untracked(() => {
       const asked = showing() && !byImmersive();
       round++;
@@ -135,10 +137,12 @@ export function Translatable(props: {
       loading.set(false);
       error.set('');
       autoTried = false;
-      if (setup && asked) void toggle();
+      if (now && asked) void toggle();
     });
   });
   effect(() => {
+    // Judged again after every change above.
+    setup();
     if (!immersiveTranslation() || autoTried || !props.text.trim()) return;
     autoTried = true;
     if (untracked(() => needsTranslation(props.text)) && !untracked(visible))

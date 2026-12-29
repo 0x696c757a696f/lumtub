@@ -1,7 +1,6 @@
 import {cleanup, Image, signal, Text, token, View, type ViewRef} from 'nsh';
 import {RippleButton} from './Ripple';
 import {Prefetch, type VideoSummary} from 'lumtub-native';
-import {Button} from './Button';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {DifficultyBadge} from './DifficultyBadge';
@@ -38,6 +37,7 @@ import {translatedTitle} from '../app/titles';
 import {withFacts} from '../app/video-facts';
 import {spokenTitle, TitleText} from './TitleText';
 import {tint} from './colors';
+import {rests, tip} from './Tip';
 
 /** How long the pointer rests on a card before its preview starts, and
  * how long each frame of it stays, in milliseconds (`_startHoverWork`). */
@@ -209,7 +209,7 @@ export function VideoCard(props: {
     openFrom(thumbnail, () => props.onOpen(video()));
   };
   const inner = () => Math.max(0, props.width - pad() * 2);
-  const ownLine = () => inner() - 4 < OWN_LINE_BELOW;
+  const ownLine = () => inner() - (dense() ? 16 : 4) < OWN_LINE_BELOW;
   const metaHeight = () =>
     ownLine() ? 24 + line() : Math.max(24, META_LINE * textGrowth());
   /** The room the menu's button takes at the channel line's end. */
@@ -230,8 +230,13 @@ export function VideoCard(props: {
           hover
           onHover={preview}
           corner="radius-lg"
-          class={`group ${press.class()}`}
-          style={{width: props.width, padding: pad()}}
+          // Compact cards sit on a quiet surface of their own.
+          class={`group ${press.class()} ${dense() ? 'bg-low rounded-(--radius-lg)' : ''}`}
+          style={{
+            width: props.width,
+            padding: pad(),
+            overflow: dense() ? 'hidden' : 'visible',
+          }}
         >
           <RippleButton
             accessibilityLabel={[
@@ -258,7 +263,7 @@ export function VideoCard(props: {
           >
             <View
               ref={(view: ViewRef) => (thumbnail = view)}
-              class="bg-raised rounded-(--radius-thumbnail)"
+              class={`bg-raised ${dense() ? '' : 'rounded-(--radius-thumbnail)'}`}
               style={{
                 width: inner(),
                 height: (inner() * 9) / 16,
@@ -311,28 +316,7 @@ export function VideoCard(props: {
                 </View>
               </If>
               <If when={playlist()} else={<WatchedBar id={video().id} />}>
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    bottom: 0,
-                    right: 0,
-                    width: 96,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 2,
-                    backgroundColor: tint('video', 0.65),
-                  }}
-                >
-                  <Icon name="playlist" size={28} tone="on-video" />
-                  <If when={video().count}>
-                    <Text
-                      style={{color: tint('on-video'), fontSize: type.caption}}
-                    >
-                      {audience(video())}
-                    </Text>
-                  </If>
-                </View>
+                <PlaylistStrip video={video()} />
               </If>
               <If when={!playlist()}>
                 <DifficultyBadge id={video().id} below={video().members} />
@@ -379,7 +363,7 @@ export function VideoCard(props: {
             </View>
             <View
               style={{
-                paddingHorizontal: 2,
+                paddingHorizontal: dense() ? 8 : 2,
                 paddingTop: dense() ? 6 : isPhone() ? 11 : 12,
                 paddingBottom: 4,
               }}
@@ -406,7 +390,7 @@ export function VideoCard(props: {
                       alignItems: 'center',
                     }}
                   >
-                    <ReasonTag label={reason().text} wide />
+                    <ReasonTag label={reason().text} tip={reason().text} wide />
                   </View>
                 )}
               </If>
@@ -475,7 +459,7 @@ export function VideoCard(props: {
               style={{
                 position: 'absolute',
                 top: pad() + 8,
-                right: pad() + 8 + (props.onRemove ? 36 : 0),
+                right: pad() + 8,
                 flexDirection: 'row',
                 gap: 4,
               }}
@@ -498,29 +482,6 @@ export function VideoCard(props: {
                 />
               </If>
             </View>
-          </If>
-          <If when={visited() ? props.onRemove : undefined}>
-            {remove => (
-              <View
-                class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
-                style={{
-                  position: 'absolute',
-                  top: 6,
-                  right: 6,
-                  borderRadius: 6,
-                  backgroundColor: tint('video', 0.6),
-                }}
-              >
-                <Button
-                  label={props.removeLabel ?? tr('Remove')}
-                  icon="x"
-                  iconOnly
-                  variant="video"
-                  size="sm"
-                  onPress={() => remove()(video())}
-                />
-              </View>
-            )}
           </If>
         </Surface>
       )}
@@ -558,10 +519,17 @@ function QuickButton(props: {
 
 /** Why the home feed shows a video (`ReasonTag`): a word for its kind,
  * or [wide] the whole reason. */
-export function ReasonTag(props: {label: string; wide?: boolean}) {
+export function ReasonTag(props: {
+  label: string;
+  wide?: boolean;
+  /** The whole reason, shown when the pointer rests on it. */
+  tip?: string;
+}) {
   return (
     <Text
       class="bg-reason/15 text-reason rounded-sm"
+      tooltip={tip(props.tip)}
+      onMouseEnter={rests}
       style={{
         maxWidth: props.wide ? '100%' : 120,
         paddingHorizontal: 5,
@@ -573,6 +541,32 @@ export function ReasonTag(props: {label: string; wide?: boolean}) {
     >
       {props.label}
     </Text>
+  );
+}
+
+/** A playlist's picture: the dark strip with how many videos it has. */
+export function PlaylistStrip(props: {video: VideoSummary; narrow?: boolean}) {
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        right: 0,
+        width: props.narrow ? 64 : 96,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        backgroundColor: tint('video', 0.65),
+      }}
+    >
+      <Icon name="playlist" size={props.narrow ? 20 : 28} tone="on-video" />
+      <If when={props.video.count}>
+        <Text style={{color: tint('on-video'), fontSize: type.caption}}>
+          {audience(props.video)}
+        </Text>
+      </If>
+    </View>
   );
 }
 

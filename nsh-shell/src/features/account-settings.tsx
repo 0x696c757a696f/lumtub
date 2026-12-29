@@ -31,6 +31,7 @@ import {
   Avatar,
   Button,
   dismiss,
+  ErrorBanner,
   expanding,
   Icon,
   Modal,
@@ -134,28 +135,12 @@ function Banner(props: {
   action?: {label: string; onPress: () => void};
 }) {
   return (
-    <View
-      role="alert"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
-        paddingHorizontal: space.lg,
-        paddingBottom: space.sm,
-      }}
-    >
-      <Icon name="warning" size={18} tone="destructive" />
-      <Text
-        class="text-destructive select-text"
-        style={{flex: 1, fontSize: type.caption}}
-      >
-        {props.message}
-      </Text>
-      <If when={props.action}>
-        {action => (
-          <Button label={action().label} size="sm" onPress={action().onPress} />
-        )}
-      </If>
+    <View style={{paddingHorizontal: space.lg, paddingBottom: space.sm}}>
+      <ErrorBanner
+        text={props.message}
+        action={props.action?.label}
+        onRetry={props.action?.onPress}
+      />
     </View>
   );
 }
@@ -252,25 +237,30 @@ function SignOutDialog(props: {
   onConfirm: (forget: boolean) => void;
 }) {
   const forget = signal(false);
+  // The box starts unticked every time.
+  const close = () => {
+    props.open.set(false);
+    forget.set(false);
+  };
   return (
     <Modal
       open={props.open()}
       title={props.title}
-      onClose={() => props.open.set(false)}
+      onClose={close}
       actions={
         <>
           <Button
             label={tr('Cancel')}
             variant="ghost"
-            onPress={() => dismiss(() => props.open.set(false))}
+            onPress={() => dismiss(close)}
           />
           <Button
             label={tr('Sign out')}
             variant="primary"
             onPress={() => {
-              props.open.set(false);
-              props.onConfirm(forget());
-              forget.set(false);
+              const also = forget();
+              close();
+              props.onConfirm(also);
             }}
           />
         </>
@@ -292,8 +282,8 @@ function SignOutDialog(props: {
   );
 }
 
-/** Whether the dialog before picking a cookies.txt is open. */
-const importing = signal(false);
+/** The picked cookies.txt the user is asked about. */
+const picked = signal<string | undefined>(undefined);
 /** Whether the picked file is wiped and deleted once imported; on, as in the Flutter app. */
 const wipe = signal(true);
 
@@ -307,16 +297,16 @@ async function pickCookies(): Promise<void> {
     return;
   }
   if (path) {
-    Account.webImportFile(path, presence(), wipe());
-    refresh();
+    wipe.set(true);
+    picked.set(path);
   }
 }
 
 function ImportDialog() {
-  const close = () => importing.set(false);
+  const close = () => picked.set(undefined);
   return (
     <Modal
-      open={importing()}
+      open={picked() !== undefined}
       title={tr('Import cookies.txt?')}
       onClose={close}
       actions={
@@ -330,8 +320,11 @@ function ImportDialog() {
             label={tr('Import')}
             variant="primary"
             onPress={() => {
+              const path = picked();
               close();
-              void pickCookies();
+              if (path === undefined) return;
+              Account.webImportFile(path, presence(), wipe());
+              refresh();
             }}
           />
         </>
@@ -472,7 +465,7 @@ function CookieSignIn() {
               >
                 <Button
                   label={tr('Sign in with a browser')}
-                  variant="primary"
+                  variant="tonal"
                   onPress={() => webSignIn(presence())}
                 />
               </SignInRow>
@@ -490,7 +483,7 @@ function CookieSignIn() {
                   label={tr('Import a cookies.txt instead')}
                   icon="fileText"
                   variant="ghost"
-                  onPress={() => importing.set(true)}
+                  onPress={() => void pickCookies()}
                 />
               </Actions>
             </>
@@ -542,12 +535,21 @@ function ChannelDialog() {
   const channels = signal<WebChannel[] | null | undefined>(undefined);
   const chosen = signal<string | null>(null);
   const drop = signal(true);
-  const close = () => switching.set(false);
-  const load = () => {
+  // Each opening reads the channels anew.
+  let asked = 0;
+  const close = () => {
+    switching.set(false);
+    asked++;
     channels.set(undefined);
+  };
+  const load = () => {
+    const at = ++asked;
     chosen.set(account().webPageId ?? null);
     drop.set(true);
-    Account.webChannels().then(channels.set, () => channels.set(null));
+    Account.webChannels().then(
+      list => at === asked && channels.set(list),
+      () => at === asked && channels.set(null),
+    );
   };
   return (
     <Modal
@@ -567,8 +569,9 @@ function ChannelDialog() {
               variant="primary"
               disabled={chosen() === (account().webPageId ?? null)}
               onPress={() => {
+                const [page, remove] = [chosen(), drop()];
                 close();
-                void switchChannel(chosen(), drop());
+                void switchChannel(page, remove);
               }}
             />
           </If>
@@ -642,7 +645,7 @@ function SyncButton() {
     <Button
       label={tr('Sync now')}
       icon="arrowsCounterClockwise"
-      variant="primary"
+      variant="tonal"
       busy={busy()}
       disabled={busy()}
       onPress={() => void syncAccount()}
@@ -738,7 +741,7 @@ function GoogleSection() {
           <If when={!now().canWrite}>
             <Button
               label={tr('Sign in again to enable likes and comments')}
-              variant="primary"
+              variant="tonal"
               onPress={googleSignIn}
             />
           </If>
@@ -819,7 +822,8 @@ function ClientSettings() {
   const id = signal(account().customId);
   const secret = signal(account().customSecret);
   const open = signal(untracked(() => account().client === ''));
-  const valid = () => id().trim().length > 0 && secret().trim().length > 0;
+  // The secret may be left empty.
+  const valid = () => id().trim().endsWith('.apps.googleusercontent.com');
   return (
     <>
       <PlainRow
@@ -892,14 +896,14 @@ function ClientSettings() {
           <View style={{flexDirection: 'row', gap: space.sm}}>
             <Button
               label={tr('Save')}
-              variant="primary"
+              variant="tonal"
               disabled={!valid()}
               onPress={() => void saveClient(id().trim(), secret().trim())}
             />
             <If when={account().customId}>
               <Button
                 label={
-                  account().client === 'built-in'
+                  account().hasBuiltIn
                     ? tr('Revert to built-in client')
                     : tr('Clear')
                 }

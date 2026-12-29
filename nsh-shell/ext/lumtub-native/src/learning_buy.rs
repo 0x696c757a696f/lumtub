@@ -86,7 +86,7 @@ const DUO_EURO: &str = "€19.50";
 const PRESALE_ENDS: i64 = 20_821;
 const PRESALE_DAY: (u8, &str) = (3, "January");
 
-/// The card checkout, asked once a run.
+/// The card checkout, asked until it answers.
 static CHECKOUT: OnceCell<String> = OnceCell::const_new();
 
 /// What the pack costs, as shown in the interface's language.
@@ -284,7 +284,12 @@ impl LearningBuy {
     /// The card checkout, published on the `learning` release so it can
     /// change without an app update; empty while card payments are closed.
     pub async fn card_checkout() -> String {
-        CHECKOUT.get_or_init(published_checkout).await.clone()
+        // Only an address is kept: out of reach once is asked again.
+        let asked = CHECKOUT.get_or_try_init(|| async {
+            let url = published_checkout().await;
+            (!url.is_empty()).then_some(url).ok_or(())
+        });
+        asked.await.cloned().unwrap_or_default()
     }
 
     /// Reads the devices `code` (or the kept code, when empty) is active

@@ -4,6 +4,7 @@
 // own sound and the way back to its moment.
 import {signal, Text, type TextStyle, View} from 'nsh';
 import {type BookCard, ReviewText, WordMedia} from 'lumtub-native';
+import {wordFace} from '../app/appearance';
 import {clockOf} from '../app/clock';
 import {tr} from '../app/l10n';
 import {linePlayer} from '../app/line-player';
@@ -67,7 +68,11 @@ export function SavedWordCard(props: {
           <If when={!card().line}>
             <Text
               class="text-foreground select-text"
-              style={{fontSize: display.sm, fontWeight: '700'}}
+              style={{
+                fontSize: display.sm,
+                fontWeight: '700',
+                fontFamily: wordFace(card().language),
+              }}
             >
               {card().word}
             </Text>
@@ -91,6 +96,7 @@ export function SavedWordCard(props: {
           underline
           style={{
             color: onPage.ink,
+            fontFamily: wordFace(card().language),
             fontSize: type.title,
             lineHeight: type.title * 1.6,
           }}

@@ -62,6 +62,12 @@ impl SubtitleList {
             .collect())
     }
 
+    /// Whether the one subtitle shown is a translation, listed with the
+    /// lines it was made from, so `mode` has something to order.
+    pub fn with_original(source: f64, first: f64, second: f64) -> bool {
+        original_url(source, alone(first, second)).is_some()
+    }
+
     /// Saves the rows [lines] gives as `lumtub-subtitles-{id}.csv` in the
     /// download folder; the file's path.
     pub async fn export(
@@ -95,6 +101,15 @@ impl SubtitleList {
     }
 }
 
+/// The place of the only subtitle shown, -1 with none or two.
+fn alone(first: f64, second: f64) -> f64 {
+    match (first >= 0.0, second >= 0.0) {
+        (true, false) => first,
+        (false, true) => second,
+        _ => -1.0,
+    }
+}
+
 /// The rows [SubtitleList::lines] lists.
 async fn rows(
     source: f64,
@@ -113,12 +128,7 @@ async fn rows(
     // One that cannot be read leaves the other listed.
     let (main, other) = either(read(first).await, read(second).await)?;
     // A translation on its own is listed with the lines it was made from.
-    let alone = match (first >= 0.0, second >= 0.0) {
-        (true, false) => first,
-        (false, true) => second,
-        _ => -1.0,
-    };
-    let original = match original_url(source, alone) {
+    let original = match original_url(source, alone(first, second)) {
         Some(url) if mode != "first" => cues_at(url).await.ok(),
         _ => None,
     };
@@ -263,6 +273,14 @@ mod tests {
         assert_eq!(either(bad(), Ok(Some(2))), Ok((None, Some(2))));
         assert_eq!(either(bad(), Ok(None)), Err("no".to_owned()));
         assert_eq!(either::<u8>(bad(), bad()), Err("no".to_owned()));
+    }
+
+    #[test]
+    fn only_a_lone_subtitle_is_listed_with_its_original() {
+        assert_eq!(alone(2.0, -1.0), 2.0);
+        assert_eq!(alone(-1.0, 3.0), 3.0);
+        assert_eq!(alone(2.0, 3.0), -1.0);
+        assert_eq!(alone(-1.0, -1.0), -1.0);
     }
 
     #[test]

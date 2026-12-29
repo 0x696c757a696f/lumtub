@@ -1,0 +1,137 @@
+--- a/crates/gpui/nsh-platform-gpui/src/chrome.rs
++++ b/crates/gpui/nsh-platform-gpui/src/chrome.rs
+@@ -571,7 +571,13 @@ fn edit(surface: &Rc<Surface>, role: MenuRole) {
+ fn mac_only(role: Option<MenuRole>) -> bool {
+     matches!(
+         role,
+-        Some(MenuRole::About | MenuRole::Hide | MenuRole::HideOthers | MenuRole::ShowAll)
++        Some(
++            MenuRole::About
++                | MenuRole::Hide
++                | MenuRole::HideOthers
++                | MenuRole::ShowAll
++                | MenuRole::BringAllToFront
++        )
+     )
+ }
+ 
+--- a/crates/nsh-core/src/desktop.rs
++++ b/crates/nsh-core/src/desktop.rs
+@@ -565,6 +565,9 @@ pub enum MenuRole {
+     HideOthers,
+     /// Shows all apps (macOS only; left out elsewhere, with a warning).
+     ShowAll,
++    /// Brings all of the app's windows to the front (macOS only; left out
++    /// elsewhere, with a warning).
++    BringAllToFront,
+     /// Quits the app.
+     Quit,
+     /// Undo in the focused text field, or what the focused view binds to
+@@ -598,6 +601,7 @@ impl MenuRole {
+         MenuRole::Hide,
+         MenuRole::HideOthers,
+         MenuRole::ShowAll,
++        MenuRole::BringAllToFront,
+         MenuRole::Quit,
+         MenuRole::Undo,
+         MenuRole::Redo,
+@@ -618,6 +622,7 @@ impl MenuRole {
+             MenuRole::Hide => "Hide",
+             MenuRole::HideOthers => "Hide Others",
+             MenuRole::ShowAll => "Show All",
++            MenuRole::BringAllToFront => "Bring All to Front",
+             MenuRole::Quit => "Quit",
+             MenuRole::Undo => "Undo",
+             MenuRole::Redo => "Redo",
+@@ -641,7 +646,7 @@ impl MenuRole {
+             ..Shortcut::key(Key::Char(key))
+         };
+         Some(match self {
+-            MenuRole::About | MenuRole::ShowAll => return None,
++            MenuRole::About | MenuRole::ShowAll | MenuRole::BringAllToFront => return None,
+             MenuRole::Hide if mac => primary('h'),
+             MenuRole::HideOthers if mac => Shortcut {
+                 alt: true,
+@@ -1200,6 +1205,7 @@ pub fn menu_bar(items: &[MenuItem], mac: bool) -> Vec<MenuItem> {
+         // Quit alone does not make an app menu: a cross-platform File
+         // menu ends with it.
+         const MAC_ONLY: &[MenuRole] = &[R::About, R::Hide, R::HideOthers, R::ShowAll];
++        // `BringAllToFront` belongs to the Window menu: it marks no app menu.
+         let leads =
+             matches!(out.first(), Some(MenuItem::Submenu { items, .. }) if has(items, MAC_ONLY));
+         if !leads {
+@@ -1291,6 +1297,7 @@ impl MenuRole {
+             "hide" => Self::Hide,
+             "hideOthers" => Self::HideOthers,
+             "showAll" => Self::ShowAll,
++            "bringAllToFront" => Self::BringAllToFront,
+             "quit" => Self::Quit,
+             "undo" => Self::Undo,
+             "redo" => Self::Redo,
+--- a/crates/nsh-js/src/desktop.rs
++++ b/crates/nsh-js/src/desktop.rs
+@@ -1774,13 +1774,15 @@ export interface TitleBarArea {
+ /** A standard menu item: the platform carries it out, and labels it when the
+  * item has no label (macOS adds the app's name to `about`, `hide` and
+  * `quit`). The editing roles act on the focused text field and keep its own
+- * shortcuts. `about`, `hide`, `hideOthers` and `showAll` are macOS's: left
++ * shortcuts. `about`, `hide`, `hideOthers`, `showAll` and
++ * `bringAllToFront` are macOS's: left
+  * out elsewhere. */
+ export type MenuRole =
+   | "about"
+   | "hide"
+   | "hideOthers"
+   | "showAll"
++  | "bringAllToFront"
+   | "quit"
+   | "undo"
+   | "redo"
+--- a/crates/nsh-platform-linux/src/chrome.rs
++++ b/crates/nsh-platform-linux/src/chrome.rs
+@@ -640,7 +640,10 @@ pub(crate) fn begin_move(surface: &Surface, event: &gdk::Event) {
+ /// so the app knows why. `About` stays (the app hears it, and shows its own
+ /// panel) and `Hide` minimizes the window.
+ fn unsupported(role: Option<MenuRole>) -> bool {
+-    let skip = matches!(role, Some(MenuRole::HideOthers | MenuRole::ShowAll));
++    let skip = matches!(
++        role,
++        Some(MenuRole::HideOthers | MenuRole::ShowAll | MenuRole::BringAllToFront)
++    );
+     // Once per role: menus are rebuilt and searched for shortcuts often.
+     static WARNED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+     let bit = if role == Some(MenuRole::ShowAll) {
+--- a/crates/nsh-platform-macos/src/chrome.rs
++++ b/crates/nsh-platform-macos/src/chrome.rs
+@@ -1599,6 +1599,7 @@ fn role_action(role: MenuRole) -> Sel {
+         MenuRole::Hide => sel!(hide:),
+         MenuRole::HideOthers => sel!(hideOtherApplications:),
+         MenuRole::ShowAll => sel!(unhideAllApplications:),
++        MenuRole::BringAllToFront => sel!(arrangeInFront:),
+         MenuRole::Quit => sel!(terminate:),
+         MenuRole::Undo => sel!(undo:),
+         MenuRole::Redo => sel!(redo:),
+--- a/crates/nsh-platform-tui/src/menu.rs
++++ b/crates/nsh-platform-tui/src/menu.rs
+@@ -292,6 +292,7 @@ fn left_out(role: Option<MenuRole>) -> bool {
+                 | MenuRole::Hide
+                 | MenuRole::HideOthers
+                 | MenuRole::ShowAll
++                | MenuRole::BringAllToFront
+                 | MenuRole::Minimize
+                 | MenuRole::Zoom
+                 | MenuRole::ToggleFullScreen
+--- a/crates/nsh-platform-windows/src/chrome.rs
++++ b/crates/nsh-platform-windows/src/chrome.rs
+@@ -2523,7 +2523,10 @@ fn item_text(action: &MenuAction, labels: &MenuLabels) -> Vec<u16> {
+ /// so the app knows why. `About` stays (the app hears it, and shows its own
+ /// panel) and `Hide` minimizes the window.
+ fn unsupported(role: Option<MenuRole>) -> bool {
+-    let skip = matches!(role, Some(MenuRole::HideOthers | MenuRole::ShowAll));
++    let skip = matches!(
++        role,
++        Some(MenuRole::HideOthers | MenuRole::ShowAll | MenuRole::BringAllToFront)
++    );
+     // Once per role: menus are rebuilt and searched for shortcuts often.
+     static WARNED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+     let bit = if role == Some(MenuRole::ShowAll) {

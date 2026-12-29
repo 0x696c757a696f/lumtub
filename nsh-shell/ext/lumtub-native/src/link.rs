@@ -161,9 +161,15 @@ pub(crate) async fn open(link: Link) -> Result<LinkTarget, String> {
             let (Some(author), Some(found)) = (facts.author_id, linked_post(&html, &id)) else {
                 return Err(message("No community posts found", &[]));
             };
+            // A post's page names no picture of its channel.
+            let picture = crate::youtube::YouTube::channel_pictures(vec![author.clone()]).await;
+            let mut channel = named(author, facts.author_name);
+            if let Some(found) = picture.into_iter().next() {
+                channel.avatar = found.avatar;
+            }
             LinkTarget {
                 post: Some(channel::post(found)),
-                ..target("post", None, Some(named(author, facts.author_name)))
+                ..target("post", None, Some(channel))
             }
         }
     })
@@ -221,6 +227,7 @@ async fn oembed(address: &str) -> Option<Value> {
         .get(format!(
             "https://www.youtube.com/oembed?format=json&url={encoded}"
         ))
+        .timeout(std::time::Duration::from_secs(4))
         .send()
         .await
         .ok()?;

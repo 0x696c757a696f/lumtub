@@ -195,7 +195,7 @@ export function KnownImportDialog() {
               id === 'anki' ? tr('From Anki') : tr('From a word list')
             }
             selected={id => source() === id}
-            onPick={id => source.set(id)}
+            onPick={id => (error.set(''), source.set(id))}
           />
         </If>
         <If

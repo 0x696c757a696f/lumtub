@@ -41,7 +41,7 @@ const FELT_KEPT: usize = 500;
 const GRANTED_KEPT: usize = 500;
 const CHANNELS_KEPT: usize = 3000;
 /// The chance of being known at which a word counts as known when read.
-const KNOWN_CHANCE: f64 = 0.5;
+pub(crate) const KNOWN_CHANCE: f64 = 0.5;
 /// The most lines of one video's subtitles read.
 const MAX_LINES: usize = 100_000;
 /// How often changes are written to disk at most.

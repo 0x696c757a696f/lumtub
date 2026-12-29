@@ -253,13 +253,22 @@ impl WarmLight {
     /// at local [hour] (minutes as a fraction); it is also what the video
     /// and the next theme use from now on.
     pub fn apply(mode: String, warmth: f64, start: f64, end: f64, hour: f64) -> f64 {
-        let now = if [warmth, start, end, hour].iter().all(|n| n.is_finite()) {
+        // High contrast shows its colours as they are, the video's too.
+        let asked = !crate::system_access::high_contrast()
+            && [warmth, start, end, hour].iter().all(|n| n.is_finite());
+        let now = if asked {
             warmth_at(&mode, warmth, start, end, hour)
         } else {
             0.0
         };
         WARMTH.store(now.to_bits(), Ordering::Relaxed);
         now
+    }
+
+    /// What white becomes at [warmth], as `#rrggbb`: what a picture of the
+    /// page is multiplied by.
+    pub fn tint(warmth: f64) -> String {
+        tint(warmth).hex()
     }
 
     /// The colour temperature [warmth] stands for, in kelvin.

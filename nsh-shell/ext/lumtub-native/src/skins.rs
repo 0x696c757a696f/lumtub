@@ -75,14 +75,22 @@ fn font_files(skin: &Value, folder: &std::path::Path) -> Vec<(String, PathBuf, S
 /// registered.
 fn with_own_fonts(source: &str, families: &[(String, String, String)]) -> Option<String> {
     let mut skin = skin_tsx::read(source).ok()?;
-    let text = skin.get_mut("text")?.as_object_mut()?;
-    for key in ["font", "displayFont", "monoFont"] {
-        let Some(name) = text.get(key).and_then(Value::as_str) else {
+    for (group, keys) in [
+        ("text", &["font", "displayFont", "monoFont"][..]),
+        ("logo", &["font"][..]),
+        ("player", &["lcdFont"][..]),
+    ] {
+        let Some(map) = skin.get_mut(group).and_then(Value::as_object_mut) else {
             continue;
         };
-        // The newest version of the file wins.
-        if let Some((_, _, family)) = families.iter().rev().find(|(n, _, _)| n == name) {
-            text.insert(key.to_owned(), Value::String(family.clone()));
+        for &key in keys {
+            let Some(name) = map.get(key).and_then(Value::as_str) else {
+                continue;
+            };
+            // The newest version of the file wins.
+            if let Some((_, _, family)) = families.iter().rev().find(|(n, _, _)| n == name) {
+                map.insert(key.to_owned(), Value::String(family.clone()));
+            }
         }
     }
     Some(skin.to_string())
@@ -109,13 +117,14 @@ fn own_side(id: &str, dark: bool) -> Option<(Value, bool)> {
 }
 
 /// A picture skin `id` keeps in its folder: a user's skin's from its
-/// folder (a file name only, no path), a built-in one's from the app.
+/// folder (any file inside it), a built-in one's from the app.
 fn picture(id: &str, name: &str) -> Option<Cow<'static, [u8]>> {
     if let Some(folder) = user_folder_of(id) {
-        if name.contains(['/', '\\']) || name.starts_with('.') {
+        let root = folder.canonicalize().ok()?;
+        let path = root.join(name).canonicalize().ok()?;
+        if !path.starts_with(&root) {
             return None;
         }
-        let path = folder.join(name);
         let size = std::fs::metadata(&path).ok()?.len();
         return (size <= MAX_PICTURE)
             .then(|| std::fs::read(path).ok())
@@ -157,17 +166,31 @@ fn skins_folder() -> Option<PathBuf> {
     Some(crate::ytdlp::app_root()?.join("skins"))
 }
 
-/// The newest change in the skins folder: of any folder or file one deep.
+/// The most files looked at for changes in the skins folder.
+const MAX_STAMPED: usize = 2000;
+
+/// The newest change in the skins folder: of any folder or file in it,
+/// pictures in a skin's subfolders included.
 fn folder_stamp(folder: &std::path::Path) -> Option<SystemTime> {
     let mut newest = std::fs::metadata(folder).ok()?.modified().ok()?;
-    for entry in std::fs::read_dir(folder).ok()?.flatten() {
-        let mut look = |path: &std::path::Path| {
-            if let Ok(t) = std::fs::metadata(path).and_then(|m| m.modified()) {
+    let mut left = MAX_STAMPED;
+    let mut folders = vec![(folder.to_owned(), 0)];
+    while let Some((folder, depth)) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(folder) else {
+            continue;
+        };
+        for entry in entries.flatten().take(left) {
+            left -= 1;
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            if let Ok(t) = meta.modified() {
                 newest = newest.max(t);
             }
-        };
-        look(&entry.path());
-        look(&entry.path().join("skin.jsonc"));
+            if meta.is_dir() && depth < 3 {
+                folders.push((entry.path(), depth + 1));
+            }
+        }
     }
     Some(newest)
 }
@@ -685,17 +708,35 @@ impl Skins {
         refresh_user()
     }
 
-    /// The user's skin folders that could not be read, with why.
+    /// The user's skin folders that could not be read, with why, and what
+    /// is wrong inside those that load.
     pub fn problems() -> Vec<SkinProblem> {
         refresh_user();
         with_user(|u| {
-            u.errors
-                .iter()
-                .map(|(name, text)| SkinProblem {
+            let unread = u.errors.iter().map(|(name, text)| SkinProblem {
+                name: name.clone(),
+                text: text.clone(),
+            });
+            let inside = u.skins.iter().flat_map(|s| {
+                let mut lines: Vec<String> = Vec::new();
+                if let Ok(skin) = skin_tsx::read(&s.source) {
+                    for mode in ["light", "dark"] {
+                        let side = skin_tsx::side(&skin, device(), mode);
+                        for line in crate::skin_check::warnings(&side) {
+                            if !lines.contains(&line) {
+                                lines.push(line);
+                            }
+                        }
+                    }
+                }
+                lines.truncate(20);
+                let name = s.folder.display().to_string();
+                lines.into_iter().map(move |text| SkinProblem {
                     name: name.clone(),
-                    text: text.clone(),
+                    text,
                 })
-                .collect()
+            });
+            unread.chain(inside).collect()
         })
     }
 
@@ -871,6 +912,15 @@ impl Skins {
     /// What skin `id` puts under the picture on the watch page.
     pub fn player(id: String, dark: bool) -> Option<crate::skin_player::SkinPlayer> {
         crate::skin_player::player(&side_of(&id, dark)?, crate::warm::warmth())
+    }
+
+    /// The colours of a skin's progress bar along the whole track; none for
+    /// a bar of one colour.
+    pub fn progress(id: String, dark: bool) -> Vec<crate::skin_player::ProgressStop> {
+        let warmth = crate::warm::warmth();
+        side_of(&id, dark).map_or_else(Vec::new, |side| {
+            crate::skin_player::progress_gradient(&side, warmth)
+        })
     }
 
     /// The pictures of a skin's deck and display (`skin_player`), as SVG

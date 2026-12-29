@@ -13,7 +13,13 @@ import {isPhone, touchFirst} from '../app/form';
 import {tv, TV} from '../app/tv';
 import {tr} from '../app/l10n';
 import {lightsOff} from '../app/lights';
-import {back, isFullScreen, navigate, playerLayout} from '../app/nav';
+import {
+  back,
+  isFullScreen,
+  navigate,
+  playerLayout,
+  setTheater,
+} from '../app/nav';
 import {contains, FAVORITES, toggle as toggleList} from '../app/playlists';
 import {
   danmaku,
@@ -98,6 +104,8 @@ export function PlayerBars(props: {
   video?: VideoSummary;
   likes?: number | null;
   boxWidth: number;
+  /** The black bar at each side of the picture, in full screen. */
+  letterbox?: number;
   /** What was resolved; none while it is fetched. */
   playable?: Playable;
   playing: boolean;
@@ -234,7 +242,7 @@ export function PlayerBars(props: {
         iconOnly
         fill={props.subtitle >= 0}
         variant="video"
-        active={props.captionsOpen}
+        active={props.captionsOpen || props.second >= 0}
         width={bw()}
         height={bh()}
         iconSize={22}
@@ -295,16 +303,30 @@ export function PlayerBars(props: {
           paddingBottom: space.lg,
           pointerEvents: 'box-none',
         }}
+        onMouseEnter={() => props.onHover(true)}
+        onMouseLeave={() => (props.onHover(false), props.onShow())}
       >
         <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
+            marginHorizontal: props.letterbox ?? 0,
+            ...(fullscreenNow()
+              ? {
+                  paddingTop: 'env(safe-area-inset-top)',
+                  paddingLeft: 'env(safe-area-inset-left)',
+                  paddingRight: 'env(safe-area-inset-right)',
+                }
+              : {}),
             pointerEvents: props.shown ? 'box-none' : 'none',
           }}
         >
           <Button
-            label={fullscreenNow() ? tr('Exit fullscreen') : tr('Back')}
+            label={
+              fullscreenNow() || playerLayout() === 'fill'
+                ? tr('Exit fullscreen')
+                : tr('Back')
+            }
             icon="arrowLeft"
             iconOnly
             variant="video"
@@ -313,7 +335,11 @@ export function PlayerBars(props: {
             iconSize={20}
             onPress={() => (
               props.onShow(),
-              fullscreenNow() ? props.onFullScreen() : back()
+              fullscreenNow()
+                ? props.onFullScreen()
+                : playerLayout() === 'fill'
+                  ? props.onFill()
+                  : back()
             )}
           />
           <If when={!isPhone() || fullscreenNow()}>
@@ -490,191 +516,202 @@ export function PlayerBars(props: {
           onMouseEnter={() => props.onHover(true)}
           onMouseLeave={() => (props.onHover(false), props.onShow())}
         >
-          <If
-            when={compact()}
-            else={
-              <>
-                <View style={{paddingHorizontal: space.sm}}>{seekBar()}</View>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    marginTop: 2,
-                  }}
-                >
-                  {playButton()}
-                  <If when={props.hasNext}>
-                    <Button
-                      label={tr('Next (Shift+N)')}
-                      icon="skipForward"
-                      fill
-                      iconOnly
-                      variant="video"
-                      width={bw()}
-                      height={bh()}
-                      iconSize={22}
-                      onPress={() => (props.onShow(), props.onNext())}
-                    />
-                  </If>
-                  <If when={!isPhone()}>
-                    <VolumeControl
-                      width={bw()}
-                      height={bh()}
-                      volume={props.muted ? 0 : props.volume}
-                      waiting={!props.ready}
-                      onMute={props.onMute}
-                      onChange={props.onVolume}
-                      onOpen={props.onVolumeOpen}
-                    />
-                  </If>
-                  <View style={{width: isPhone() ? space.sm : space.xs}} />
-                  <If when={props.live} else={timeText()}>
-                    <LiveButton
-                      behind={props.behind}
-                      disabled={!props.ready}
-                      onPress={props.onGoLive}
-                    />
-                  </If>
-                  <If
-                    when={props.chapters.length > 0}
-                    else={<View style={{flex: 1}} />}
+          <View
+            style={{
+              marginHorizontal: props.letterbox ?? 0,
+              ...(fullscreenNow()
+                ? {
+                    paddingBottom: 'env(safe-area-inset-bottom)',
+                    paddingLeft: 'env(safe-area-inset-left)',
+                    paddingRight: 'env(safe-area-inset-right)',
+                  }
+                : {}),
+            }}
+          >
+            <If
+              when={compact()}
+              else={
+                <>
+                  <View style={{paddingHorizontal: space.sm}}>{seekBar()}</View>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      marginTop: 2,
+                    }}
                   >
-                    <View style={{flex: 1, flexDirection: 'row', minWidth: 0}}>
-                      <ChapterMenu
-                        id={props.id}
-                        chapters={props.chapters}
-                        position={props.position}
-                        onSeek={s => (props.onSeek(s), props.onShow())}
-                      />
-                    </View>
-                  </If>
-                  <Button
-                    label={
-                      danmaku().enabled
-                        ? tr('Turn off bullet chat')
-                        : tr('Turn on bullet chat')
-                    }
-                    icon={danmaku().enabled ? 'chats' : 'chatCircleSlash'}
-                    iconOnly
-                    fill={danmaku().enabled}
-                    variant="video"
-                    width={bw()}
-                    height={bh()}
-                    iconSize={22}
-                    waiting={!props.ready}
-                    onPress={() => (
-                      useDanmaku({enabled: !danmaku().enabled}),
-                      props.onShow()
-                    )}
-                  />
-                  <If when={danmaku().enabled && !narrow()}>
-                    <Button
-                      label={tr('Bullet chat settings')}
-                      icon="slidersHorizontal"
-                      iconOnly
-                      variant="video"
-                      active={props.danmakuOpen}
-                      width={bw()}
-                      height={bh()}
-                      iconSize={20}
-                      waiting={!props.ready}
-                      onPress={() => (props.onDanmakuPanel(), props.onShow())}
-                    />
-                  </If>
-                  {subtitleButtons()}
-                  {props.lineControls?.(narrow(), bw())}
-                  <If when={!narrow()}>
-                    <SpeedMenu
-                      value={props.speed}
-                      disabled={!props.ready}
-                      onChange={props.onSpeed}
-                    />
-                    <If
-                      when={
-                        !props.playable
-                          ? !props.live
-                          : props.playable.qualities.length > 0
-                      }
-                    >
-                      <QualityMenu
-                        playable={props.playable}
-                        value={props.maxHeight}
-                        disabled={!props.ready}
-                        onChange={props.onQuality}
-                      />
-                    </If>
-                  </If>
-                  <If when={!filling() && !isPhone()}>
-                    <If
-                      when={
-                        playerLayout() === 'theater' &&
-                        !theaterPanelOpen() &&
-                        props.boxWidth >= THEATER_BESIDE
-                      }
-                    >
+                    {playButton()}
+                    <If when={props.hasNext}>
                       <Button
-                        label={tr('Expand')}
-                        icon="sidebar"
+                        label={tr('Next (Shift+N)')}
+                        icon="skipForward"
+                        fill
                         iconOnly
                         variant="video"
                         width={bw()}
                         height={bh()}
-                        iconSize={20}
-                        onPress={() => (
-                          theaterPanelOpen.set(true),
-                          props.onShow()
-                        )}
+                        iconSize={22}
+                        onPress={() => (props.onShow(), props.onNext())}
                       />
+                    </If>
+                    <If when={!isPhone()}>
+                      <VolumeControl
+                        width={bw()}
+                        height={bh()}
+                        volume={props.muted ? 0 : props.volume}
+                        waiting={!props.ready}
+                        onMute={props.onMute}
+                        onChange={props.onVolume}
+                        onOpen={props.onVolumeOpen}
+                      />
+                    </If>
+                    <View style={{width: isPhone() ? space.sm : space.xs}} />
+                    <If when={props.live} else={timeText()}>
+                      <LiveButton
+                        behind={props.behind}
+                        disabled={!props.ready}
+                        onPress={props.onGoLive}
+                      />
+                    </If>
+                    <If
+                      when={props.chapters.length > 0}
+                      else={<View style={{flex: 1}} />}
+                    >
+                      <View
+                        style={{flex: 1, flexDirection: 'row', minWidth: 0}}
+                      >
+                        <ChapterMenu
+                          id={props.id}
+                          chapters={props.chapters}
+                          position={props.position}
+                          onSeek={s => (props.onSeek(s), props.onShow())}
+                        />
+                      </View>
                     </If>
                     <Button
                       label={
-                        playerLayout() === 'theater'
-                          ? tr('Exit theater mode (T)')
-                          : tr('Theater mode (T)')
+                        danmaku().enabled
+                          ? tr('Turn off bullet chat')
+                          : tr('Turn on bullet chat')
                       }
-                      icon="frameCorners"
+                      icon={danmaku().enabled ? 'chats' : 'chatCircleSlash'}
                       iconOnly
+                      fill={danmaku().enabled}
                       variant="video"
-                      active={playerLayout() === 'theater'}
                       width={bw()}
                       height={bh()}
                       iconSize={22}
-                      onPress={() =>
-                        playerLayout.set(
-                          playerLayout() === 'theater' ? 'normal' : 'theater',
-                        )
-                      }
+                      waiting={!props.ready}
+                      onPress={() => (
+                        useDanmaku({enabled: !danmaku().enabled}),
+                        props.onShow()
+                      )}
                     />
-                  </If>
-                  <If when={!touchFirst}>
-                    <Button
-                      label={tr('Fill the window (W)')}
-                      icon="arrowsOutSimple"
-                      iconOnly
-                      variant="video"
-                      active={filling()}
-                      width={bw()}
-                      height={bh()}
-                      iconSize={22}
-                      onPress={props.onFill}
-                    />
-                  </If>
-                  {fullscreenButton()}
+                    <If when={danmaku().enabled && !narrow()}>
+                      <Button
+                        label={tr('Bullet chat settings')}
+                        icon="slidersHorizontal"
+                        iconOnly
+                        variant="video"
+                        active={props.danmakuOpen}
+                        width={bw()}
+                        height={bh()}
+                        iconSize={20}
+                        waiting={!props.ready}
+                        onPress={() => (props.onDanmakuPanel(), props.onShow())}
+                      />
+                    </If>
+                    {subtitleButtons()}
+                    {props.lineControls?.(narrow(), bw())}
+                    <If when={!narrow()}>
+                      <SpeedMenu
+                        value={props.speed}
+                        disabled={!props.ready}
+                        onChange={props.onSpeed}
+                      />
+                      <If
+                        when={
+                          !props.playable
+                            ? !props.live
+                            : props.playable.qualities.length > 0
+                        }
+                      >
+                        <QualityMenu
+                          playable={props.playable}
+                          value={props.maxHeight}
+                          disabled={!props.ready}
+                          onChange={props.onQuality}
+                        />
+                      </If>
+                    </If>
+                    <If when={!filling() && !isPhone()}>
+                      <If
+                        when={
+                          playerLayout() === 'theater' &&
+                          !theaterPanelOpen() &&
+                          props.boxWidth >= THEATER_BESIDE
+                        }
+                      >
+                        <Button
+                          label={tr('Expand')}
+                          icon="sidebar"
+                          iconOnly
+                          variant="video"
+                          width={bw()}
+                          height={bh()}
+                          iconSize={20}
+                          onPress={() => (
+                            theaterPanelOpen.set(true),
+                            props.onShow()
+                          )}
+                        />
+                      </If>
+                      <Button
+                        label={
+                          playerLayout() === 'theater'
+                            ? tr('Exit theater mode (T)')
+                            : tr('Theater mode (T)')
+                        }
+                        icon="frameCorners"
+                        iconOnly
+                        variant="video"
+                        active={playerLayout() === 'theater'}
+                        width={bw()}
+                        height={bh()}
+                        iconSize={22}
+                        onPress={() => setTheater(playerLayout() !== 'theater')}
+                      />
+                    </If>
+                    <If when={!touchFirst}>
+                      <Button
+                        label={tr('Fill the window (W)')}
+                        icon="arrowsOutSimple"
+                        iconOnly
+                        variant="video"
+                        active={filling()}
+                        width={bw()}
+                        height={bh()}
+                        iconSize={22}
+                        onPress={props.onFill}
+                      />
+                    </If>
+                    {fullscreenButton()}
+                  </View>
+                </>
+              }
+            >
+              <View style={{flexDirection: 'row', alignItems: 'center'}}>
+                {playButton()}
+                <View style={{flex: 1, paddingHorizontal: space.xs + 2}}>
+                  {seekBar()}
                 </View>
-              </>
-            }
-          >
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
-              {playButton()}
-              <View style={{flex: 1, paddingHorizontal: space.xs + 2}}>
-                {seekBar()}
+                {timeText()}
+                {subtitleButtons()}
+                {props.lineControls?.(true, bw())}
+                {fullscreenButton()}
               </View>
-              {timeText()}
-              {subtitleButtons()}
-              {props.lineControls?.(true, bw())}
-              {fullscreenButton()}
-            </View>
-          </If>
+            </If>
+          </View>
         </View>
       </If>
     </>
@@ -721,6 +758,8 @@ export function LockColumn(props: {
   shown: boolean;
   locked: boolean;
   waiting?: boolean;
+  /** As the bars': the black bar beside the picture. */
+  letterbox?: number;
   rotation?: {locked: boolean; onPress: () => void};
   focus?: (focus: () => void) => void;
   onLock: () => void;
@@ -730,7 +769,8 @@ export function LockColumn(props: {
       class={moving('transition-opacity duration-200')}
       style={{
         position: 'absolute',
-        left: tv() ? TV.safeX : space.md,
+        left: tv() ? TV.safeX : space.md + (props.letterbox ?? 0),
+        paddingLeft: 'env(safe-area-inset-left)',
         top: 0,
         bottom: 0,
         justifyContent: 'center',
@@ -800,13 +840,13 @@ export function LearningEdge(props: {
           minWidth: 0,
           alignItems: 'center',
           gap: space.xs,
-          paddingHorizontal: space.xs + 2,
-          paddingVertical: space.md,
+          paddingHorizontal: tv() ? space.sm : space.xs + 2,
+          paddingVertical: tv() ? space.lg : space.md,
           backgroundColor: tint('video', 0.65),
         }}
       >
-        <Icon name="graduationCap" size={20} tone="on-video" />
-        <Icon name="caretLeft" size={12} tone="on-video" />
+        <Icon name="graduationCap" size={tv() ? 24 : 20} tone="on-video" />
+        <Icon name="caretLeft" size={tv() ? 16 : 12} tone="on-video" />
       </Pressable>
     </View>
   );

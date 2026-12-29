@@ -26,6 +26,7 @@ import {
   PageBar,
   space,
   type,
+  smoothWheel,
 } from '../ui';
 
 const ISSUES = 'https://github.com/0x696c757a696f/lumtub/issues/new/choose';
@@ -182,6 +183,7 @@ export function LogsPage() {
         }
       >
         <List
+          smoothWheel={smoothWheel()}
           each={records() ?? []}
           keyExtractor={record => String(record.id)}
           estimatedItemSize={RECORD}

@@ -140,7 +140,7 @@ function AddressRow(props: {address: Address}) {
           </Text>
         </View>
         <Text
-          class="text-muted-foreground"
+          class="text-muted-foreground select-text"
           style={{
             fontSize: type.caption,
             lineHeight: 16,

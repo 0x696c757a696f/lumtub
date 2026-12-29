@@ -12,7 +12,7 @@ import {tr} from '../app/l10n';
 import {reflow, reflowTransition} from '../app/reflow';
 import {VideoRow} from './VideoRow';
 import {measuredWidth} from './measured-width';
-import {compact, space} from './tokens';
+import {compact, smoothWheel, space} from './tokens';
 
 /** The narrowest card, in points (the Flutter app's `cardWidth`), and the
  * gap between cards: its grid (lib/ui/video_card.dart `VideoGrid`). */
@@ -116,7 +116,8 @@ export function VideoGrid(props: {
     () => props.refreshing,
   );
   if (untracked(() => props.onRefresh)) {
-    pageRefresh(() => props.onRefresh?.());
+    // As a pull does, so the ring shows.
+    pageRefresh(() => pulling.onRefresh?.());
   }
   const {width, measure} = measuredWidth('grid');
   const columns = () => columnsIn(width());
@@ -170,8 +171,9 @@ export function VideoGrid(props: {
       style={{flex: 1}}
       onLayout={e => measure(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
+      {/* A TV follows the list style too. */}
       <If
-        when={!tv()}
+        when={!tv() || layout() !== 'grid'}
         else={<TvGrid {...props} width={width()} onOpen={open} />}
       >
         {/* Cards built for a width not known yet would be built twice. */}
@@ -180,10 +182,12 @@ export function VideoGrid(props: {
             when={layout() === 'grid'}
             else={
               <List
+                smoothWheel={smoothWheel()}
                 each={videos()}
                 keyExtractor={v => v.id}
                 estimatedItemSize={layout() === 'text' ? TEXT_ROW : PICTURE_ROW}
                 onLoadMore={props.onEnd}
+                loadMoreThreshold={2}
                 header={props.header}
                 footer={props.footer}
                 onRefresh={pulling.onRefresh}
@@ -209,10 +213,12 @@ export function VideoGrid(props: {
             }
           >
             <List
+              smoothWheel={smoothWheel()}
               each={rows()}
               keyExtractor={row => row.map(v => v.id).join() || 'seen'}
               estimatedItemSize={rowHeight()}
               onLoadMore={props.onEnd}
+              loadMoreThreshold={2}
               header={props.header}
               footer={props.footer}
               onRefresh={pulling.onRefresh}
@@ -313,10 +319,12 @@ function TvGrid(props: {
   // A list of rows: only those near the window are built.
   return (
     <List
+      smoothWheel={smoothWheel()}
       each={width() > 0 ? rows() : []}
       keyExtractor={row => row[0].id}
       estimatedItemSize={rowHeight()}
       onLoadMore={props.onEnd}
+      loadMoreThreshold={2}
       header={props.header}
       footer={props.footer}
       style={{flex: 1}}

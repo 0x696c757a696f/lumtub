@@ -27,8 +27,13 @@ export async function translateForeign(
   try {
     return await Translate.translateForeign(...asked);
   } finally {
-    answers.update(n => n + 1);
+    answered();
   }
+}
+
+/** A service was asked: [standIn] is looked at again. */
+export function answered(): void {
+  answers.update(n => n + 1);
 }
 
 /** Which service translates while the one chosen refuses, as a sentence;

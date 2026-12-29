@@ -141,6 +141,10 @@ impl PictureHealth {
         if !count(&mut watch, added, fps) {
             return 0.0;
         }
+        // "Quality first" keeps the picture's height.
+        if crate::formats::strategy() == "quality" {
+            return 0.0;
+        }
         step_down(height, &available).unwrap_or(0.0)
     }
 

@@ -20,6 +20,7 @@ import {
   Sun,
   type SunToday,
   SystemSettings,
+  SubtitleStyle,
   WarmLight,
 } from 'lumtub-native';
 import {language, tr} from './l10n';
@@ -316,6 +317,13 @@ export async function loadFontPacks(forLanguage: string): Promise<void> {
   if (await FontPacks.ready(forLanguage)) {
     fontPacks.set(untracked(fontPacks) + 1);
   }
+}
+
+/** The face for text in a CJK [language] whatever the interface's: the
+ * system would take the interface language's forms. */
+export function wordFace(language: string): string | undefined {
+  if (!/^(ja|ko|zh)/.test(language)) return undefined;
+  return SubtitleStyle.face('', language) || undefined;
 }
 
 /** Reads the kept skin, font, warm light, theme mode and accent. */

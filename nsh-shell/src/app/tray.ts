@@ -15,6 +15,7 @@ import {closeToTray, minimizeToTray} from './preferences';
 import {appIconImage} from './app-icon';
 import {actionOf} from './shortcuts';
 import {quit, syncing} from './sync';
+import {installsOnQuit} from './updates';
 import macIcon from './icons/tray-mac.svg';
 
 const MAC = platform.os === 'macos';
@@ -42,11 +43,12 @@ export function useTray(win: WindowRef): void {
     inTray.set(true);
     win.hide();
   };
-  effect(() => win.set({closeOnPress: !closeToTray() && !syncing()}));
+  const waits = () => syncing() || installsOnQuit();
+  effect(() => win.set({closeOnPress: !closeToTray() && !waits()}));
   win.on('closePress', () => {
     if (closeToTray()) void hide(false);
     // The red button quits on the Mac too, not only closes the window.
-    else if (MAC || syncing()) void quit(win);
+    else if (MAC || waits()) void quit(win);
     else Playback.hush();
   });
   win.on('modeChange', e => {

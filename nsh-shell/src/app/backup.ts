@@ -14,12 +14,7 @@ const MAX_FILE = 512 << 20;
 /** How long the message stays before Lumtub starts again. */
 const RESTART_AFTER_MS = 3000;
 /** The keys kept whole; followed channels, playlists and groups are merged. */
-const KEPT = [
-  ...SETTINGS_KEYS,
-  'channelPlayback',
-  'channelSorts',
-  'exploreZones',
-];
+const KEPT = [...SETTINGS_KEYS, 'channelPlayback'];
 const FOLLOWS = 'follows';
 const PLAYLISTS = 'playlists';
 const GROUPS = 'groups';

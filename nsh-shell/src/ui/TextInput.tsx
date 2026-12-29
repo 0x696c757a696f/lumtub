@@ -44,6 +44,9 @@ export function TextInput(
   return (
     <Input
       autoCorrect={corrects}
+      // Flutter's fields capitalise nothing; the platform's default is
+      // sentences, which spoils names and addresses.
+      autoCapitalize="none"
       {...rest}
       {...stop}
       ref={place}

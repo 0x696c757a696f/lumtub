@@ -260,22 +260,40 @@ fn icon_finish(side: &Value, dark: bool, out: &mut Map<String, Value>, accent: C
     );
 }
 
+/// `color` as written where it stands out `min` times from the opaque
+/// `ground` it is laid over, else black or white (`Skin.readableOn`).
+fn legible(color: Color, ground: Color, min: f64) -> Color {
+    if contrast(color.over(1.0, ground), ground) >= min {
+        color
+    } else {
+        extreme(ground)
+    }
+}
+
 /// The theme tokens of one side (the light or the dark one) of a skin,
-/// read with `skin_tsx::side`; none when it lacks the colours every skin
-/// has (page, text, accent).
+/// read with `skin_tsx::side`; a colour the skin leaves out takes the
+/// Flutter app's (`SkinColors`).
 pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
-    let page = Color {
-        a: 1.0,
-        ..color(side, "page")?
+    side.as_object()?;
+    let or = |key: &str, light: &str, night: &str| {
+        color(side, key)
+            .or_else(|| Color::parse(if dark { night } else { light }))
+            .unwrap_or(Color::BLACK)
     };
-    let text = color(side, "text")?;
-    let accent = color(side, "accent")?;
+    // A see-through page lies over black or white.
+    let below = if dark { Color::BLACK } else { Color::WHITE };
+    let page = or("page", "#ffffff", "#111113").over(1.0, below);
+    let text = legible(or("text", "#09090b", "#ffffff"), page, TEXT_CONTRAST);
+    let accent = legible(or("accent", "#e53935", "#e53935"), page, BORDER_CONTRAST);
     let strong = side.pointer("/colors/strong").and_then(Value::as_bool) == Some(true);
     let over = |strength: f64| text.over(strength, page);
     let card = color(side, "card").map_or(page, |c| c.over(1.0, page));
     // Black or white on the accent, whichever stands out more, unless the
     // skin names one.
-    let on_accent = color(side, "onAccent").unwrap_or_else(|| extreme(accent));
+    let on_accent = color(side, "onAccent").map_or_else(
+        || extreme(accent),
+        |c| legible(c, accent.over(1.0, page), TEXT_CONTRAST),
+    );
     // What stands on the page: a little of the text over a card's colour,
     // and as much of the accent as the skin glows with (`colors.tint`).
     let glow = side
@@ -309,7 +327,9 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         }
     });
     let selected = color(side, "selected").unwrap_or_else(|| over(if dark { 0.10 } else { 0.05 }));
-    let on_selected = color(side, "onSelected").unwrap_or(text);
+    let on_selected = color(side, "onSelected").map_or(text, |c| {
+        legible(c, selected.over(1.0, page), TEXT_CONTRAST)
+    });
     let shape = side.get("shape");
     let radius = |key: &str, fallback: f64| {
         shape
@@ -399,9 +419,13 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         .find(|&tint| contrast(text, tint) >= TEXT_CONTRAST)
         .unwrap_or(page);
     put("tv-chosen", chosen);
+    // Lit marks and lines over the video: the accent light enough for a
+    // dark picture (`inversePrimary`).
+    let inverse = readable(accent, Color::WHITE, TEXT_CONTRAST, &[Color::BLACK]);
+    put("inverse-primary", inverse);
     put(
         "progress",
-        crate::skin_player::progress(side).unwrap_or(accent),
+        crate::skin_player::progress(side).unwrap_or(inverse),
     );
     put("reason", reason);
     // A group of settings rows: a wash of the page's colour that lets the
@@ -542,10 +566,19 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             .and_then(|s| s.get("fill").or(Some(s)))
             .and_then(fill_color)
             .map_or(plain_fill, |c| c.over(1.0, page));
-        let asked = side
-            .pointer(&format!("/controls/{words}"))
-            .and_then(Value::as_str)
-            .and_then(Color::parse)
+        let named = |key: &str| {
+            side.pointer(&format!("/controls/{key}"))
+                .and_then(Value::as_str)
+                .and_then(Color::parse)
+        };
+        let asked = named(words)
+            // A chip without words of its own takes the buttons' where
+            // they read on it (`Skin.chipText`).
+            .or_else(|| {
+                named("buttonText").filter(|&c| {
+                    words == "chipText" && contrast(c.over(1.0, fill), fill) >= TEXT_CONTRAST
+                })
+            })
             .unwrap_or(plain_words);
         out.insert(
             token.into(),
@@ -628,7 +661,24 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     let glass = skin_glass(side);
     out.insert("skin-glass".into(), json!(u8::from(glass.is_some())));
     out.insert("skin-glass-min".into(), json!(glass.unwrap_or(1.0)));
+    // Over a skin's picture the page behind changes from place to place.
+    let veiled = side.pointer("/window/veil").and_then(Value::as_f64) > Some(0.0);
+    out.insert(
+        "link-plain".into(),
+        json!(u8::from(veiled || link_faint(accent, text, &[page, low]))),
+    );
     Some(out)
+}
+
+/// Whether links in [accent] would read faint beside words in [text] on
+/// one of [grounds] (lib/ui/link_style.dart `linkColor`).
+fn link_faint(accent: Color, text: Color, grounds: &[Color]) -> bool {
+    let wanted = grounds
+        .first()
+        .map_or(6.0, |&page| (contrast(text, page) * 0.9).min(6.0));
+    grounds
+        .iter()
+        .any(|&g| contrast(accent.over(1.0, g), g) < wanted)
 }
 
 /// The clearest a glass skin's panes stay readable at, 0.3 to 1
@@ -812,16 +862,24 @@ fn tab_bar(
         .or_else(|| color(side, "chrome").map(|c| c.over(1.0, page)))
         .unwrap_or(card);
     let selected = fill("selected", bar).unwrap_or(bar);
-    let words = |start: Color, on: Color| {
+    let words = |start: Color, on: Color, least: f64| {
         let toward = extreme(on);
-        readable(start, toward, TEXT_CONTRAST, &[on])
+        readable(start, toward, least, &[on])
     };
     let line = asked("indicator");
     for (key, value) in [
-        ("tab-foreground", words(asked("text").unwrap_or(muted), bar)),
+        (
+            "tab-foreground",
+            words(asked("text").unwrap_or(muted), bar, TEXT_CONTRAST),
+        ),
         (
             "tab-selected-foreground",
-            words(asked("selectedText").unwrap_or(accent), selected),
+            // The chosen tab keeps its accent from 3:1, as the old app did.
+            words(
+                asked("selectedText").unwrap_or(accent),
+                selected,
+                BORDER_CONTRAST,
+            ),
         ),
         ("tab-indicator", line.unwrap_or(text)),
     ] {
@@ -854,6 +912,14 @@ fn window_bars(
     (text, muted): (Color, Color),
     (selected, on_selected): (Color, Color),
 ) {
+    let token = |key: &str, fallback: Color| {
+        out.get(key)
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+            .unwrap_or(fallback)
+    };
+    let accent = token("primary", selected);
+    let on_accent = token("primary-foreground", on_selected);
     let window = side.get("window");
     let bar = |key: &str| {
         window
@@ -881,7 +947,8 @@ fn window_bars(
                 .clamp(min, max)
         })
     };
-    let title_fill = surface_of(title).unwrap_or(card);
+    let chrome = color(side, "chrome").map(|c| c.over(1.0, card));
+    let title_fill = surface_of(title).or(chrome).unwrap_or(card);
     let title_text = readable(
         color_of(title, "text").unwrap_or(text),
         text,
@@ -903,7 +970,7 @@ fn window_bars(
         .and_then(|b| b.pointer("/buttons/close/hover/fill"))
         .and_then(fill_color)
         .unwrap_or(Color::parse("#c42b1c").unwrap_or(Color::BLACK));
-    let menu_fill = surface_of(menu).unwrap_or(card);
+    let menu_fill = surface_of(menu).or(chrome).unwrap_or(card);
     let top_fill = window
         .and_then(|w| w.get("topBar"))
         .and_then(|b| b.get("fill"))
@@ -952,10 +1019,16 @@ fn window_bars(
         .and_then(|b| b.get("highlight"))
         .and_then(|h| h.get("fill"))
         .and_then(fill_color)
-        .map_or(selected, |c| c.over(1.0, menu_fill));
+        .map_or(accent, |c| c.over(1.0, menu_fill));
+    // Without a highlight of its own: the accent, words on it.
+    let on_highlight = if menu.and_then(|b| b.get("highlight")).is_some() {
+        on_selected
+    } else {
+        on_accent
+    };
     let highlight_text = readable(
-        color_of(menu, "highlightText").unwrap_or(on_selected),
-        on_selected,
+        color_of(menu, "highlightText").unwrap_or(on_highlight),
+        extreme(highlight),
         TEXT_CONTRAST,
         &[highlight],
     );
@@ -1062,7 +1135,7 @@ fn window_bars(
         .and_then(fill_color)
         .map_or(title_fill, |c| c.over(1.0, card));
     let inactive_text = readable(
-        color_of(title, "inactiveText").unwrap_or(title_text),
+        color_of(title, "inactiveText").unwrap_or_else(|| title_text.over(0.6, inactive_fill)),
         title_text,
         BORDER_CONTRAST,
         &[inactive_fill],
@@ -1126,7 +1199,11 @@ fn window_bars(
 
 /// The roles the warm light reaches only a quarter of the way, so the
 /// accent and what is chosen stay clean (`warmScheme`).
-const LIGHTLY_WARMED: [&str; 5] = [
+const LIGHTLY_WARMED: [&str; 9] = [
+    "m3-primary",
+    "m3-primary-container",
+    "m3-secondary-container",
+    "m3-tertiary-container",
     "primary",
     "primary-foreground",
     "selected",
@@ -1257,6 +1334,7 @@ pub(crate) fn theme(
         crate::accent::apply(&mut side, mode == "dark");
         // Pure black theme: a dark page is black (`paletteScheme` `pureBlack`).
         if pure_black
+            && fixed.is_none()
             && mode == "dark"
             && let Some(colors) = side.get_mut("colors").and_then(Value::as_object_mut)
         {
@@ -1305,6 +1383,14 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
     }
 
+    #[test]
+    fn a_dark_accent_on_a_dark_page_is_faint_as_a_link() {
+        let parse = |c| Color::parse(c).unwrap();
+        let grounds = [parse("#111113")];
+        assert!(link_faint(parse("#7a1f1f"), Color::WHITE, &grounds));
+        assert!(!link_faint(parse("#ffb4ab"), Color::WHITE, &grounds));
+    }
+
     fn pretty(theme: &Value) -> String {
         format!("{}\n", serde_json::to_string_pretty(theme).expect("JSON"))
     }
@@ -1338,6 +1424,15 @@ mod tests {
                 "{skin}"
             );
         }
+    }
+
+    #[test]
+    fn left_out_and_unreadable_colours_are_filled_in() {
+        let side = json!({"colors": {"accent": "#111114"}});
+        let out = tokens(&side, true).expect("a theme");
+        assert_eq!(out["background"], "#111113");
+        assert_eq!(out["foreground"], "#ffffff");
+        assert_eq!(out["primary"], "#ffffff");
     }
 
     #[test]
@@ -1642,5 +1737,15 @@ mod tests {
         for key in ["skin-tabs", "tabs-top", "tabs-text-only", "tabs-caps"] {
             assert_eq!(out[key], json!(1), "{key}");
         }
+    }
+
+    #[test]
+    fn warm_light_only_touches_the_accent_containers() {
+        let mut tokens = Map::new();
+        tokens.insert("m3-primary-container".into(), json!("#d0bcff"));
+        let out = warmed(tokens, 0.8);
+        let color = Color::parse("#d0bcff").unwrap();
+        let expected = crate::warm::warm_color(color, 0.2).hex();
+        assert_eq!(out["m3-primary-container"], json!(expected));
     }
 }

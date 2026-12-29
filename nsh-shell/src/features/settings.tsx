@@ -40,6 +40,7 @@ import {
   X11Mode,
 } from 'lumtub-native';
 import {font, offeredFonts, LEGACY_SKIN, skin} from '../app/appearance';
+import {drawsMenuBar} from '../shell/WindowBars';
 import {
   blockChoices,
   blockedChannels,
@@ -65,7 +66,7 @@ import {forgetAllProgress} from '../app/progress';
 import {exportBackup, importBackup} from '../app/backup';
 import {HEART, REPOSITORY} from './support';
 import {componentStatus} from '../app/components';
-import {appVersion} from '../app/updates';
+import {appVersion, updateStatus} from '../app/updates';
 import {
   cacheUsage,
   changeCacheLocation,
@@ -85,6 +86,7 @@ import {
   trMessage,
   trn,
   useLanguage,
+  keyNames,
 } from '../app/l10n';
 import {felt, tick} from '../app/haptics';
 import {clearNotInterested, notInterested} from '../app/not-interested';
@@ -252,6 +254,7 @@ import {
   useResumePlayback,
   useSeekSeconds,
   useSponsorCategory,
+  useLogLevel,
   useSwitch,
   useVolumeStep,
   volumeStep,
@@ -310,6 +313,7 @@ import {
   type,
   VIDEO_LAYOUTS,
   videoLayout,
+  smoothWheel,
 } from '../ui';
 import {EASE_IN_POINTS, EXPAND} from '../app/motion';
 import {AddBlocked, BlockedRow, KeywordRow, UnrecommendedRow} from './filters';
@@ -693,6 +697,7 @@ export function SettingsPage(props: {
     <Scroll
       ref={(view: ScrollRef) => (side = view)}
       style={{flex: 1}}
+      smoothWheel={smoothWheel()}
       contentStyle={{paddingBottom: space.xl}}
       onLayout={e => room.set(e.bounds.size.height)}
     >
@@ -742,9 +747,8 @@ export function SettingsPage(props: {
                           <If when={c().id !== 'account'}>
                             <CategoryTile
                               title={tr(c().title)}
-                              subtitle={
-                                c().id === 'about' ? '' : tr(c().subtitle)
-                              }
+                              subtitle={tr(c().subtitle)}
+                              news={c().id === 'about' && updateStatus().news}
                               icon={c().icon}
                               lined={
                                 at() >
@@ -760,6 +764,13 @@ export function SettingsPage(props: {
                           icon={c().icon}
                           selected={!searching() && chosen() === c().id}
                           onPress={() => choose(c().id)}
+                          news={c().id === 'about' && updateStatus().news}
+                          // A TV shows the group the remote is on; OK is
+                          // then only needed to step into its rows.
+                          onFocused={() => {
+                            if (searching() || chosen() !== c().id)
+                              choose(c().id);
+                          }}
                           onPlace={(y, height) => {
                             if (chosen() === c().id) picked.set({y, height});
                           }}
@@ -821,6 +832,7 @@ export function SettingsPage(props: {
     <RowsPane>
       <Scroll
         style={{flex: 1}}
+        smoothWheel={smoothWheel()}
         contentStyle={{
           paddingTop: page.own ? space.md : space.lg,
           paddingBottom: page.own ? space.xxl : space.xl,
@@ -1141,12 +1153,21 @@ function CategoryTile(props: {
   icon: IconName;
   /** Whether a hairline parts it from the row over it in its card. */
   lined: boolean;
+  /** Marks that an update is waiting. */
+  news?: boolean;
   onPress: () => void;
 }) {
   const row = () => (
     <SettingRow
       icon={props.icon}
-      leading={<IconPatch icon={props.icon} />}
+      leading={
+        <View>
+          <IconPatch icon={props.icon} />
+          <If when={props.news}>
+            <NewsDot />
+          </If>
+        </View>
+      }
       title={props.title}
       subtitle={props.subtitle}
       tab
@@ -1169,7 +1190,10 @@ function SideRow(props: {
   title: string;
   icon: IconName;
   selected: boolean;
+  news?: boolean;
   onPress: () => void;
+  /** A TV's remote has come to it. */
+  onFocused?: () => void;
   /** Told where it is among the groups. */
   onPlace?: (y: number, height: number) => void;
 }) {
@@ -1181,6 +1205,11 @@ function SideRow(props: {
       selected={props.selected}
       accessibilityLabel={props.title}
       onPress={props.onPress}
+      remote={on =>
+        effect(() => {
+          if (on()) untracked(() => props.onFocused?.());
+        })
+      }
       onLayout={e => props.onPlace?.(e.bounds.origin.y, e.bounds.size.height)}
       style={{
         flexDirection: 'row',
@@ -1193,11 +1222,16 @@ function SideRow(props: {
         minHeight: Math.max(sizes.row, pressTarget),
       }}
     >
-      <Icon
-        name={props.icon}
-        size={sizes.icon}
-        tone={props.selected ? 'selected-foreground' : 'muted-foreground'}
-      />
+      <View>
+        <Icon
+          name={props.icon}
+          size={sizes.icon}
+          tone={props.selected ? 'selected-foreground' : 'muted-foreground'}
+        />
+        <If when={props.news}>
+          <NewsDot />
+        </If>
+      </View>
       <Text
         class={props.selected ? 'text-selected-foreground' : 'text-foreground'}
         style={{
@@ -1213,6 +1247,17 @@ function SideRow(props: {
         {props.title}
       </Text>
     </Pressable>
+  );
+}
+
+/** The dot on the About group while an update is waiting (`UpdateDot`). */
+function NewsDot() {
+  return (
+    <View
+      class="bg-primary rounded-full"
+      testID="update-dot"
+      style={{position: 'absolute', top: 0, right: 0, width: 8, height: 8}}
+    />
   );
 }
 
@@ -1747,8 +1792,7 @@ function PlaybackSourceRow(props: {
     const kind = id.startsWith('piped') ? 'piped' : 'invidious';
     if (id === 'youtube') useChoice(playbackSource, PLAYBACK_SOURCES, id);
     else if (id.endsWith('Auto')) useRelay(kind);
-    else if ((kind === 'piped' ? pipedServer() : invidiousServer()) !== '')
-      useRelay(kind, kind === 'piped' ? pipedServer() : invidiousServer());
+    // A custom one opens the servers, so which is used is seen.
     else props.open(kind);
   };
   return (
@@ -3379,6 +3423,7 @@ function groupEntries(id: string): Entry[] {
                         items: offered.map(u => ({
                           value: u.id,
                           title: tr(u.name),
+                          detail: tr(u.detail),
                         })),
                         value: now().id,
                         onChange: useUpscaling,
@@ -3580,8 +3625,10 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="eyeSlash"
               title={tr('Incognito mode')}
-              subtitle={tr(
-                "Watch history, searches and progress aren't recorded and For you doesn't learn; it ends when Lumtub closes. Shortcut Ctrl+Shift+N",
+              subtitle={keyNames(
+                tr(
+                  "Watch history, searches and progress aren't recorded and For you doesn't learn; it ends when Lumtub closes. Shortcut Ctrl+Shift+N",
+                ),
               )}
               checked={incognito()}
               onChange={on => incognito.set(on)}
@@ -3861,6 +3908,7 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="personSimpleTaiChi"
               title={tr('Focus mode: hide the home page')}
+              subtitle={tr('The home page shows no videos, only search')}
               checked={focusHome()}
               onChange={on => useSwitch(focusHome, on)}
             />
@@ -3888,6 +3936,7 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="chatCircleSlash"
               title={tr('Focus mode: hide comments')}
+              subtitle={tr('The watch page neither shows nor loads comments')}
               checked={!showComments()}
               onChange={on => useSwitch(showComments, !on)}
             />
@@ -4171,6 +4220,7 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="deviceMobile"
               title={tr('Hide all Shorts')}
+              subtitle={tr('No Shorts in search, channels, Home or Explore')}
               checked={hideShorts()}
               onChange={useHideShorts}
             />
@@ -4278,6 +4328,7 @@ function groupEntries(id: string): Entry[] {
             <SwitchRow
               icon="arrowsCounterClockwise"
               title={tr('Refresh automatically when opening Subscriptions')}
+              subtitle={tr('When off, updates only when you tap refresh')}
               checked={feedAutoRefresh()}
               onChange={on => useSwitch(feedAutoRefresh, on)}
             />
@@ -4627,7 +4678,7 @@ function groupEntries(id: string): Entry[] {
                   value: logLevel(),
                   onChange: v => {
                     const level = LOG_LEVELS.find(l => l === v);
-                    if (level) logLevel.set(level);
+                    if (level) useLogLevel(level);
                   },
                 }}
               />
@@ -4708,6 +4759,7 @@ function groupEntries(id: string): Entry[] {
                   items: STRATEGIES.map(s => ({
                     value: s.id,
                     title: tr(s.name),
+                    detail: tr(s.detail),
                   })),
                   value: strategy(),
                   onChange: v => useFormats({strategy: v}),
@@ -4739,6 +4791,7 @@ function groupEntries(id: string): Entry[] {
                         items: BATTERY_STRATEGIES.map(b => ({
                           value: b.id,
                           title: tr(b.name),
+                          detail: tr(b.detail),
                         })),
                         value: batteryStrategy(),
                         onChange: v => useFormats({battery: v}),
@@ -4805,6 +4858,7 @@ function groupEntries(id: string): Entry[] {
                   items: HDR_CHOICES.map(h => ({
                     value: h.id,
                     title: tr(h.name),
+                    detail: tr(h.detail),
                   })),
                   value: hdr(),
                   onChange: v => useFormats({hdr: v}),
@@ -5236,7 +5290,7 @@ function groupEntries(id: string): Entry[] {
                   'transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through',
                 ),
                 row: () => (
-                  <SwitchRow
+                  <SplitSwitchRow
                     icon="browsers"
                     title={glassTitle()}
                     subtitle={tr(
@@ -5244,6 +5298,7 @@ function groupEntries(id: string): Entry[] {
                     )}
                     checked={glassOn()}
                     onChange={on => useGlass({on})}
+                    onPress={() => navigate({name: 'skins'})}
                   />
                 ),
               },
@@ -5268,7 +5323,10 @@ function groupEntries(id: string): Entry[] {
               },
             ]
           : []),
-        ...(!windowFrame || systemTitleBar() || token('menubar-height') === 0
+        ...(!windowFrame ||
+        systemTitleBar() ||
+        token('menubar-height') === 0 ||
+        !drawsMenuBar()
           ? []
           : [
               {
@@ -5303,7 +5361,8 @@ function groupEntries(id: string): Entry[] {
                   />
                 ),
               },
-            ]),
+              // The legacy look has no menu bar to hide.
+            ].slice(0, skin() === LEGACY_SKIN ? 1 : 2)),
         ...(platform.os !== 'ios'
           ? [
               {
@@ -5487,6 +5546,9 @@ function groupEntries(id: string): Entry[] {
                   <SwitchRow
                     icon="sidebar"
                     title={tr('Hide the side rail while watching')}
+                    subtitle={tr(
+                      'The video gets its room, as on YouTube; theater mode always hides it',
+                    )}
                     checked={watchHidesRail()}
                     onChange={useWatchHidesRail}
                   />
@@ -5503,6 +5565,9 @@ function groupEntries(id: string): Entry[] {
                   <SwitchRow
                     icon="sidebar"
                     title={tr('Side rail icons only')}
+                    subtitle={tr(
+                      'Hides the page names so the rail is narrower; pointing at an icon shows its name',
+                    )}
                     checked={railIconsOnly()}
                     onChange={useRailIconsOnly}
                   />
@@ -5596,6 +5661,9 @@ function groupEntries(id: string): Entry[] {
                   <SwitchRow
                     icon="lineSegment"
                     title={tr('Show bottom status bar')}
+                    subtitle={tr(
+                      'libmpv version and status at the bottom of the window',
+                    )}
                     checked={showStatusBar()}
                     onChange={on => useWindowBar('status', on)}
                   />
@@ -5786,6 +5854,7 @@ function ClearLocalDataRow() {
             />
             <Button
               label={tr('Clear')}
+              variant="stop"
               disabled={chosen().length === 0}
               onPress={() => void clear()}
             />
@@ -5997,11 +6066,18 @@ function ConcurrentRow() {
   );
 }
 
+/** The interface's languages, and the one kept when it is none of them
+ * (an older settings file's `zh-CN`), so that the list shows it chosen. */
+const withStored = (kept: string, special: string[]): string[] => {
+  const tags: string[] = languages().map(l => l.tag);
+  return special.includes(kept) || tags.includes(kept) ? tags : [...tags, kept];
+};
+
 /** The language subtitles turn on in: the interface language's, or one
  * of the languages the interface has, named in the interface language. */
 function SubtitleLanguageRow() {
   const items = () => {
-    const tags = languages().map(l => l.tag);
+    const tags = withStored(subtitleLanguage(), ['interface']);
     const names = Languages.names(language(), tags);
     const own = names[tags.indexOf(language())] || language();
     return [
@@ -6040,7 +6116,7 @@ const keysShown = (a: string, b: string): string =>
  * or one of the interface's languages. */
 function SecondLanguageRow() {
   const items = () => {
-    const tags = languages().map(l => l.tag);
+    const tags = withStored(secondLanguage(), ['', 'interface', 'original']);
     const names = Languages.names(language(), tags);
     const own = names[tags.indexOf(language())] || language();
     return [
@@ -6167,6 +6243,7 @@ function NormalizationRow() {
         pick={{
           items: items(),
           value: now(),
+          again: CUSTOM,
           onChange: value =>
             value === CUSTOM
               ? asking.set(true)
@@ -6405,6 +6482,7 @@ function RestrictRow() {
         pick={{
           items: restrictLevels(),
           value: caRestrict(),
+          again: 'custom',
           onChange: level =>
             level === 'custom' ? asking.set(true) : useRestrict(level),
         }}

@@ -8,7 +8,7 @@
 use lumtub_extractor::filter::{ShortInfo, is_short};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{OnceLock, RwLock};
 
 use crate::block_lists::BlockLists;
@@ -74,7 +74,8 @@ pub(crate) fn keep_searched(video: &VideoSummary, query: &str) -> bool {
 pub(crate) fn keep_followed(video: &VideoSummary) -> bool {
     let rules = rules().read().expect("lock poisoned by a panic");
     if rules.followed_too {
-        allowed(&rules, video) && !crate::block_lists::blocks(video)
+        // Block lists leave followed channels in Subscriptions.
+        allowed(&rules, video)
     } else {
         !blocked(&rules, video)
     }
@@ -96,6 +97,32 @@ fn commenter_blocked(rules: &Rules, author: &str, id: Option<&str>) -> bool {
     id.is_some_and(|id| rules.channel_ids.contains(id))
         || (!rules.typed_names.is_empty()
             && rules.typed_names.contains(author.to_lowercase().as_str()))
+}
+
+/// The most ids remembered as Shorts; the oldest leave first.
+const MAX_SHORTS: usize = 10_000;
+
+/// The videos a list showed as Shorts (a /shorts/ address or #shorts in
+/// the description), which their rows do not say.
+static SHORTS: std::sync::LazyLock<std::sync::Mutex<(HashSet<String>, VecDeque<String>)>> =
+    std::sync::LazyLock::new(Default::default);
+
+pub(crate) fn note_short(id: &str) {
+    let mut shorts = SHORTS.lock().expect("lock poisoned by a panic");
+    let (ids, order) = &mut *shorts;
+    if ids.insert(id.to_owned()) {
+        order.push_back(id.to_owned());
+        if order.len() > MAX_SHORTS
+            && let Some(old) = order.pop_front()
+        {
+            ids.remove(&old);
+        }
+    }
+}
+
+pub(crate) fn listed_short(id: &str) -> bool {
+    let shorts = SHORTS.lock().expect("lock poisoned by a panic");
+    shorts.0.contains(id)
 }
 
 fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
@@ -125,6 +152,7 @@ fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
         let info = ShortInfo {
             text: video.title.clone(),
             duration: seconds.map(|s| s as i64),
+            listed: listed_short(&video.id),
             ..ShortInfo::default()
         };
         if is_short(&info) {

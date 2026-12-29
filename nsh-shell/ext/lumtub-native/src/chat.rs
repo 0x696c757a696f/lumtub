@@ -15,6 +15,7 @@ use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
 use crate::emoji_pictures::ChatPart;
+use crate::web_session::{accept_language, youtube_hl};
 use crate::youtube::{innertube, message, web_headers};
 use crate::{proxy, ytdlp};
 
@@ -240,15 +241,26 @@ fn line(m: live_chat::Message) -> ChatLine {
 
 /// Posts [body] to [endpoint] as the website, with the visitor id YouTube
 /// gave, and reads the answer.
-async fn post(endpoint: &str, visitor: &mut Option<String>, body: Value) -> Result<Answer, String> {
+async fn post(
+    endpoint: &str,
+    language: &str,
+    visitor: &mut Option<String>,
+    body: Value,
+) -> Result<Answer, String> {
+    // What YouTube writes into a chat itself comes in this language.
     let mut headers = web_headers();
+    for (name, value) in &mut headers {
+        if name == "Accept-Language" {
+            *value = accept_language(language);
+        }
+    }
     if let Some(v) = visitor.as_deref() {
         headers.push(("X-Goog-Visitor-Id".to_owned(), v.to_owned()));
     }
     let mut client = json!({
         "clientName": "WEB",
         "clientVersion": crate::search::CLIENT_VERSION,
-        "hl": "en",
+        "hl": youtube_hl(language),
     });
     if let Some(v) = visitor.as_deref() {
         client["visitorData"] = json!(v);
@@ -267,13 +279,14 @@ async fn post(endpoint: &str, visitor: &mut Option<String>, body: Value) -> Resu
 /// [post], tried again a few times, waiting longer each time.
 async fn post_trying(
     endpoint: &str,
+    language: &str,
     visitor: &mut Option<String>,
     body: &Value,
     stop: &AtomicBool,
 ) -> Result<Answer, String> {
     let mut attempt = 1;
     loop {
-        match post(endpoint, visitor, body.clone()).await {
+        match post(endpoint, language, visitor, body.clone()).await {
             Ok(answer) => return Ok(answer),
             Err(e) if attempt >= TRIES || stop.load(Ordering::Relaxed) => return Err(e),
             Err(_) => {
@@ -415,12 +428,18 @@ async fn through_ytdlp(id: &str, stop: &AtomicBool, state: &Mutex<Follow>) -> Re
 }
 
 /// Follows video [id]'s chat into [state] until [stop] or its end.
-async fn follow(id: String, all: bool, stop: Arc<AtomicBool>, state: Arc<Mutex<Follow>>) {
+async fn follow(
+    id: String,
+    all: bool,
+    language: String,
+    stop: Arc<AtomicBool>,
+    state: Arc<Mutex<Follow>>,
+) {
     let with =
         |f: &mut dyn FnMut(&mut Follow)| f(&mut state.lock().expect("lock poisoned by a panic"));
     let mut visitor = None;
     let result: Result<(), String> = async {
-        let opened = post("next", &mut visitor, json!({"videoId": id})).await?;
+        let opened = post("next", &language, &mut visitor, json!({"videoId": id})).await?;
         let Some(start) = opened.start.clone() else {
             with(&mut |f| f.none = true);
             return Ok(());
@@ -439,7 +458,7 @@ async fn follow(id: String, all: bool, stop: Arc<AtomicBool>, state: Arc<Mutex<F
             }
             body
         };
-        let mut answer = post(endpoint, &mut visitor, ask(&start, 0)).await?;
+        let mut answer = post(endpoint, &language, &mut visitor, ask(&start, 0)).await?;
         let restricted = answer.restricted.clone();
         let views = if answer.views.is_empty() {
             opened.views
@@ -449,7 +468,13 @@ async fn follow(id: String, all: bool, stop: Arc<AtomicBool>, state: Arc<Mutex<F
         // Top chat first, every message second, as yt-dlp reads them too.
         let want = usize::from(all);
         if views.len() >= 2 && !views[want].selected {
-            answer = post(endpoint, &mut visitor, ask(&views[want].continuation, 0)).await?;
+            answer = post(
+                endpoint,
+                &language,
+                &mut visitor,
+                ask(&views[want].continuation, 0),
+            )
+            .await?;
         }
         with(&mut |f| {
             f.replay = replay;
@@ -503,7 +528,14 @@ async fn follow(id: String, all: bool, stop: Arc<AtomicBool>, state: Arc<Mutex<F
                     break;
                 }
             }
-            answer = post_trying(endpoint, &mut visitor, &ask(&next, offset), &stop).await?;
+            answer = post_trying(
+                endpoint,
+                &language,
+                &mut visitor,
+                &ask(&next, offset),
+                &stop,
+            )
+            .await?;
         }
         Ok(())
     }
@@ -536,14 +568,14 @@ pub struct Chat;
 impl Chat {
     /// Starts reading video [id]'s chat, every message with [all], else
     /// Top chat; the number to ask [take] and [close] with.
-    pub fn open(id: String, all: bool) -> Result<f64, String> {
+    pub fn open(id: String, all: bool, language: String) -> Result<f64, String> {
         if !crate::search::is_video_id(&id) {
             return Err(message("This video isn't available", &[]));
         }
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
         let stop = Arc::new(AtomicBool::new(false));
         let state = Arc::new(Mutex::new(Follow::default()));
-        lumtub_net::http::runtime().spawn(follow(id, all, stop.clone(), state.clone()));
+        lumtub_net::http::runtime().spawn(follow(id, all, language, stop.clone(), state.clone()));
         OPEN.lock().expect("lock poisoned by a panic").insert(
             number,
             Open {

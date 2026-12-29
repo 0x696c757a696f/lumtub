@@ -89,6 +89,7 @@ pub(crate) fn for_subtitles(file: &str) -> bool {
     let plain = name.ends_with("-Regular") || name.ends_with("-VF");
     let family = name.starts_with("Roboto-")
         || name.starts_with("NotoSerifTibetan-")
+        || name.starts_with("NotoNaskhArabic-")
         || (name.starts_with("NotoSans") && !name.contains("UI-") && !name.contains("CJK"));
     plain && family && matches!(kind, "ttf" | "otf")
 }
@@ -155,5 +156,10 @@ mod tests {
         ] {
             assert!(!for_subtitles(left), "{left}");
         }
+    }
+
+    #[test]
+    fn the_arabic_naskh_face_is_taken() {
+        assert!(super::for_subtitles("NotoNaskhArabic-Regular.ttf"));
     }
 }

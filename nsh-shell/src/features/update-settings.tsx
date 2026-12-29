@@ -131,7 +131,10 @@ export function UpdateNotice() {
         : tr('Update available: {0}', version());
   const action = () =>
     ready()
-      ? {label: tr('Restart now'), run: () => void restartToUpdate()}
+      ? {
+          label: ANDROID ? tr('Install') : tr('Restart now'),
+          run: () => void restartToUpdate(),
+        }
       : downloadsItself()
         ? {label: tr('Start download'), run: () => void downloadUpdate()}
         : {label: tr('Open page'), run: () => void openUrl(u().page)};

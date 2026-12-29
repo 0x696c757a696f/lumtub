@@ -112,7 +112,11 @@ function Heading(props: {text: string}) {
 }
 
 /** The languages that have a test, each with the level set in it (`_pick`). */
-function Languages(props: {codes: string[]; onPick: (code: string) => void}) {
+function Languages(props: {
+  codes: string[];
+  main: (focus: () => void) => void;
+  onPick: (code: string) => void;
+}) {
   const now = (code: string) => {
     const level = ownLevel(code);
     return level && tr('Now: {0}', level);
@@ -123,13 +127,14 @@ function Languages(props: {codes: string[]; onPick: (code: string) => void}) {
         <Heading text={tr('Which language?')} />
       </View>
       <Each of={props.codes}>
-        {code => (
+        {(code, i) => (
           <View
             class="bg-low rounded-(--radius-lg) border border-border"
             style={{overflow: 'hidden'}}
           >
             <Pressable
               accessibilityLabel={packName(code())}
+              focus={i() === 0 ? props.main : undefined}
               onPress={() => props.onPick(code())}
               style={{
                 minHeight: tv() ? 64 : 54,
@@ -174,7 +179,10 @@ function Languages(props: {codes: string[]; onPick: (code: string) => void}) {
 }
 
 /** The test is not here and could not be fetched (`_note`). */
-function Missing(props: {onRetry: () => void}) {
+function Missing(props: {
+  main: (focus: () => void) => void;
+  onRetry: () => void;
+}) {
   return (
     <Plate style={{alignSelf: 'center'}}>
       <View
@@ -203,6 +211,7 @@ function Missing(props: {onRetry: () => void}) {
           label={tr('Try again')}
           variant="primary"
           height={tv() ? undefined : 44}
+          focus={props.main}
           onPress={props.onRetry}
         />
       </View>
@@ -211,7 +220,11 @@ function Missing(props: {onRetry: () => void}) {
 }
 
 /** What the test is, before it starts (`_intro`). */
-function Intro(props: {beta: boolean; onStart: () => void}) {
+function Intro(props: {
+  beta: boolean;
+  main: (focus: () => void) => void;
+  onStart: () => void;
+}) {
   const mark = () => (tv() ? 52 : 44);
   return (
     <Plate pad={tv() ? space.xxl : space.xxl + space.xs}>
@@ -278,6 +291,7 @@ function Intro(props: {beta: boolean; onStart: () => void}) {
           label={tr('Start the test')}
           variant="primary"
           height={48}
+          focus={props.main}
           onPress={felt(props.onStart)}
         />
       </View>
@@ -623,7 +637,11 @@ export function LevelTestPage(props: {language?: string}) {
       case 'pick':
         return scrolled(
           () => (
-            <Languages codes={languages} onPick={code => void load(code)} />
+            <Languages
+              codes={languages}
+              main={main}
+              onPick={code => void load(code)}
+            />
           ),
           true,
         );
@@ -634,9 +652,13 @@ export function LevelTestPage(props: {language?: string}) {
           </View>
         ));
       case 'missing':
-        return scrolled(() => <Missing onRetry={() => void load(picked())} />);
+        return scrolled(() => (
+          <Missing main={main} onRetry={() => void load(picked())} />
+        ));
       case 'intro':
-        return scrolled(() => <Intro beta={beta()} onStart={start} />);
+        return scrolled(() => (
+          <Intro beta={beta()} main={main} onStart={start} />
+        ));
       case 'asking':
         return (
           <View style={{flex: 1, paddingVertical: around()}}>

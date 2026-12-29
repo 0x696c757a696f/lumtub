@@ -96,7 +96,7 @@ const LOOK_KEYS: [&str; 18] = [
 /// belongs to the Flutter build on this device (its decoder checks, its
 /// cache folder, which of the two subtitle renderers it starts with), the
 /// marks of a file's form, and the keys the marks replaced.
-const NOT_PREFERENCES: [&str; 23] = [
+const NOT_PREFERENCES: [&str; 27] = [
     "exploreCustomTopics",
     "exploreOrder",
     "exploreHidden",
@@ -120,6 +120,10 @@ const NOT_PREFERENCES: [&str; 23] = [
     "certificateRootsVersion",
     "subtitleLanguage",
     "subtitleLanguageV2",
+    "secondarySubtitleLanguage",
+    "codec",
+    "autoSelectCodec",
+    "customOptions",
 ];
 /// The keys NSH keeps under another name.
 const RENAMED: [(&str, &str); 3] = [
@@ -188,24 +192,34 @@ fn name(value: &Value) -> Option<&str> {
 /// (`PlayerSettings.fromJson`).
 fn preferences(app: Map<String, Value>, player: Map<String, Value>) -> Map<String, Value> {
     let mark = |key: &str| player.get(key).and_then(Value::as_i64);
-    // A buffer saved before the defaults last changed, 自动连播 saved as the
+    // A buffer size that was the default of its day, 自动连播 saved as the
     // default, the system's certificates before they were a choice and the
     // second subtitle's first size were not chosen.
-    let old_buffer = mark("bufferDefaults") != Some(4);
+    let buffer = mark("bufferDefaults").unwrap_or(1);
     let old_order = mark("playOrderDefault") != Some(2);
     let old_roots = mark("certificateRootsVersion") != Some(2);
     let old_style = mark("subtitleStyleVersion") != Some(2);
-    let language = player.get("subtitleLanguageV2").and_then(name).map(|l| {
+    // Before the V2 keys, 简体中文 and no second subtitle were the defaults.
+    let saved = player
+        .get("subtitleLanguageV2")
+        .and_then(name)
+        .or_else(|| {
+            let old = player.get("subtitleLanguage").and_then(name);
+            old.filter(|l| *l != "zh")
+        });
+    let language = saved.map(|l| {
         let ours = LANGUAGES.iter().find(|(theirs, _)| *theirs == l);
         ours.map_or(l, |(_, ours)| ours).to_owned()
     });
+    let older = older_player(&player);
     let mut out = Map::new();
     for (key, value) in app.into_iter().chain(player) {
         let key = key.as_str();
         let left = NOT_PREFERENCES.contains(&key)
             || FILTER_KEYS.contains(&key)
             || match key {
-                "cacheSeconds" | "cacheMemoryMb" => old_buffer,
+                "cacheSeconds" => buffer < 2 && value == 30,
+                "cacheMemoryMb" => (buffer < 2 && value == 64) || (buffer < 3 && value == 150),
                 "playOrder" => old_order && value == "autoPlayRelated",
                 "certificateRoots" => old_roots && value == "system",
                 "secondaryScale" => old_style && value.as_f64() == Some(0.8),
@@ -216,12 +230,83 @@ fn preferences(app: Map<String, Value>, player: Map<String, Value>) -> Map<Strin
             continue;
         }
         let stored = RENAMED.iter().find(|(theirs, _)| *theirs == key);
+        let value = match (key, value.as_str()) {
+            ("proxyMode", Some("off")) => "none".into(),
+            ("proxyMode", Some("custom")) => "manual".into(),
+            ("videoSync", Some(sync)) => kebab(sync).into(),
+            ("hwdec", Some(list)) => without_retired(list).into(),
+            _ => value,
+        };
         out.insert(stored.map_or(key, |(_, ours)| ours).to_owned(), value);
     }
+    out.extend(older);
     if let Some(language) = language {
         out.insert("subtitleLanguage".to_owned(), language.into());
     }
     out
+}
+
+/// What earlier builds saved under other keys (`PlayerSettings.fromJson`).
+fn older_player(player: &Map<String, Value>) -> Map<String, Value> {
+    let mut out = Map::new();
+    let text = |key: &str| player.get(key).and_then(Value::as_str);
+    if text("mpvConf").is_none_or(str::is_empty) {
+        if let Some(options) = player.get("customOptions").and_then(Value::as_object) {
+            let lines: Vec<String> = options
+                .iter()
+                .map(|(key, value)| match value.as_str() {
+                    Some(text) => format!("{key}={text}"),
+                    None => format!("{key}={value}"),
+                })
+                .collect();
+            let conf = lines.join("\n");
+            if !conf.is_empty() && conf.len() <= 200_000 {
+                out.insert("mpvConf".to_owned(), conf.into());
+            }
+        }
+    }
+    // A preferred `codec` of "any", or no codec selection, meant best quality.
+    let any_codec = text("codec") == Some("any")
+        || player.get("autoSelectCodec") == Some(&Value::Bool(false));
+    if any_codec && !player.contains_key("strategy") {
+        out.insert("strategy".to_owned(), "quality".into());
+    }
+    if !player.contains_key("secondarySubtitleLanguageV2") {
+        if let Some(language) = text("secondarySubtitleLanguage").filter(|l| !l.is_empty()) {
+            out.insert("secondarySubtitleLanguageV2".to_owned(), language.into());
+        }
+    }
+    out
+}
+
+/// `displayResample` as mpv names it, `display-resample`.
+fn kebab(camel: &str) -> String {
+    let mut out = String::with_capacity(camel.len() + 4);
+    for letter in camel.chars().take(MAX_NAME) {
+        if letter.is_ascii_uppercase() {
+            out.push('-');
+        }
+        out.push(letter.to_ascii_lowercase());
+    }
+    out
+}
+
+/// A saved decoder list without those earlier builds offered that mpv cannot
+/// use here (`_retiredHwdec`); the rest stay in order.
+fn without_retired(list: &str) -> String {
+    let retired: &[&str] = if cfg!(windows) {
+        &["d3d12va", "nvdec", "cuda", "cuda-copy", "vulkan", "amf", "qsv"]
+    } else if cfg!(target_os = "linux") {
+        &["cuda", "cuda-copy", "vulkan"]
+    } else {
+        &[]
+    };
+    let kept: Vec<&str> = list
+        .split(',')
+        .map(str::trim)
+        .filter(|id| !retired.contains(id))
+        .collect();
+    kept.join(",")
 }
 
 /// The entries of [from] named in [keys].
@@ -614,6 +699,30 @@ mod tests {
         )]);
         let kept = entry(&import(&dir, &EXPLORE), PREFERENCES).unwrap();
         assert_eq!(kept, json!({"defaultSpeed": 1.5}));
+    }
+
+    #[test]
+    fn choices_saved_under_older_names_are_brought_over() {
+        let player = json!({
+            "proxyMode": "custom",
+            "videoSync": "displayResampleVdrop",
+            "codec": "any",
+            "customOptions": {"sharpen": "1"},
+            "cacheMemoryMb": 256,
+            "secondarySubtitleLanguage": "ja",
+        });
+        let kept = preferences(Map::new(), player.as_object().unwrap().clone());
+        assert_eq!(
+            Value::Object(kept),
+            json!({
+                "proxyMode": "manual",
+                "videoSync": "display-resample-vdrop",
+                "mpvConf": "sharpen=1",
+                "strategy": "quality",
+                "cacheMemoryMb": 256,
+                "secondarySubtitleLanguageV2": "ja",
+            })
+        );
     }
 
     #[test]

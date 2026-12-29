@@ -268,6 +268,7 @@ function SetUp(props: {onClose: () => void}) {
                     }
                     placeholder={s().hint}
                     value={url()}
+                    url
                     disabled={working()}
                     onChange={t => url.set(t)}
                   />

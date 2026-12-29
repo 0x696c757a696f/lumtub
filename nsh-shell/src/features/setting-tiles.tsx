@@ -69,15 +69,17 @@ export function SelectDialog(props: {
   items: PickerItem[];
   value: string;
   onChange: (value: string) => void;
+  /** A choice that is told when picked while already chosen. */
+  again?: string;
   /** What stands under the choices, given what closes the dialog first. */
   below?: Below;
   onDone: () => void;
 }) {
   const take = (value: string) =>
     dismiss(() => {
-      const {value: before, onChange, onDone} = props;
+      const {value: before, again, onChange, onDone} = props;
       onDone();
-      if (value !== before) onChange(value);
+      if (value !== before || value === again) onChange(value);
     });
   const row = (item: () => PickerItem) => {
     const on = () => item().value === props.value;
@@ -196,6 +198,8 @@ export function SettingRow(props: {
     onChange: (value: string) => void;
     label?: string;
     below?: Below;
+    /** A choice with its own editor: picked again, it opens that. */
+    again?: string;
   };
   /** A number on a scale: the row opens a slider, on a TV a list. */
   slide?: Slide;
@@ -212,8 +216,10 @@ export function SettingRow(props: {
           label: props.slide.label,
         }
       : props.pick;
+  // A menu says nothing of the choice made already, so a TV shows the
+  // dialog while the one with an editor is chosen.
   const asks = () =>
-    !tv() &&
+    (!tv() || (!!props.pick && props.pick.value === props.pick.again)) &&
     (props.slide ? true : !!props.pick && props.subtitle !== undefined);
   const menu = () => (asks() ? undefined : pick());
   const press = () => (asks() ? () => open.set(true) : props.onPress);
@@ -395,6 +401,7 @@ export function SettingRow(props: {
             items={picked().items}
             value={picked().value}
             onChange={picked().onChange}
+            again={picked().again}
             below={picked().below}
             onDone={() => open.set(false)}
           />

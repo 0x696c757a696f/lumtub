@@ -76,16 +76,18 @@ fn cache_file(name: &str) -> Option<PathBuf> {
     Some(crate::ytdlp::app_root()?.join("cache").join(name))
 }
 
-fn read_json(name: &str) -> Option<Value> {
+pub(crate) fn read_json(name: &str) -> Option<Value> {
     serde_json::from_slice(&std::fs::read(cache_file(name)?).ok()?).ok()
 }
 
-fn write_json(name: &str, data: Value) {
+pub(crate) fn write_json(name: &str, data: Value) {
     let Some(file) = cache_file(name) else { return };
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    if let Err(e) = std::fs::write(file, data.to_string()) {
+    let next = file.with_extension("tmp");
+    let written = std::fs::write(&next, data.to_string());
+    if let Err(e) = written.and_then(|()| std::fs::rename(&next, &file)) {
         crate::app_warn!("could not save {name}: {e}");
     }
 }
@@ -141,6 +143,9 @@ pub(crate) fn hides(video: &VideoSummary) -> bool {
                     || k.channels.contains(&video.channel.to_lowercase())))
     })
 }
+
+/// How long a pick waits for a video's label.
+const ASK_WAIT: Duration = Duration::from_secs(5);
 
 /// The label of video [id], asked of YouTube; None when it cannot tell.
 async fn ask(id: &str) -> Option<bool> {
@@ -241,8 +246,9 @@ pub(crate) async fn hides_once_asked(video: &VideoSummary) -> bool {
     {
         return false;
     }
+    // A slow network holds no list back: the video shows.
     if !with(|k| k.labels.contains_key(&video.id))
-        && let Some(ai) = ask(&video.id).await
+        && let Ok(Some(ai)) = tokio::time::timeout(ASK_WAIT, ask(&video.id)).await
     {
         remember(video.id.clone(), ai);
         save_labels();

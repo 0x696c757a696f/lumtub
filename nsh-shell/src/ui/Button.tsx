@@ -454,7 +454,9 @@ function SkinButton(props: ButtonProps) {
   const iconChip = () =>
     chip() && !stop && !props.height && !!(props.icon ?? props.glyph);
   const words = () => {
-    if (lit()) return DARK.has(variant()) ? TV_LIT_DARK_INK : TV_LIT_INK;
+    // A grade keeps its own colour under the remote (`hue` below).
+    if (lit() && !props.hue)
+      return DARK.has(variant()) ? TV_LIT_DARK_INK : TV_LIT_INK;
     if (tvWorded() && (inverse() || chip())) return ink.ghost;
     if (inverse()) return INVERSE_INK;
     if (props.muted) return MUTED_INK;
@@ -464,7 +466,7 @@ function SkinButton(props: ButtonProps) {
     return skinned ?? ink[variant()];
   };
   const ground = () => {
-    if (lit()) return DARK.has(variant()) ? TV_LIT_DARK : TV_LIT;
+    if (lit() && !props.hue) return DARK.has(variant()) ? TV_LIT_DARK : TV_LIT;
     if (tvWorded()) {
       if (on()) return TV_REST.chosen;
       if (inverse()) return TV_REST.filled;
@@ -485,12 +487,12 @@ function SkinButton(props: ButtonProps) {
     return inverse() ? INVERSE : surface[variant()];
   };
   /** What it means colours it, where the skin draws no button. */
-  const hued = () => (look.has() || lit() ? undefined : props.hue);
+  const hued = () => (look.has() && !lit() ? undefined : props.hue);
   const hueStyle = (hue: ColorRole) => {
-    const near = hovered() || pressed();
+    const near = lit() || hovered() || pressed();
     return {
       backgroundColor: tint(hue, near ? HUE.near : HUE.ground),
-      borderWidth: HUE.width,
+      borderWidth: lit() ? 2 : HUE.width,
       borderColor: tint(hue, near ? 1 : HUE.line),
     };
   };
@@ -635,10 +637,11 @@ function SkinButton(props: ButtonProps) {
             tone={
               props.iconTone && !lit()
                 ? props.iconTone
-                : props.active &&
-                    (variant() === 'video' || variant() === 'ghost')
-                  ? 'primary'
-                  : words().icon
+                : props.active && variant() === 'video'
+                  ? 'inverse-primary'
+                  : props.active && variant() === 'ghost'
+                    ? 'primary'
+                    : words().icon
             }
           />
         )}

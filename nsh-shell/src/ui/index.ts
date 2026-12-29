@@ -61,6 +61,7 @@ export {
   pressTarget,
   rowHeight,
   slopFor,
+  smoothWheel,
   space,
   STATE_LAYER,
   BUTTON_LAYER,

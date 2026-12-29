@@ -222,7 +222,11 @@ impl Network {
     /// Keeps yt-dlp to IPv4 as [choice] says (`auto`, `ipv4`, `any`) from
     /// the next run on; false for a choice not offered.
     pub fn set_ip_version(choice: String) -> bool {
-        crate::ip_family::set(&choice)
+        let set = crate::ip_family::set(&choice);
+        if proxy::address().is_none() {
+            crate::ip_family::force_ipv4(false);
+        }
+        set
     }
 
     /// Sends traffic as `mode` says: `"system"` (the system's proxy),
@@ -240,6 +244,7 @@ impl Network {
             },
             _ => return false,
         };
+        proxy::carry_pictures();
         proxy::choose(choice);
         true
     }
@@ -268,9 +273,13 @@ impl Network {
     }
 
     /// The address a DNS-over-HTTPS server typed as [text] is (`https://`
-    /// and `/dns-query` added when missing); none when it is not one.
+    /// and `/dns-query` added when missing); none when it is not one. An
+    /// offered server's id gives its address.
     pub fn dns_address(text: String) -> Option<String> {
-        dns_address(&text)
+        match DNS_SERVERS.iter().find(|(id, ..)| *id == text) {
+            Some((_, url, _)) => Some((*url).to_owned()),
+            None => dns_address(&text),
+        }
     }
 
     /// Looks www.youtube.com up over the server [dns] (or the address

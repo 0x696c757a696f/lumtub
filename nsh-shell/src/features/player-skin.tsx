@@ -19,6 +19,7 @@ import {skin, warmNow} from '../app/appearance';
 import {clock, clockAt} from '../app/clock';
 import {tr} from '../app/l10n';
 import {lowResource} from '../app/looks';
+import {tip} from '../ui/Tip';
 import {Dark} from '../ui/Dark';
 import {drawing, forgetDrawing} from '../ui/drawing';
 import {Icon} from '../ui/Icon';
@@ -131,6 +132,7 @@ function GelButton(props: {
   return (
     <Button
       accessibilityLabel={props.label}
+      tooltip={tip(props.label)}
       class="rounded-full focus-visible:ring-2 focus-visible:ring-ring"
       style={{width: props.size, height: props.size}}
       onPress={() => props.onPress()}
@@ -538,7 +540,9 @@ export function SkinUnderPicture(
   // are drawn after it and so stay lit (`lightsOffHole`).
   return (
     <View style={props.fill ? {flex: 1} : undefined}>
-      <Dark />
+      <If when={props.on}>
+        <Dark />
+      </If>
       <View
         style={style()}
         onLayout={e =>

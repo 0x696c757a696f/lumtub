@@ -239,6 +239,22 @@ fn of_player(answer: &Value, asked: i64) -> Option<Kept> {
     .filter(Kept::any)
 }
 
+/// When the stream or premiere `id` is scheduled to start, in seconds
+/// since 1970, when YouTube says.
+pub(crate) async fn scheduled_start(id: &str) -> Option<u64> {
+    let mut headers = pairs(&quick::headers());
+    let mut body = quick::request(id);
+    if let Some(visitor) = crate::visitor::for_start().await {
+        visitor.add(&mut headers, &mut body);
+    }
+    let answer = post_innertube("player", &headers, &body).await.ok()?;
+    answer
+        .pointer("/playabilityStatus/liveStreamability/liveStreamabilityRenderer/offlineSlate/liveStreamOfflineSlateRenderer/scheduledStartTime")?
+        .as_str()?
+        .parse()
+        .ok()
+}
+
 fn pairs(headers: &Value) -> Vec<(String, String)> {
     headers
         .as_object()
@@ -407,6 +423,16 @@ fn pump() {
 pub struct LiveLook {
     pub live: Vec<String>,
     pub over: Vec<String>,
+    /// The streams and premieres not yet started whose time YouTube says.
+    pub upcoming: Vec<Upcoming>,
+}
+
+/// A stream or premiere and when it is scheduled to start, in seconds
+/// since 1970.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct Upcoming {
+    pub id: String,
+    pub starts: f64,
 }
 
 /// What listings leave out of their videos.
@@ -497,6 +523,14 @@ impl VideoFacts {
                 match kept.live.as_deref() {
                     Some("is_live") => look.live.push(id),
                     None => look.over.push(id),
+                    Some("is_upcoming") => {
+                        if let Some(at) = scheduled_start(&id).await {
+                            look.upcoming.push(Upcoming {
+                                id,
+                                starts: at as f64,
+                            });
+                        }
+                    }
                     Some(_) => {}
                 }
             }

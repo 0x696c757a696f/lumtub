@@ -3,6 +3,7 @@ import {lowResource} from '../app/looks';
 import {tr} from '../app/l10n';
 import {startOf, startsIn} from '../app/schedule';
 import {Button, display, Icon, space, Spinner, tint, type} from '../ui';
+import {PictureWarmth} from '../ui/PictureWarmth';
 
 /** Covers the player while a live stream or premiere has not started: its
  * thumbnail, when it starts and a countdown (lib/ui/upcoming_card.dart
@@ -47,16 +48,17 @@ export function UpcomingCard(props: {
           objectFit: 'cover',
         }}
       />
+      <PictureWarmth />
       <View
         accessible={false}
         style={{
           position: 'absolute',
           width: '100%',
           height: '100%',
-          backgroundColor: tint('video', 0.7),
+          backgroundImage: `linear-gradient(to bottom, ${tint('video', 0.6)}, ${tint('video', 0.8)})`,
         }}
       />
-      <View style={{alignItems: 'center', gap: space.md, padding: space.xl}}>
+      <View style={{alignItems: 'center', gap: space.lg, padding: space.xl}}>
         <View
           class="rounded-(--radius)"
           style={{

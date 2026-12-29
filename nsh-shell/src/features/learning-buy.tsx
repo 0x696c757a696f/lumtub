@@ -3,7 +3,7 @@
 // `showLearningLocked`, learning_home.dart `_StatusCard`).
 import {Clipboard, resource, signal, Text, View} from 'nsh';
 import {Learning, LearningBuy} from 'lumtub-native';
-import {textGrowth} from '../app/form';
+import {isPhone, textGrowth} from '../app/form';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr} from '../app/l10n';
 import {learningState, refreshLearning} from '../app/learning';
@@ -160,17 +160,21 @@ function PitchIntro() {
           paddingTop: space.sm,
         }}
       >
-        <Button
-          label={
-            afdianFirst()
-              ? tr('Buy on Afdian (Alipay, WeChat)')
-              : tr('Buy on Ko-fi (card, PayPal)')
-          }
-          icon="sparkle"
-          variant="primary"
-          size="md"
-          onPress={() => void (afdianFirst() ? buyAfdian() : buyByCard())}
-        />
+        {/* The whole row on a phone. */}
+        <View style={{width: isPhone() ? '100%' : undefined}}>
+          <Button
+            label={
+              afdianFirst()
+                ? tr('Buy on Afdian (Alipay, WeChat)')
+                : tr('Buy on Ko-fi (card, PayPal)')
+            }
+            icon="sparkle"
+            variant="primary"
+            size="md"
+            height={tv() ? 54 : undefined}
+            onPress={() => void (afdianFirst() ? buyAfdian() : buyByCard())}
+          />
+        </View>
         <If when={card()}>
           <Button
             label={
@@ -331,6 +335,7 @@ export function Pitch(props: {width: number}) {
           {tr('Everything in the pack')}
         </Text>
         <PitchFeatures width={inner()} />
+        <View class="border-t border-border" />
         <FreeExtras />
         <Text
           class="text-muted-foreground"
@@ -705,6 +710,7 @@ function ClaimDialog() {
                 ? tr('Email you paid with on Polar')
                 : tr('Email you paid with on Ko-fi')
             }
+            email
             value={email()}
             error={error()}
             disabled={busy()}

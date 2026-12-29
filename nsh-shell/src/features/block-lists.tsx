@@ -43,7 +43,7 @@ const groupOf = (media: boolean, id: string): BlockGroup | undefined =>
 const allowed = computed(() => new Set(allowedEntries()));
 
 export const blockGroupTitle = (media: boolean, id: string) =>
-  groupOf(media, id)?.label ?? '';
+  tr(groupOf(media, id)?.label ?? '');
 
 const masterOf = (media: boolean) =>
   media ? blockStateMedia() : blockGroups();
@@ -88,7 +88,7 @@ export function blockListEntries(media: boolean): Entry[] {
     ),
     headerEntry(tr('Groups to block')),
     ...[...listOf(media).values()].map(group => ({
-      title: group.label,
+      title: tr(group.label),
       id: group.id,
       row: () => <GroupRow id={group.id} media={media} />,
     })),
@@ -142,7 +142,7 @@ function GroupRow(props: {id: string; media: boolean}) {
           <View style={{paddingStart: 19, paddingEnd: 3}}>
             <Tick
               checked={group().on}
-              label={group().label}
+              label={tr(group().label)}
               disabled={!master()}
               onChange={on => useGroup(props.id, on, props.media)}
             />
@@ -150,7 +150,7 @@ function GroupRow(props: {id: string; media: boolean}) {
           <View style={{flex: 1}}>
             <PlainRow
               look="dense"
-              title={group().label}
+              title={tr(group().label)}
               subtitle={[
                 ...(group().note ? [tr(group().note ?? '')] : []),
                 detail(group()),

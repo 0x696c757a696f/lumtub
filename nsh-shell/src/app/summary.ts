@@ -72,6 +72,7 @@ export async function summarize(
     tr(
       'This video has no subtitles. This summary uses only the title, description and chapters, so it may be incomplete.',
     ),
+    playable.language,
   );
   useChapters(video.id, own, Summary.overview(body));
   return body;

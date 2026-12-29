@@ -196,7 +196,7 @@ export function RubyLine(props: RubyLineProps) {
           : 0,
         paddingVertical: props.background ? Math.max(2, props.size * 0.14) : 0,
         borderRadius: Math.max(8, props.size * 0.24),
-        backgroundColor: props.background ? tint('video', 0.62) : 'transparent',
+        backgroundColor: props.background ? tint('video', 0.74) : 'transparent',
       }}
     >
       <Each of={props.words}>

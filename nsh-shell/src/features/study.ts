@@ -21,6 +21,7 @@ import {
 import {tr, trMessage, trFileMessage} from '../app/l10n';
 import {lineAround} from '../app/line-player';
 import {incognito, subtitleListMode} from '../app/preferences';
+import {subtitlesGrown} from '../app/speech';
 import {learningState} from '../app/learning';
 import {showLocked} from '../app/learning-buy';
 import {say} from '../app/say';
@@ -56,6 +57,9 @@ export const LONGEST = 120_000;
 const CUTTING = 25_000;
 /** How often the position reaches the study while it runs, in ms. */
 const WATCHING = 40;
+/** How long after no lines came they are asked for again, and how often. */
+const LINES_AGAIN = 5000;
+const LINE_TRIES = 12;
 /** How much before a line's start replaying it begins, in seconds. */
 const REPLAY_EARLY = 0.08;
 
@@ -126,6 +130,7 @@ export function createStudy(host: StudyHost) {
         host.second(),
         subtitleListMode(),
         host.live(),
+        subtitlesGrown(),
       ] as const,
     async ([id, source, first, second, mode, live]): Promise<SubtitleLine[]> =>
       id && !live && (first >= 0 || second >= 0)
@@ -145,6 +150,26 @@ export function createStudy(host: StudyHost) {
       refresh();
     });
   });
+  /** Whether there is a subtitle whose lines could be read. */
+  const readable = () =>
+    Boolean(host.id()) &&
+    !host.live() &&
+    (host.first() >= 0 || host.second() >= 0);
+  // Lines that did not come (yet) are asked for again, a few times.
+  let asked = '';
+  let tries = 0;
+  effect(() => {
+    if (read.loading() || (read()?.length ?? 0) > 0 || !readable()) return;
+    const of = `${host.source()} ${host.first()} ${host.second()}`;
+    if (of !== asked) tries = 0;
+    asked = of;
+    if (tries >= LINE_TRIES) return;
+    const timer = setTimeout(() => {
+      tries += 1;
+      read.refetch();
+    }, LINES_AGAIN);
+    cleanup(() => clearTimeout(timer));
+  });
   // Another video ends the study of the last and the takes of it.
   let video = untracked(host.id);
   effect(() => {
@@ -156,6 +181,9 @@ export function createStudy(host: StudyHost) {
       once = undefined;
       stage.set('idle');
       void Shadow.forget();
+      // The new video keeps its own speed: nothing to give back.
+      before = undefined;
+      Study.stop();
       refresh();
     });
   });
@@ -174,6 +202,20 @@ export function createStudy(host: StudyHost) {
       return say(tr('Study mode works on videos, not live streams'));
     if (!learningState().unlocked)
       return showLocked(tr('Study mode is part of the learning pack'));
+    // Just after subtitles are turned on, their lines are still coming.
+    if (lines().length === 0 && readable() && read.loading()) {
+      const of = host.id();
+      void (async () => {
+        for (let waited = 0; waited < 3000 && read.loading(); waited += 100)
+          await pause(100);
+        await pause(0);
+        if (host.id() === of) begin(options);
+      })();
+      return;
+    }
+    begin(options);
+  }
+  function begin(options: {resume?: boolean; fromStart?: boolean}) {
     const move = Study.begin(
       host.id(),
       host.title(),
@@ -285,10 +327,19 @@ export function createStudy(host: StudyHost) {
     const from = Math.max(0, line.start - REPLAY_EARLY);
     host.seek(from);
     if (!host.playing()) host.command('pause', {on: false});
-    await pause(
-      ((line.end - from) / Math.max(0.25, host.speed())) * 1000 + 200,
-    );
+    // By the position, not the clock: a seek may have to buffer first.
+    host.command('progressEvery', {ms: WATCHING});
+    const length = ((line.end - from) / Math.max(0.25, host.speed())) * 1000;
+    const deadline = Date.now() + 2 * length + 3000;
+    let reached = false;
+    while (current() && Date.now() < deadline) {
+      await pause(WATCHING);
+      const at = host.position();
+      reached ||= at >= from - 1 && at < line.end;
+      if (reached && at >= line.end) break;
+    }
     if (!current()) return;
+    host.command('progressEvery', {ms: view() ? WATCHING : 250});
     host.command('pause', {on: true});
     stage.set('mine');
     const failed = Shadow.hear(start, host.volume());

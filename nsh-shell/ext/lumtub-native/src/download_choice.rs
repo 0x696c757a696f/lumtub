@@ -18,7 +18,7 @@ use crate::search::is_video_id;
 use crate::stream::Subtitle;
 use crate::subtitles::{Kind, Track};
 use crate::youtube::{message, on_core};
-use crate::{proxy, stream, ytdlp};
+use crate::{proxy, stream};
 
 /// The videos whose streams are kept.
 const KEPT: usize = 4;
@@ -261,7 +261,10 @@ impl DownloadFormats {
         let asked = id.clone();
         let info = on_core(async move {
             let route = proxy::route().await;
-            ytdlp::info(&asked, &settings, route.ytdlp.as_deref()).await
+            // Signed in where the video is refused without the account.
+            crate::account::info(&asked, &settings, route.ytdlp.as_deref())
+                .await
+                .map(|(info, _)| info)
         })
         .await?;
         let mut formats = Formats::parse(&info);
@@ -333,10 +336,9 @@ impl DownloadFormats {
             .into_iter()
             .nth(index as usize)
             .ok_or_else(|| message("Couldn't read the subtitle list", &[]))?;
-        let body = fetched(&track.url)
+        let vtt = crate::subtitle_files::whole(&track.url)
             .await
             .ok_or_else(|| message("Couldn't connect. Check your network or proxy.", &[]))?;
-        let vtt = String::from_utf8_lossy(&body).into_owned();
         let text = if srt { to_srt(&vtt) } else { vtt };
         let ending = if srt { "srt" } else { "vtt" };
         let path = download_path(&title, &id, &format!(".{}.{ending}", track.language));

@@ -277,7 +277,8 @@ pub(crate) async fn microphone(on: bool) -> bool {
         (
             "AVAudioSessionCategoryPlayback",
             "AVAudioSessionModeMoviePlayback",
-            0,
+            // 0x1: AVAudioSessionCategoryOptionMixWithOthers.
+            usize::from(crate::tuning::tuning().mixes_with_others()),
         )
     };
     // SAFETY: as above.

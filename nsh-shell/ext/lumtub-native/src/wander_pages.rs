@@ -647,8 +647,8 @@ async fn search(planned: &Planned) -> Result<Vec<VideoSummary>, String> {
         .into_iter()
         .map(|v| {
             tokio::spawn(async move {
-                let kept = crate::learning_level_language::check(&v, target).await.kept;
-                kept.then_some(v)
+                let told = crate::learning_level_language::check(&v, target).await;
+                told.kept.then(|| own_title(v, told.title))
             })
         })
         .collect();
@@ -657,6 +657,28 @@ async fn search(planned: &Planned) -> Result<Vec<VideoSummary>, String> {
         spoken.extend(ask.await.ok().flatten());
     }
     Ok(spoken)
+}
+
+/// `video` under the uploader's own title, where it was told: a listing's
+/// may be YouTube's translation.
+fn own_title(mut video: VideoSummary, told: String) -> VideoSummary {
+    if !told.is_empty() {
+        video.title = told;
+    }
+    video
+}
+
+/// Seconds since 1970 as a collection writes a date.
+fn stamp(at: f64) -> String {
+    let at = at as i64;
+    let (year, month, day) = crate::downloads::civil(at.div_euclid(86400));
+    let t = at.rem_euclid(86400);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        t / 3600,
+        t / 60 % 60,
+        t % 60
+    )
 }
 
 /// A find as the core keeps it.
@@ -676,16 +698,7 @@ fn found_video(planned: &Planned, v: VideoSummary) -> Value {
         out["heat"] = planned.heat.as_str().into();
     }
     if let Some(at) = v.published {
-        let at = at as i64;
-        let (year, month, day) = crate::downloads::civil(at.div_euclid(86400));
-        let t = at.rem_euclid(86400);
-        out["published_at"] = format!(
-            "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
-            t / 3600,
-            t / 60 % 60,
-            t % 60
-        )
-        .into();
+        out["published_at"] = stamp(at).into();
     }
     out
 }
@@ -749,7 +762,7 @@ async fn discover() {
 }
 
 /// Writes the videos in [videos], a JSON list of `{id, title, channel,
-/// channelId}`, as a collection to share in the download folder; its path.
+/// channelId, published}`, as a collection to share in the download folder; its path.
 pub(crate) async fn export(
     title: String,
     author: String,
@@ -773,6 +786,9 @@ pub(crate) async fn export(
                 if !value.is_empty() {
                     entry[key] = value.into();
                 }
+            }
+            if let Some(at) = v.get("published").and_then(Value::as_f64) {
+                entry["published_at"] = stamp(at).into();
             }
             entry
         })
@@ -994,5 +1010,16 @@ mod tests {
         assert_eq!(listed.sources[0].place, "mine.json");
         assert!(listed.sources[0].url.is_empty());
         assert_eq!(listed.mode, "diverse");
+    }
+
+    #[test]
+    fn a_find_takes_the_uploaders_title_and_a_date_is_written_out() {
+        let video = VideoSummary {
+            title: "Listed".into(),
+            ..VideoSummary::default()
+        };
+        assert_eq!(own_title(video.clone(), String::new()).title, "Listed");
+        assert_eq!(own_title(video, "Own".into()).title, "Own");
+        assert_eq!(stamp(86400.0), "1970-01-02T00:00:00Z");
     }
 }

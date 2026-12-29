@@ -437,8 +437,10 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
 }
 
 /// What the check made of one video.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct Checked {
+    /// The uploader's own title; empty when the video was not told.
+    pub title: String,
     /// Spoken in the language: kept.
     pub kept: bool,
     /// Told by audio or captions.
@@ -474,6 +476,7 @@ pub(crate) async fn check(video: &VideoSummary, target: i64) -> Checked {
     Checked {
         kept: found.passes(target, &video.title) || by_channel,
         heard: found.heard(),
+        title: found.title,
         ..Checked::default()
     }
 }

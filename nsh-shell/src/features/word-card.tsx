@@ -27,6 +27,7 @@ import {
   type WordCard as Card,
   WordCards,
 } from 'lumtub-native';
+import {loadFontPacks, wordFace} from '../app/appearance';
 import {isPhone} from '../app/form';
 import {felt} from '../app/haptics';
 import {tr, trMessage, trn} from '../app/l10n';
@@ -128,6 +129,8 @@ export function openWord(ask: WordAsk): boolean {
   const form = isPhone() ? 'sheet' : ask.anchor && !tv() ? 'beside' : 'dialog';
   const resume = playing || !!ask.resume;
   opened.set({ask, card, at, player, resume, form});
+  // A CJK face the system lacks is fetched.
+  void loadFontPacks(card.language);
   return true;
 }
 
@@ -718,6 +721,7 @@ function Head(props: {word: Opened; form: Form}) {
               lineHeight: (tv() ? 30 : 24) * 1.25,
               fontWeight: '700',
               flexShrink: 1,
+              fontFamily: wordFace(card().language),
             }}
           >
             {card().text}
@@ -900,7 +904,7 @@ function Deeds(props: {word: Opened; form: Form; onClose: () => void}) {
             size={size()}
             height={height()}
             iconSize={tv() ? 20 : 16}
-            variant="primary"
+            variant="tonal"
             focus={focus => setTimeout(focus, 0)}
             onPress={() => showLocked()}
           />

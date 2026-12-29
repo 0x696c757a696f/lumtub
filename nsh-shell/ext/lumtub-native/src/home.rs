@@ -32,7 +32,7 @@ const YOUTUBE_ALONE: usize = 200;
 /// A followed channel's video is new this long, in seconds.
 const NEW: f64 = 48.0 * 3600.0;
 /// The longest title quoted in a reason, in characters.
-const QUOTE: usize = 40;
+const QUOTE: usize = 24;
 
 /// A video in the history, newest first, with how much of it was watched.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -106,6 +106,7 @@ pub(crate) fn shorts_penalty(level: &str, video: &VideoSummary) -> Option<f64> {
     let info = lumtub_extractor::filter::ShortInfo {
         text: video.title.clone(),
         duration: video.seconds.filter(|s| *s > 0.0).map(|s| s as i64),
+        listed: crate::filters::listed_short(&video.id),
         ..Default::default()
     };
     match (lumtub_extractor::filter::is_short(&info), level) {
@@ -223,6 +224,13 @@ pub(crate) fn channel_key(video: &VideoSummary) -> String {
     }
 }
 
+/// Whether [watched] was left within the first seconds.
+fn skipped(watched: &Watched) -> bool {
+    watched
+        .fraction
+        .is_some_and(|f| f < 0.15 && watched.video.seconds.is_some_and(|s| f * s < 45.0))
+}
+
 /// The long-term taste (the whole history, favourites, follows and
 /// searches) and the recent one (the last few videos and searches), as
 /// `HomeFeed._learnTastes` makes them.
@@ -230,7 +238,10 @@ pub(crate) fn tastes(ask: &ForYouAsk) -> Option<(taste::Taste, taste::Taste)> {
     let watched = |items: &[Watched]| -> Vec<Value> {
         items
             .iter()
-            .map(|w| json!({"k": channel_key(&w.video), "t": w.video.title, "f": w.fraction}))
+            .map(|w| {
+                json!({"k": channel_key(&w.video), "t": w.video.title, "f": w.fraction,
+                    "skip": skipped(w)})
+            })
             .collect()
     };
     let kept: Vec<Value> = ask
@@ -668,5 +679,21 @@ mod tests {
         let (candidates, _) = plan(&ask, &tastes.0, 0.0);
         let feed = rank(&ask, &tastes, &candidates, 1, &HashSet::new());
         assert!(feed.videos.is_empty());
+    }
+
+    #[test]
+    fn a_video_left_at_once_counts_as_skipped() {
+        let left = |fraction, seconds| {
+            skipped(&Watched {
+                video: VideoSummary {
+                    seconds: Some(seconds),
+                    ..Default::default()
+                },
+                fraction: Some(fraction),
+            })
+        };
+        assert!(left(0.05, 600.0));
+        assert!(!left(0.1, 6000.0));
+        assert!(!left(0.5, 30.0));
     }
 }

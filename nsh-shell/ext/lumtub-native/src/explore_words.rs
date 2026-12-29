@@ -4,9 +4,8 @@
 //! language is picked: they go by their English, and each phrase is put
 //! into the language. The built-in zones' phrases come translated with
 //! the app (assets/search_phrases.json); only a zone of the user's own
-//! asks the translator, in one request a load, and its answers are kept
-//! by the translations' store. A phrase that cannot be translated is
-//! searched as it is.
+//! asks the translator, a few dozen lines a request, and each answer is
+//! kept for good. A phrase that cannot be translated is searched as it is.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -14,12 +13,19 @@ use std::time::Duration;
 
 use lumtub_discover::search_words as words;
 use lumtub_extractor::filter::Language;
+use serde_json::{Map, Value};
 
-/// The phrases one load asks the translator for at most.
-const ASKED_MOST: usize = 30;
+/// The phrases in one request to the translator.
+const LINES: usize = 30;
 /// How long the translator may take before the words are searched as
 /// they are.
-const ASK_TIMEOUT: Duration = Duration::from_secs(8);
+const ASK_TIMEOUT: Duration = Duration::from_secs(15);
+/// The translated phrases kept, `{language: {phrase: translation}}`.
+const KEPT_FILE: &str = "search_phrases.json";
+/// The phrases one language keeps at most; past it, it starts over.
+const KEPT_MOST: usize = 2000;
+/// Held while the kept phrases are read and written.
+static KEPT: Mutex<()> = Mutex::new(());
 
 type Phrases = Arc<HashMap<String, String>>;
 
@@ -48,40 +54,89 @@ async fn bundled(target: &str) -> Phrases {
     phrases
 }
 
-/// Each of `phrases` in `target`, as far as it is known: the bundled
-/// ones at once, the rest asked of the translator together, a line each.
+/// Adds `learned` to the phrases `kept` has for `target`.
+fn keep(kept: &mut Map<String, Value>, target: &str, learned: &[(String, String)]) {
+    let of = kept
+        .entry(target)
+        .or_insert_with(|| Value::Object(Map::new()));
+    let Value::Object(of) = of else { return };
+    if of.len() + learned.len() > KEPT_MOST {
+        of.clear();
+    }
+    for (phrase, line) in learned {
+        of.insert(phrase.clone(), Value::String(line.clone()));
+    }
+}
+
+/// The kept phrases, with `learned` added and saved when there are any.
+async fn kept(target: &str, learned: Vec<(String, String)>) -> Map<String, Value> {
+    let target = target.to_owned();
+    let work = tokio::task::spawn_blocking(move || {
+        let _turn = KEPT.lock().expect("lock poisoned by a panic");
+        let mut all = match crate::ai_filter::read_json(KEPT_FILE) {
+            Some(Value::Object(all)) => all,
+            _ => Map::new(),
+        };
+        if !learned.is_empty() {
+            keep(&mut all, &target, &learned);
+            crate::ai_filter::write_json(KEPT_FILE, Value::Object(all.clone()));
+        }
+        match all.remove(&target) {
+            Some(Value::Object(of)) => of,
+            _ => Map::new(),
+        }
+    });
+    work.await.unwrap_or_default()
+}
+
+/// Each of `phrases` in `target`, as far as it is known: the bundled and
+/// the kept ones at once, the rest asked of the translator, a line each.
 async fn translated(phrases: &[String], target: &str) -> HashMap<String, String> {
     let bundled = bundled(target).await;
     let mut out: HashMap<String, String> = phrases
         .iter()
         .filter_map(|p| Some((p.clone(), bundled.get(p)?.clone())))
         .collect();
-    let missing: Vec<&String> = phrases
-        .iter()
-        .filter(|p| !p.trim().is_empty() && !out.contains_key(*p))
-        .take(ASKED_MOST)
-        .collect();
-    if missing.is_empty() {
+    let wanted = |out: &HashMap<String, String>| -> Vec<String> {
+        phrases
+            .iter()
+            .filter(|p| !p.trim().is_empty() && !out.contains_key(*p))
+            .cloned()
+            .collect()
+    };
+    if wanted(&out).is_empty() {
         return out;
     }
-    let text = missing
-        .iter()
-        .map(|p| p.as_str())
-        .collect::<Vec<_>>()
-        .join("\n");
-    let asked = crate::translate::translate_title(&text, target);
-    match tokio::time::timeout(ASK_TIMEOUT, asked).await {
-        Ok(Ok(answer)) if answer.lines().count() == missing.len() => {
-            for (phrase, line) in missing.into_iter().zip(answer.lines()) {
-                if !line.trim().is_empty() {
-                    out.insert(phrase.clone(), line.trim().to_owned());
+    let known = kept(target, Vec::new()).await;
+    for phrase in wanted(&out) {
+        if let Some(line) = known.get(&phrase).and_then(Value::as_str) {
+            out.insert(phrase, line.to_owned());
+        }
+    }
+    let mut learned = Vec::new();
+    for asked in wanted(&out).chunks(LINES) {
+        let text = asked.join("\n");
+        let answer = crate::translate::translate_title(&text, target);
+        match tokio::time::timeout(ASK_TIMEOUT, answer).await {
+            Ok(Ok(answer)) if answer.lines().count() == asked.len() => {
+                for (phrase, line) in asked.iter().zip(answer.lines()) {
+                    if !line.trim().is_empty() {
+                        learned.push((phrase.clone(), line.trim().to_owned()));
+                    }
                 }
             }
+            _ => {
+                crate::app_info!(
+                    "Explore: {} search phrases could not be put into {target}; searched as written",
+                    asked.len()
+                );
+                break;
+            }
         }
-        _ => crate::app_info!(
-            "Explore: {} search phrases could not be put into {target}; searched as written",
-            missing.len()
-        ),
+    }
+    if !learned.is_empty() {
+        out.extend(learned.iter().cloned());
+        kept(target, learned).await;
     }
     out
 }
@@ -145,6 +200,19 @@ mod tests {
         assert_eq!(put(&[""], Language::It), [""]);
         let live = put(&["体育 直播"], Language::En);
         assert_eq!(live, ["sports live"]);
+    }
+
+    #[test]
+    fn translated_phrases_are_kept_up_to_a_cap() {
+        let mut all = Map::new();
+        keep(&mut all, "it", &[("cats".to_owned(), "gatti".to_owned())]);
+        keep(&mut all, "it", &[("dogs".to_owned(), "cani".to_owned())]);
+        assert_eq!(all["it"]["cats"], "gatti");
+        let many: Vec<_> = (0..KEPT_MOST)
+            .map(|i| (i.to_string(), i.to_string()))
+            .collect();
+        keep(&mut all, "it", &many);
+        assert_eq!(all["it"].as_object().map(Map::len), Some(KEPT_MOST));
     }
 
     #[test]

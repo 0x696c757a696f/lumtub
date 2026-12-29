@@ -142,6 +142,7 @@ async fn addresses(id: &str) -> Result<Addresses, String> {
 pub(crate) async fn run(
     id: &str,
     stem: &str,
+    title: &str,
     stop: &AtomicBool,
     progress: impl Fn(f64, Option<f64>),
     kept: impl Fn() -> bool,
@@ -227,10 +228,23 @@ pub(crate) async fn run(
     if let Some(why) = ended {
         crate::app_warn!("recording {id} stopped: {why}");
     }
+    // A live that ended by itself reads "saving" while it is joined.
+    stop.store(true, Ordering::SeqCst);
+    let cover = crate::download_choice::cover_bytes(id).await.ok();
     let [video, audio] = files;
     let stem = stem.to_owned();
+    let title = title.to_owned();
     let joined = tokio::task::spawn_blocking(move || {
-        let joined = lumtub_downloads::join::join(&video, &audio, &stem, "", &Default::default());
+        let picture = format!("{stem}.cover.jpg");
+        let extra = lumtub_downloads::join::Extra {
+            title: Some(title),
+            cover: cover
+                .filter(|bytes| std::fs::write(&picture, bytes).is_ok())
+                .map(|_| picture.clone()),
+            ..Default::default()
+        };
+        let joined = lumtub_downloads::join::join(&video, &audio, &stem, "", &extra);
+        let _ = std::fs::remove_file(&picture);
         if joined.is_ok() {
             let _ = std::fs::remove_file(&video);
             let _ = std::fs::remove_file(&audio);

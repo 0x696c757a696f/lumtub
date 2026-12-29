@@ -295,6 +295,12 @@ impl Tuning {
         self.picture.iter().any(|value| *value != 0) || !self.custom.is_empty()
     }
 
+    /// Whether other apps' sound plays along (iOS).
+    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    pub(crate) fn mixes_with_others(&self) -> bool {
+        self.mix_with_others
+    }
+
     /// The names the custom lines set.
     pub(crate) fn custom_names(&self) -> Vec<String> {
         self.custom.iter().map(|(name, _)| name.clone()).collect()

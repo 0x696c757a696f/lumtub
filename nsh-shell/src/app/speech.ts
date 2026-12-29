@@ -22,6 +22,13 @@ export const speechJob = signal<{
   total: number;
 } | null>(null);
 
+/** A subtitle recognized away from the player's panels, for it to show. */
+export const speechShown = signal<{id: string; index: number} | null>(null);
+
+/** Counts the times the translation the player shows grew: what was read
+ * from it is read again. */
+export const subtitlesGrown = signal(0);
+
 /** [playable] of video [id] with its 语音识别 subtitle listed last
  * (`withSpeechSubtitle`). */
 export function withSpeech(id: string, playable: Playable): Playable {

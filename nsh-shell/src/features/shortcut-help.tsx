@@ -1,8 +1,8 @@
 // The sheets that say what the keys, the mouse and a finger do on the
 // video (lib/ui/player_shortcuts.dart `showShortcutHelp`, `showMouseHelp`,
 // `showGestureHelp`).
-import {keymap, platform, signal, Text, View} from 'nsh';
-import {tr} from '../app/l10n';
+import {keymap, signal, Text, View} from 'nsh';
+import {keyNames, tr} from '../app/l10n';
 import {
   longSeekSeconds,
   MIDDLE_CLICKS,
@@ -25,6 +25,8 @@ type HelpRow = [string, string];
 interface Help {
   title: string;
   rows: HelpRow[];
+  /** A second list under its own heading. */
+  more?: {title: string; rows: HelpRow[]};
   footer?: string;
 }
 
@@ -33,13 +35,6 @@ export const shortcutHelpOpen = signal(false);
 
 /** The mouse's or the fingers' help, while one is showing. */
 const helpShown = signal<Help | null>(null);
-
-/** A Mac's names for the keys in [text] (`keyNames`). */
-function keyNames(text: string): string {
-  return platform.os === 'macos'
-    ? text.replaceAll('Ctrl + ', '⌘ + ').replaceAll('Alt + ', '⌥ + ')
-    : text;
-}
 
 const nameOf = (list: readonly {id: string; name: string}[], id: string) =>
   tr(list.find(item => item.id === id)?.name ?? '');
@@ -153,6 +148,23 @@ export function showMouseHelp(): void {
       [tr('Middle click on the video'), nameOf(MIDDLE_CLICKS, middleClick())],
       [tr('Drag the video while it fills the window'), tr('Move the window')],
     ],
+    more: {
+      title: tr('On a touch screen'),
+      rows: [
+        [tr('Tap the video'), tr('Show or hide the controls')],
+        [tr('Double tap the video'), tr('Play or pause')],
+        [tr('Hold on the video'), tr('Hold for 2x speed')],
+        [
+          tr('Swipe left or right'),
+          tr('Seek; across the whole picture is up to 3 minutes'),
+        ],
+        [tr('Swipe up or down'), tr('Left half brightness, right half volume')],
+        [
+          tr('Pinch with two fingers'),
+          tr('Spread: fill the screen; pinch: show the whole picture'),
+        ],
+      ],
+    },
   });
 }
 
@@ -221,6 +233,63 @@ export function ShortcutHelp() {
     >
       <View>
         <Each of={drawn()?.rows ?? []} key={(row: HelpRow) => row.join('\n')}>
+          {row => (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingVertical: 4,
+              }}
+            >
+              <Text
+                class="text-foreground"
+                style={{fontSize: type.body, flex: 1}}
+              >
+                {row()[1]}
+              </Text>
+              <View
+                class="bg-raised"
+                style={{
+                  flexShrink: 1,
+                  maxWidth: '50%',
+                  borderRadius: 6,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                }}
+              >
+                <Text
+                  class="text-foreground"
+                  style={{
+                    fontSize: type.caption,
+                    fontWeight: '600',
+                    textAlign: 'right',
+                  }}
+                >
+                  {row()[0]}
+                </Text>
+              </View>
+            </View>
+          )}
+        </Each>
+        <If when={drawn()?.more}>
+          {more => (
+            <Text
+              class="text-foreground"
+              style={{
+                fontSize: type.body,
+                fontWeight: '600',
+                paddingTop: space.md,
+              }}
+            >
+              {more().title}
+            </Text>
+          )}
+        </If>
+        <Each
+          of={drawn()?.more?.rows ?? []}
+          key={(row: HelpRow) => row.join('\n')}
+        >
           {row => (
             <View
               style={{

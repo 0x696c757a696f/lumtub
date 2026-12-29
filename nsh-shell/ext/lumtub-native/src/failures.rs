@@ -146,6 +146,12 @@ pub(crate) fn download(text: &str) -> String {
             "YouTube refused the request (403); try again later or use another proxy"
         }
         DownloadError::Unreachable => "Can't reach YouTube; check the network or proxy",
+        // A file's error, or one of the app's own sentences, says more than
+        // the general one.
+        DownloadError::Other if text.contains("(os error ") => return file(text),
+        DownloadError::Other if !text.is_empty() && !text.starts_with("ERROR:") => {
+            return text.to_owned();
+        }
         DownloadError::Other => "The download failed; see the logs for details",
     };
     message(said, &[])
@@ -332,6 +338,10 @@ mod tests {
 
     #[test]
     fn a_failed_download_is_explained() {
+        assert_eq!(
+            download("No downloadable formats found"),
+            "No downloadable formats found"
+        );
         assert!(download("ERROR: No space left on device").starts_with("The disk is full"));
     }
 

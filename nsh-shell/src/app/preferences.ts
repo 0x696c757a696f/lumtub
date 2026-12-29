@@ -1073,6 +1073,11 @@ export function useReversed(id: string, reversed: boolean): void {
   save();
 }
 
+export function useLogLevel(level: LogLevel): void {
+  logLevel.set(level);
+  save();
+}
+
 /** Turns one of Home's and the watch page's switches [on]. */
 export function useSwitch(which: Signal<boolean>, on: boolean): void {
   which.set(on);

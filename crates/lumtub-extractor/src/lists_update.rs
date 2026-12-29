@@ -152,6 +152,12 @@ pub fn current(folder: &Path) -> (u64, String, Vec<List>, bool) {
     (used.version, used.built, used.lists, used.downloaded)
 }
 
+/// The signature of the verified download kept in [folder], so a check can
+/// tell that the same file is still published.
+pub fn kept_signature(folder: &Path) -> Option<Vec<u8>> {
+    stored(signing::PUBLIC_KEYS, folder).map(|(_, signature)| signature)
+}
+
 /// What taking a download did.
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Taken {

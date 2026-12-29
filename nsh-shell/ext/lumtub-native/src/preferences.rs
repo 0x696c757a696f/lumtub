@@ -326,7 +326,6 @@ const PLAYER_KEYS: &[&str] = &[
     "secondaryOpacity",
     "pipSubtitles",
     "miniPlayerSubtitles",
-    "learningMode",
     "pauseEachLine",
     "blurSecondary",
     "sponsorBlock",
@@ -480,7 +479,7 @@ fn read(kept: &Map<String, Value>, tv: bool) -> Map<String, Value> {
     let low = lumtub_platform::memory::low();
     let saved = of("cacheMemoryMb").as_f64();
     let phone = cfg!(any(target_os = "android", target_os = "ios"));
-    if low && saved.is_none_or(|m| m == CACHE_MIB || m == 100.0) {
+    if low && saved.is_none_or(|m| m == 100.0) {
         set("cacheMemoryMb", 32.into());
     } else if phone && saved == Some(100.0) {
         set("cacheMemoryMb", (CACHE_MIB as i32).into());

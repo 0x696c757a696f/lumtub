@@ -655,7 +655,12 @@ export function KeyLines(
         />
         <If
           when={picks().length > 0}
-          else={<Quiet text={tr('No line stands out yet.')} />}
+          else={
+            // Still counting says so at the top of the panel, not "none".
+            <If when={props.detail}>
+              <Quiet text={tr('No line stands out yet.')} />
+            </If>
+          }
         >
           <Reveal gap={space.sm}>
             <Each of={picks()}>
@@ -683,11 +688,13 @@ function KeyLine(props: LineProps & {index: number}) {
   const line = () => props.study.lines()[props.index];
   const start = () => line()?.start ?? 0;
   const end = () => line()?.end ?? 0;
+  /** A little early, so that the first sound is not clipped. */
+  const from = () => Math.max(0, start() - 0.08);
   const text = () => line()?.text.replace(/\n/g, ' ') ?? '';
   const now = () => props.position >= start() && props.position < end();
   const large = () => fontScale() > LARGE_TEXT;
   const words = (): Partial<WordView>[] =>
-    WordCards.line(text()) ?? [{text: text()}];
+    WordCards.keyLine(text()) ?? [{text: text()}];
   const said = () => (
     <Text
       class="text-foreground"
@@ -730,7 +737,7 @@ function KeyLine(props: LineProps & {index: number}) {
           index: props.index,
           start: start(),
           end: end(),
-          seek: start(),
+          seek: from(),
         })
       }
     />
@@ -739,7 +746,7 @@ function KeyLine(props: LineProps & {index: number}) {
     <Pressable
       look="tile"
       accessibilityLabel={text()}
-      onPress={() => props.onSeek(start())}
+      onPress={() => props.onSeek(from())}
       style={{alignItems: 'stretch'}}
     >
       <View

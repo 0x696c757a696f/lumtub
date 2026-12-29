@@ -106,6 +106,11 @@ const MAX_WIDER: usize = 32;
 /// tab can have no match on a page.
 const MAX_EMPTY_PAGES: usize = 5;
 
+/// The most rows of a channel's Playlists tab read whole, and the most
+/// pages of each.
+const MAX_SHELVES: usize = 8;
+const SHELF_PAGES: usize = 5;
+
 /// What a search adds to its words to be answered only with videos
 /// published before generative AI (`beforeAiOperator`).
 const BEFORE_AI: &str = "before:2022-11-30";
@@ -341,9 +346,26 @@ async fn comments_answer(name: &str, body: &Value, language: &str) -> Result<Val
         && let Ok(answer) = crate::web_session::post(name, body.clone(), language, false).await
         && answer.status == 200
     {
-        return Ok(answer.json());
+        // Signed in, YouTube can answer with nothing: then it is asked
+        // signed out.
+        let answer = answer.json();
+        if has_comments(&answer) {
+            return Ok(answer);
+        }
+        crate::app_warn!("Signed in, YouTube answered no comments; trying signed out");
     }
     innertube(name, &web_headers(), body).await
+}
+
+/// Whether [answer] has comments, posts or a way to them.
+fn has_comments(answer: &Value) -> bool {
+    let read = comments::read(answer, "");
+    let (top, count, _) = comments::sorted(answer, false);
+    !read.comments.is_empty()
+        || read.continuation.is_some()
+        || top.is_some()
+        || !count.is_empty()
+        || !lumtub_extractor::posts::page(answer).posts.is_empty()
 }
 
 pub(crate) fn web_headers() -> Vec<(String, String)> {
@@ -576,8 +598,10 @@ impl YouTube {
             .map(|q| q.trim().chars().take(MAX_QUERY).collect())
             .collect();
         let plan = explore::Plan::new(mode, &options);
-        let periods = plan.periods(search::period_code(&period));
-        let filters = search::Filters::of(mode, 0, plan.duration()).with_quality(&options.quality);
+        // The mode's own period where the chosen one does not count.
+        let filters = search::Filters::of(mode, search::period_code(&period), plan.duration())
+            .with_quality(&options.quality);
+        let periods = plan.periods(filters.date);
         let words = plan.words_in(&language).filter(|_| !plan.lists_upcoming());
         let asked = periods.clone();
         // A wider search goes over the first period only.
@@ -783,7 +807,9 @@ impl YouTube {
                 shown.append(&mut heard.few_of(videos));
                 // A search that brings another language's videos is read no
                 // further unasked: the next one is.
-                lost = heard.done() && heard.stage == stage && heard.heard.gives_up();
+                lost = heard.done()
+                    && heard.stage == stage
+                    && heard.heard.gives_up(options.depth.max(0.0) as usize);
                 if lost && stage + 1 < stages {
                     plan.log_heard(&heard);
                     stage += 1;
@@ -902,13 +928,23 @@ impl YouTube {
             let headers = web_headers();
             let mut body = channel::request(&id, &tab, &query, continuation.as_deref());
             let mut read = None::<ChannelPage>;
+            let mut shelves = Vec::new();
+            // Posts come in the interface language; the channel's header is
+            // read in English.
+            let hl = crate::web_session::youtube_hl(&language);
             for round in 0..MAX_EMPTY_PAGES {
+                if tab == "posts" && continuation.is_some() {
+                    body["context"]["client"]["hl"] = hl.clone().into();
+                }
                 let answer = if tab == "posts" {
-                    comments_answer("browse", &body, "en").await?
+                    comments_answer("browse", &body, &language).await?
                 } else {
                     innertube("browse", &headers, &body).await?
                 };
                 let mut page = channel::page(&answer, &id, &tab, &language);
+                if tab == "playlists" && continuation.is_none() && sort.is_none() {
+                    shelves = lumtub_extractor::listing::page(&answer).shelves;
+                }
                 if round == 0
                     && continuation.is_none()
                     && let Some(sorted) = sort.as_deref().and_then(|s| channel::sorted(&answer, s))
@@ -917,6 +953,15 @@ impl YouTube {
                     let again = channel::page(&answer, &id, &tab, &language);
                     page.videos = again.videos;
                     page.continuation = again.continuation;
+                }
+                if tab == "posts" && continuation.is_none() && hl != "en" {
+                    let mut said = body.clone();
+                    said["context"]["client"]["hl"] = hl.clone().into();
+                    if let Ok(answer) = comments_answer("browse", &said, &language).await {
+                        let again = channel::page(&answer, &id, &tab, &language);
+                        page.posts = again.posts;
+                        page.continuation = again.continuation;
+                    }
                 }
                 page.videos.retain(|v| {
                     channel::matches(&v.title, &words)
@@ -939,6 +984,33 @@ impl YouTube {
                 match next {
                     Some(token) if !found => body = channel::request(&id, &tab, "", Some(&token)),
                     _ => break,
+                }
+            }
+            // A row shows only its first items: each whole row is read
+            // after the page that showed it.
+            if let Some(page) = &mut read {
+                let mut seen: HashSet<String> = page.videos.iter().map(|v| v.id.clone()).collect();
+                for shelf in shelves.into_iter().take(MAX_SHELVES) {
+                    let mut token = None::<String>;
+                    for _ in 0..SHELF_PAGES {
+                        let mut body = channel::request(&id, "", "", token.as_deref());
+                        if token.is_none() {
+                            body["browseId"] = shelf["browseId"].clone();
+                            body["params"] = shelf["params"].clone();
+                        }
+                        // A row that cannot be read keeps what the page showed.
+                        let Ok(answer) = innertube("browse", &headers, &body).await else {
+                            break;
+                        };
+                        let row = search::page(&answer, &language);
+                        page.videos.extend(row.videos.into_iter().filter(|v| {
+                            channel::matches(&v.title, &words) && seen.insert(v.id.clone())
+                        }));
+                        token = row.continuation;
+                        if token.is_none() {
+                            break;
+                        }
+                    }
                 }
             }
             read.map(|page| page.named(&id, &name))
@@ -1451,7 +1523,7 @@ fn is_language(code: &str) -> bool {
 
 /// Why video [id] did not resolve, in the log.
 fn resolve_failed(id: &str, error: &str) {
-    if error == message(NOT_STARTED, &[]) {
+    if YouTube::waits_for_start(error.to_owned()) {
         crate::app_info!("{id} has not started");
         return;
     }
@@ -1482,7 +1554,11 @@ pub(crate) async fn found(
                 use lumtub_extractor::failure::{FailureKind::*, classify};
                 let kind = classify(&[e.as_str()]).kind;
                 if kind == Upcoming {
-                    return Err(message(NOT_STARTED, &[]));
+                    let start = crate::video_facts::scheduled_start(&id).await;
+                    return Err(match start {
+                        Some(at) => message(NOT_STARTED, &[&at.to_string()]),
+                        None => message(NOT_STARTED, &[]),
+                    });
                 }
                 if !matches!(
                     kind,
@@ -1699,6 +1775,22 @@ pub(crate) async fn quick_start(
     None
 }
 
+/// Live `id` with picture above 1080p, which only comes as separate
+/// streams that yt-dlp lists when asked for them; none when the settings
+/// cap the height there or the stream has nothing taller.
+async fn taller_live(
+    id: &str,
+    settings: &lumtub_player::format_policy::Settings,
+    proxy: Option<&str>,
+) -> Option<(Playable, stream::Addresses)> {
+    if (1..=1080).contains(&settings.max_height) {
+        return None;
+    }
+    let info = crate::ytdlp::live_info(id, settings, proxy).await.ok()?;
+    lumtub_player::stream_pick::live_split(&info, settings, 1080)?;
+    stream::pick(&info, settings)
+}
+
 /// [id] from YouTube: the core's quick start, else yt-dlp; after YouTube
 /// refused the addresses, as [ask] says.
 async fn from_youtube(
@@ -1715,6 +1807,11 @@ async fn from_youtube(
     if ask != Ask::YtDlp
         && let Some(found) = quick_start(id, settings).await
     {
+        if found.1.live.is_some()
+            && let Some(taller) = taller_live(id, settings, proxy).await
+        {
+            return Ok(taller);
+        }
         return Ok(found);
     }
     let (info, note) = match crate::account::info(id, settings, proxy).await {
@@ -1726,6 +1823,11 @@ async fn from_youtube(
         Err(error) => return Err(error),
     };
     stream::log_range(id, &info, settings);
+    if info["live_status"] == "is_live"
+        && let Some(taller) = taller_live(id, settings, proxy).await
+    {
+        return Ok(taller);
+    }
     let (mut playable, addresses) =
         stream::pick(&info, settings).ok_or_else(|| message("This video isn't available", &[]))?;
     if let Some(note) = note {

@@ -20,6 +20,7 @@ import {
   Pressable,
   SearchField,
   space,
+  Spinner,
   type,
 } from '../ui';
 import {PlayerPanel} from './panel-parts';
@@ -29,6 +30,16 @@ import {SubtitlePreview} from './subtitle-style';
 import {grown, isPhone} from '../app/form';
 import {tv, TV} from '../app/tv';
 import {felt} from '../app/haptics';
+
+/** [named] with the channel's own name for an uploaded track, after the
+ * language in YouTube's ("English - CC1" gives "CC1"). */
+export function withTrack(s: Subtitle, named: string): string {
+  const at = s.name.indexOf(' - ');
+  const track = at < 0 ? '' : s.name.slice(at + 3).trim();
+  return s.kind === 'uploaded' && track && named !== s.name
+    ? tr('{0} ({1})', named, track)
+    : named;
+}
 
 /** The names of [subtitles] in the interface language (the core's CLDR
  * names, YouTube's own name where it has none), with their kind unless
@@ -51,7 +62,7 @@ export function subtitleNames(subtitles: () => Subtitle[]) {
     if (s.kind === 'automatic') return tr('{0} (auto-generated)', name);
     if (s.kind === 'translated') return tr('{0} (auto-translated)', name);
     if (s.kind === 'speech') return tr('{0} (speech recognition)', name);
-    return name;
+    return withTrack(s, name);
   };
 }
 
@@ -65,6 +76,8 @@ const SIDES: Side[] = ['first', 'second'];
 const PANEL_WIDTH = 580;
 const TWO_LISTS = 460;
 const BESIDE = 160;
+/** A panel lower than this is short (`_shortPanel`). */
+const SHORT = 340;
 
 const sideName = (which: Side) =>
   which === 'first' ? tr('First subtitle') : tr('Second subtitle (above)');
@@ -80,6 +93,8 @@ export function SubtitlePanel(props: {
   source: number;
   first: number;
   second: number;
+  /** The places asked for that are still loading; -1 for none. */
+  loading?: {first: number; second: number};
   onFirst: (index: number) => void;
   onSecond: (index: number) => void;
   onList: () => void;
@@ -245,7 +260,10 @@ export function SubtitlePanel(props: {
         >
           {text}
         </Text>
-        <If when={selected()}>
+        <If when={selected() && props.loading?.[which] === index}>
+          <Spinner label={tr('Loading…')} />
+        </If>
+        <If when={selected() && props.loading?.[which] !== index}>
           <Icon name="check" size={18} tone="primary" />
         </If>
         <If when={!selected() && swap()}>
@@ -269,6 +287,30 @@ export function SubtitlePanel(props: {
       {text}
     </Text>
   );
+  /** Too little height for the search box and tabs to stay above the list:
+   * a phone held sideways, or with the keyboard up (`_shortPanel`). */
+  const short = signal(false);
+  const search = () => (
+    <If when={props.subtitles.length > SEARCH_FROM}>
+      <View style={{paddingHorizontal: space.md, paddingBottom: space.sm}}>
+        <SearchField
+          value={query()}
+          placeholder={tr('Search language, e.g. Chinese, ja')}
+          onChange={query.set}
+        />
+      </View>
+    </If>
+  );
+  const tabs = () => (
+    <View style={{paddingHorizontal: space.md, paddingBottom: space.sm}}>
+      <Chips
+        items={SIDES}
+        label={sideName}
+        selected={which => which === side()}
+        onPick={side.set}
+      />
+    </View>
+  );
   /** The list of one subtitle, under its name where both show. */
   const column = (which: Side, named: boolean) => (
     <View style={{flex: 1}}>
@@ -288,6 +330,10 @@ export function SubtitlePanel(props: {
         </Text>
       </If>
       <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.md}}>
+        <If when={short() && !twoLists()}>
+          {search()}
+          {tabs()}
+        </If>
         {row(which, -1, tr('Off'), 'prohibit')}
         <If when={!searching()}>
           <Each of={near()}>
@@ -367,35 +413,20 @@ export function SubtitlePanel(props: {
       <If
         when={props.offer}
         else={
-          <>
-            <If when={props.subtitles.length > SEARCH_FROM}>
-              <View
-                style={{paddingHorizontal: space.md, paddingBottom: space.sm}}
-              >
-                <SearchField
-                  value={query()}
-                  placeholder={tr('Search language, e.g. Chinese, ja')}
-                  onChange={query.set}
-                />
-              </View>
-            </If>
+          <View
+            style={{flex: 1}}
+            onLayout={e =>
+              short.set(
+                e.bounds.size.height < Math.min(grown(SHORT), SHORT * 1.5),
+              )
+            }
+          >
+            <If when={!short() || twoLists()}>{search()}</If>
             <If
               when={twoLists()}
               else={
                 <>
-                  <View
-                    style={{
-                      paddingHorizontal: space.md,
-                      paddingBottom: space.sm,
-                    }}
-                  >
-                    <Chips
-                      items={SIDES}
-                      label={sideName}
-                      selected={which => which === side()}
-                      onPick={side.set}
-                    />
-                  </View>
+                  <If when={!short()}>{tabs()}</If>
                   <Each of={[side()]} key={which => which}>
                     {which => column(which(), false)}
                   </Each>
@@ -408,7 +439,7 @@ export function SubtitlePanel(props: {
                 {column('second', true)}
               </View>
             </If>
-          </>
+          </View>
         }
       >
         {offer => (

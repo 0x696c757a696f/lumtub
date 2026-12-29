@@ -6,7 +6,7 @@ import {effect, lifecycle, signal} from 'nsh';
 import {Downloads} from 'lumtub-native';
 import {touchFirst} from './form';
 import {tr} from './l10n';
-import {say} from './say';
+import {queueSay} from './say';
 
 /** How often the downloads are looked at while some run, in milliseconds. */
 const EVERY_MS = 2500;
@@ -25,7 +25,7 @@ function look(): boolean {
   );
   // Asked after the list: one that ends in between is still told.
   for (const done of Downloads.takeFinished()) {
-    say(
+    queueSay(
       tr('Downloaded: {0}', done.title),
       // Phones have no folder to show it in.
       touchFirst

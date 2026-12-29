@@ -274,7 +274,6 @@ function ShortcutSettings(props: {onDone: () => void}) {
         as="sheet"
         open
         title={tr('Customize shortcuts')}
-        disabled={!keyboardControls()}
         width={WIDTH}
         onClose={props.onDone}
         actions={
@@ -363,6 +362,7 @@ export function ShortcutsRow() {
       <SettingRow
         icon="keyboard"
         title={tr('Customize shortcuts')}
+        disabled={!keyboardControls()}
         onPress={() => open.set(true)}
       />
       <If when={open()}>

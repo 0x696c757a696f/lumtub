@@ -5,26 +5,28 @@ import {View} from 'nsh';
 import {lightsOff} from '../app/lights';
 import {lightsOffDim} from '../app/preferences';
 import {tint} from './colors';
+import {moving} from './tokens';
 
 /** Fills its parent, which must be laid out relative to it. */
 export function Dark() {
   return (
-    <If when={lightsOff()}>
-      <View
-        testID="dark"
-        accessible={false}
-        focusable={false}
-        class="transition-opacity duration-200"
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: tint('scrim', lightsOffDim() / 100),
-        }}
-        onPress={() => lightsOff.set(false)}
-      />
-    </If>
+    // Mounted either way, so that the opacity has a way to travel.
+    <View
+      testID="dark"
+      accessible={false}
+      focusable={false}
+      class={moving('transition-opacity duration-250')}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: tint('scrim', lightsOffDim() / 100),
+        opacity: lightsOff() ? 1 : 0,
+        pointerEvents: lightsOff() ? 'auto' : 'none',
+      }}
+      onPress={() => lightsOff.set(false)}
+    />
   );
 }

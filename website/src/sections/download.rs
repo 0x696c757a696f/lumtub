@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use leptos::prelude::*;
 
-use crate::links::RELEASES;
+use crate::links::{LAST_FLUTTER, RELEASES};
 use crate::text::{ALTSTORE_SOURCE, Text};
 use crate::ui::{Ctx, PLATFORMS, icon, section_head};
 
@@ -85,6 +85,10 @@ pub fn Download(t: &'static Text, ctx: Ctx) -> impl IntoView {
                     {panel}
                 </div>
                 <p class="after"><a class="text-link" href=RELEASES>{t.all_releases}{icon("arrow-right", 16)}</a></p>
+                <p class="generations body-6 muted">
+                    {t.generations}" "
+                    <a class="text-link" href=LAST_FLUTTER>"Lumtub 0.2.96"{icon("arrow-right", 16)}</a>
+                </p>
             </div>
         </section>
     }

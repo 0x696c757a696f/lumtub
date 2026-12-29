@@ -71,6 +71,28 @@ green buttons and its menu bar take their place, unless the title bar says
 最小化、最大化、关闭三个按钮一直都在；Windows 11 上把鼠标放到最大化按钮上照样会出现贴靠布局。
 macOS 上改用系统的红黄绿按钮和系统菜单栏，除非标题栏写了 `"buttons": { "onMac": "own" }`（给模仿 Windows 桌面的皮肤用）。
 
+### Lumtub 0.3 and 0.2 两代 Lumtub
+
+Lumtub 0.3 and later (made with NSH) and Lumtub 0.2 up to 0.2.96 (made with
+Flutter) read the same `skin.jsonc` from the same skins folder, and the Skins
+page of both lists what is wrong with a skin. A skin made for one works in the other, and nothing in the file
+says which it is for. 0.3 is made to draw every skin as 0.2 does; where a
+skin looks different there, that is a bug to
+[report](https://github.com/0x696c757a696f/lumtub/issues), not something to
+work around in the skin.
+
+Lumtub 0.3 及以后（用 NSH 制作）和到 0.2.96 为止的 Lumtub 0.2（用 Flutter 制作）读的是同一个
+`skin.jsonc`、同一个皮肤文件夹，两代的皮肤页都会列出皮肤的问题。给其中一代做的皮肤在另一代也能用，文件里不用写是给哪一代的。
+0.3 的目标是把每个皮肤画得和 0.2 一样；如果哪里不一样，那是 bug，请到
+[Issues](https://github.com/0x696c757a696f/lumtub/issues) 反馈，不用在皮肤里绕开。
+
+The [skin designer](https://lumtub.app/skin-preview/) on the website and the
+`flutter test` check below draw with the Flutter app's code, on the branch
+`main`.
+
+网站上的 [皮肤设计页](https://lumtub.app/skin-preview/) 和下面的 `flutter test` 检查，用的是 `main`
+分支上 Flutter 版的绘制代码。
+
 ## Make a skin 制作皮肤
 
 1. Settings › Appearance › Skins › **New skin**. Lumtub copies

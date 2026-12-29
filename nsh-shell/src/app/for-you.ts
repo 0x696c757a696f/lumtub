@@ -11,19 +11,20 @@ import {
   type VideoSummary,
 } from 'lumtub-native';
 import {account, whenLeft} from './account';
-import {feedVideos} from './feed';
+import {feedForYou, feedVideos} from './feed';
 import {touchFirst} from './form';
 import {follows} from './follows';
 import {history} from './history';
 import {language, tr} from './l10n';
 import {notInterested} from './not-interested';
-import {FAVORITES, playlist} from './playlists';
+import {FAVORITES, playlist, REMOTE} from './playlists';
 import {
   feedShorts,
   feedSource,
   homeAutoRefresh,
   homeFeed,
   incognito,
+  recordHistory,
 } from './preferences';
 import {watched} from './progress';
 import {searches} from './searches';
@@ -42,10 +43,14 @@ export function forYouAsk(): ForYouAsk {
     history: history()
       .slice(0, TASTE_HISTORY)
       .map(e => ({video: e.video, fraction: watched(e.video.id) ?? null})),
-    favorites: playlist(FAVORITES)?.items ?? [],
+    favorites: [
+      ...(playlist(FAVORITES)?.items ?? []),
+      // The newest of the account's Liked videos, where they were synced.
+      ...(playlist(`${REMOTE}${account().likes}`)?.items.slice(0, 50) ?? []),
+    ],
     followed: follows().map(c => c.id),
     subscriptions: feedVideos(),
-    searches: searches(),
+    searches: recordHistory() ? searches() : [],
     hidden: hidden.videos,
     hiddenChannels: hidden.channels,
     popular: tr('Popular'),
@@ -110,6 +115,15 @@ export function readForYou(how: string): Promise<void> {
   readingForYou.set(true);
   reading = (async () => {
     try {
+      // The followed channels' newest videos, waited for at most 20 s.
+      if (follows().length > 0 && !youtubeOnly() && feedVideos().length === 0) {
+        let limit: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          feedForYou().catch(() => undefined),
+          new Promise<void>(done => (limit = setTimeout(done, 20_000))),
+        ]);
+        clearTimeout(limit);
+      }
       forYou.set(await HomeFeed.gather(forYouAsk(), how, language()));
       void keepForYou();
     } finally {

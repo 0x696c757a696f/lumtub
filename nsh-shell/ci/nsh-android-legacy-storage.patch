@@ -1,0 +1,10 @@
+--- a/crates/nsh-cli/src/android.rs
++++ b/crates/nsh-cli/src/android.rs
+@@ -1499,6 +1499,7 @@
+     </queries>
+     <application android:label="{label}"{icon}{cleartext}{backup}
+         android:extractNativeLibs="{extract}"{back}
++        android:requestLegacyExternalStorage="true"
+         android:supportsRtl="true"
+         android:theme="{theme}">{rust}{share_meta}
+         <!-- Serves the app's own files to the apps that open them

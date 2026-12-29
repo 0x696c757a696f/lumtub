@@ -397,11 +397,14 @@ export function WanderView(props: {
     close();
     state.set({name: 'idle'});
   };
-  const draw = () => {
-    const pick = Wander.next(session);
-    state.set(
-      pick.kind === 'candidate' ? {name: 'ready', pick} : {name: 'exhausted'},
-    );
+  const draw = async () => {
+    const of = session;
+    const pick = await Wander.next(of).catch(() => undefined);
+    // What was begun has been ended meanwhile.
+    if (of !== session || state().name === 'idle') return;
+    if (!pick) state.set({name: 'failed'});
+    else if (pick.kind === 'candidate') state.set({name: 'ready', pick});
+    else state.set({name: pick.kind === 'empty' ? 'empty' : 'exhausted'});
   };
   /** The ways whose collection is their own. */
   const fixedSource = () =>
@@ -427,11 +430,11 @@ export function WanderView(props: {
       return;
     }
     session = begun.session;
-    draw();
+    await draw();
   };
   const another = () => {
     changed.set(true);
-    draw();
+    void draw();
   };
   const pickWay = (next: Way) => {
     if (next === way()) return;

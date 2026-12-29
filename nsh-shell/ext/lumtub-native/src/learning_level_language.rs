@@ -58,6 +58,10 @@ pub(crate) struct Spoken {
 }
 
 impl Spoken {
+    fn by_text(&self) -> bool {
+        self.source == "text" || self.source == "guess"
+    }
+
     /// Told by the video's audio or automatic captions, not its text.
     pub fn heard(&self) -> bool {
         self.source == "audio" || self.source == "captions"
@@ -138,6 +142,8 @@ struct Cache {
     published: HashMap<String, i64>,
     unheard: HashMap<String, Spoken>,
     unheard_order: VecDeque<String>,
+    /// When the videos told by their texts were asked, in seconds since 1970.
+    text_at: HashMap<String, i64>,
     channel_of: HashMap<String, String>,
     /// How many known videos of each channel are spoken in each language.
     channels: HashMap<String, HashMap<i64, i64>>,
@@ -145,6 +151,20 @@ struct Cache {
     tracks_order: VecDeque<String>,
     resting: Option<Instant>,
     recent: VecDeque<bool>,
+}
+
+/// How long an answer told by a video's texts is kept, in seconds.
+const TEXT_KEPT_FOR: i64 = 7 * 24 * 60 * 60;
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+/// The file of the answers told by texts, beside [file].
+fn text_file() -> Option<std::path::PathBuf> {
+    file().map(|path| path.with_file_name("heard_languages_text.json"))
 }
 
 static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(Mutex::default);
@@ -173,6 +193,9 @@ fn cache() -> MutexGuard<'static, Cache> {
                 cache.order.push_back(id.clone());
                 cache.known.insert(id.clone(), spoken);
             }
+        }
+        if let Some(path) = text_file() {
+            cache.load_texts(&read_object(&path), now());
         }
     }
     cache
@@ -218,6 +241,33 @@ impl Cache {
         }
     }
 
+    /// Takes the answers in [saved] that were told by texts in the last week.
+    fn load_texts(&mut self, saved: &Map<String, Value>, now: i64) {
+        for (id, value) in saved.iter().take(UNHEARD_KEPT) {
+            let at = value.get("at").and_then(Value::as_i64).unwrap_or(0);
+            let Some(spoken) = Spoken::from_json(value).filter(Spoken::by_text) else {
+                continue;
+            };
+            if at >= now - TEXT_KEPT_FOR {
+                self.text_at.insert(id.clone(), at);
+                self.unheard_order.push_back(id.clone());
+                self.unheard.insert(id.clone(), spoken);
+            }
+        }
+    }
+
+    fn texts(&self) -> String {
+        let mut out = Map::new();
+        for (id, at) in &self.text_at {
+            if let Some(spoken) = self.unheard.get(id) {
+                let mut value = spoken.to_json();
+                value["at"] = json!(at);
+                out.insert(id.clone(), value);
+            }
+        }
+        Value::Object(out).to_string()
+    }
+
     fn text(&self) -> String {
         let mut out = Map::new();
         for (id, spoken) in &self.known {
@@ -242,11 +292,16 @@ fn changed() {
     std::thread::spawn(|| {
         std::thread::sleep(SAVE_AFTER);
         SAVING.store(false, Ordering::Release);
-        let text = cache().text();
-        if let Some(path) = file()
-            && let Err(e) = write_atomic(&path, &text)
-        {
-            crate::app_warn!("Could not save video languages: {e}");
+        let (heard, told) = {
+            let cache = cache();
+            (cache.text(), cache.texts())
+        };
+        for (path, text) in [(file(), heard), (text_file(), told)] {
+            if let Some(path) = path
+                && let Err(e) = write_atomic(&path, &text)
+            {
+                crate::app_warn!("Could not save video languages: {e}");
+            }
         }
     });
 }
@@ -369,9 +424,14 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
             && let Some(oldest) = cache.unheard_order.pop_front()
         {
             cache.unheard.remove(&oldest);
+            cache.text_at.remove(&oldest);
         }
         cache.unheard_order.push_back(id.to_owned());
         cache.unheard.insert(id.to_owned(), found.clone());
+        if found.by_text() {
+            cache.text_at.insert(id.to_owned(), now());
+            changed();
+        }
     }
     Some(found)
 }
@@ -462,5 +522,16 @@ mod tests {
             answered(&mut cache, i % 2 == 0);
         }
         assert!(cache.resting.is_some());
+    }
+
+    #[test]
+    fn an_answer_told_by_texts_is_kept_a_week() {
+        let saved = json!({
+            "new": {"title": "a", "source": "text", "language": 1, "at": TEXT_KEPT_FOR},
+            "old": {"title": "b", "source": "text", "language": 1, "at": 0},
+        });
+        let mut cache = Cache::default();
+        cache.load_texts(saved.as_object().unwrap(), TEXT_KEPT_FOR + 1);
+        assert_eq!(cache.unheard.keys().collect::<Vec<_>>(), ["new"]);
     }
 }

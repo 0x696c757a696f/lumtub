@@ -3,6 +3,7 @@
 // settings, the followed channels and the videos of the playlists, and
 // everything learnt, without watch history. The Rust side (`BackupZip`) reads
 // and merges a picked file, so nothing on this device is lost.
+import {saveExport} from './save-export';
 import {Picker, Storage} from 'nsh';
 import {BackupZip} from 'lumtub-native';
 import {tr, trFileMessage} from './l10n';
@@ -35,7 +36,10 @@ export async function exportBackup(): Promise<string> {
     storage,
   };
   try {
-    return `${tr('Backup saved')}\n${await BackupZip.export(JSON.stringify(document))}`;
+    const path = await saveExport(
+      await BackupZip.export(JSON.stringify(document)),
+    );
+    return path ? `${tr('Backup saved')}\n${path}` : '';
   } catch (error) {
     return tr('Export failed: {0}', trFileMessage(error));
   }

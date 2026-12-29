@@ -19,10 +19,13 @@ use serde_json::{Value, json};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
+use crate::local_video;
 use crate::search::is_video_id;
 use crate::speech_service::{Audio, Recognizer};
 use crate::stream::{self, Subtitle};
+use crate::subtitles;
 use crate::translate::speech_now;
+use crate::translate_lang::{ALL, Lang};
 use crate::youtube::{message, on_core};
 use crate::{proxy, ytdlp};
 
@@ -363,6 +366,23 @@ fn plain_tag(language: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
+/// The languages a speech subtitle in [language] is offered translated into.
+fn targets(language: &str) -> impl Iterator<Item = &'static Lang> {
+    let own = subtitles::spoken(language);
+    ALL.iter()
+        .filter(move |l| subtitles::spoken(l.youtube) != own)
+}
+
+/// Place [n] of the speech subtitle at [path] and its translations: the file
+/// itself first, then `Speech.translations` in order.
+pub(crate) fn address(path: &str, n: usize) -> Option<String> {
+    let Some(n) = n.checked_sub(1) else {
+        return Some(path.to_owned());
+    };
+    let target = targets(local_video::language_of(path)).nth(n)?;
+    Some(format!("{path}?tlang={}", target.youtube))
+}
+
 /// The subtitle in [language] at [path] the player loads for the video
 /// playing as [source], listed after its others.
 fn listed(source: f64, language: &str, path: String) -> Option<Subtitle> {
@@ -467,15 +487,22 @@ impl Speech {
         listed(source, &found.lang, path)
     }
 
+    /// The translations listed after the speech subtitle in `language`.
+    pub fn translations(language: String) -> Vec<Subtitle> {
+        targets(&language)
+            .map(|l| Subtitle {
+                language: l.youtube.to_owned(),
+                name: String::new(),
+                kind: "translated".to_owned(),
+            })
+            .collect()
+    }
+
     /// Makes subtitles for video [id] playing as [source], in the language
     /// `spoken` when known (`Playable.language`), from its audio
     /// and lists them after the others; rejects with a message to show.
     /// The audio goes to the service only now, when asked.
-    pub async fn recognize(
-        id: String,
-        source: f64,
-        spoken: String,
-    ) -> Result<Subtitle, String> {
+    pub async fn recognize(id: String, source: f64, spoken: String) -> Result<Subtitle, String> {
         if !is_video_id(&id) {
             return Err(message("No video is playing", &[]));
         }
@@ -601,5 +628,15 @@ mod tests {
         let outside = format!("{}/../x", root.display());
         assert!(read_from(&root, &outside).is_none());
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_speech_subtitle_is_offered_translated() {
+        let path = "/s/abc.en.vtt";
+        assert_eq!(address(path, 0).as_deref(), Some(path));
+        let first = address(path, 1).unwrap();
+        assert_eq!(first, "/s/abc.en.vtt?tlang=zh-Hans");
+        assert!(crate::subtitle_files::translates_itself(&first));
+        assert!(targets("en").all(|l| l.youtube != "en"));
     }
 }

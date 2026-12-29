@@ -4,6 +4,7 @@
 import {computed, signal, Storage} from 'nsh';
 import {type Playlist, Playlists, type VideoSummary} from 'lumtub-native';
 import {tr} from './l10n';
+import {followOrder} from './queue';
 import {say} from './say';
 import {keep} from './keep';
 
@@ -164,4 +165,6 @@ export function arrangeVideos(id: string, order: VideoSummary[]): void {
   change(id, l =>
     picked(l.items, Playlists.arranged(idsOf(l.items), idsOf(order), 0)),
   );
+  const kept = playlists().find(l => l.id === id);
+  if (kept) followOrder(id, () => kept.items);
 }

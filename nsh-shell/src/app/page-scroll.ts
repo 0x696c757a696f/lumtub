@@ -31,6 +31,12 @@ export const OwnPage = context<PageLists>(newPageLists());
 
 let shown: PageLists = OwnPage();
 
+/** The watch page's lists: it is laid over the page stack. */
+export const watchLists: PageLists = newPageLists();
+
+/** The lists the keys move now. */
+const target = () => (untracked(page).name === 'watch' ? watchLists : shown);
+
 /** Gives the keys to the page now shown. */
 export function showPage(lists: PageLists): void {
   shown = lists;
@@ -38,11 +44,11 @@ export function showPage(lists: PageLists): void {
 
 /** What a list or scroll view gives to follow: its ref and its scroll
  * events. */
-export function scrollKeys(): {
+export function scrollKeys(own?: PageLists): {
   ref: (ref: ListRef | ScrollRef) => void;
   onScroll: (e: {offset: {y: number}; size: {height: number}}) => void;
 } {
-  const lists = OwnPage();
+  const lists = own ?? OwnPage();
   return {
     ref: ref => {
       lists.keys = {list: ref, top: 0, view: 0};
@@ -71,7 +77,7 @@ const REFRESHABLE = ['home', 'explore', 'search', 'subscriptions', 'channel'];
 
 /** Scrolls the page shown to its top; false when it is there already. */
 export function toTop(): boolean {
-  const keys = shown.keys;
+  const keys = target().keys;
   if (!keys || keys.top <= 1) return false;
   const reduced = untracked(motionReduced);
   // Far away, jump to a page short of the top, then ease in
@@ -104,7 +110,7 @@ export function selectSection(section: Section): void {
 /** Moves the list by [pages] pages, to its start for -Infinity and its end
  * for Infinity. */
 export function scrollPage(pages: number): void {
-  const keys = shown.keys;
+  const keys = target().keys;
   if (!keys) return;
   if (pages === Infinity) keys.list.scrollToEnd({animated: true});
   else if (pages === -Infinity) keys.list.scrollTo({y: 0, animated: true});

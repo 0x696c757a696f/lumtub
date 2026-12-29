@@ -2,8 +2,15 @@
 // (lib/app/settings_actions.dart `clearLocalData`, `resetSettings`).
 import {Storage} from 'nsh';
 import {Application} from 'nsh/desktop';
-import {LocalFiles, Translate, WatchTime} from 'lumtub-native';
+import {
+  LocalFiles,
+  Network,
+  Scrobble,
+  Translate,
+  WatchTime,
+} from 'lumtub-native';
 import {confirm} from '../ui/confirm';
+import {googleSignOut, webSignOut} from './account';
 import {useAppIcon} from './app-icon';
 import {font, readAppearance, skin, START_SKIN} from './appearance';
 import {forgetChannels, startChannelPlayback} from './channel-playback';
@@ -36,6 +43,8 @@ export const LOCAL_DATA = [
   {id: 'progress', name: 'Playback progress'},
   {id: 'recommendations', name: '“Not interested” marks'},
   {id: 'cache', name: 'Cache (video, thumbnails, translations)'},
+  {id: 'account', name: 'Sign-ins (browser and Google) and AirPlay pairings'},
+  {id: 'keys', name: 'Translation service API keys'},
   {id: 'settings', name: 'All settings (back to defaults)'},
 ] as const;
 export type LocalData = (typeof LOCAL_DATA)[number]['id'];
@@ -190,6 +199,19 @@ export async function clearLocalData(
   if (kinds.includes('cache')) {
     said = await clearCache(true);
     await forgetFeed();
+  }
+  if (kinds.includes('account')) {
+    webSignOut(false);
+    await googleSignOut(false);
+    Network.forgetPairings();
+    Scrobble.disconnect();
+  }
+  if (kinds.includes('keys')) {
+    try {
+      Network.forgetTranslationKeys();
+    } catch (error) {
+      said = trMessage(String(error));
+    }
   }
   if (kinds.includes('settings')) {
     forgetChannels();

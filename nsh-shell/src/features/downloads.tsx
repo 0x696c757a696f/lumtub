@@ -88,7 +88,13 @@ function status(item: DownloadItem): string {
     case 'paused':
       return tr('Paused');
     case 'done':
-      return `${tr('Completed')} · ${qualityLabel(item.quality)}`;
+      return [
+        tr('Completed'),
+        item.label ?? qualityLabel(item.quality),
+        item.size != null ? formatBytes(item.size) : '',
+      ]
+        .filter(p => p)
+        .join(' · ');
     case 'failed':
       return tr(
         'Download failed: {0}',

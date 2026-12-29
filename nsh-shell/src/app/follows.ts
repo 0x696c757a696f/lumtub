@@ -75,21 +75,40 @@ export async function fillPictures(): Promise<void> {
   write();
 }
 
-/** Follows [channels] after the ones followed already, as many as fit;
- * how many were added and how many were followed before. */
+/** Follows those of [channels] not followed yet, as the newest, as many as
+ * fit, and keeps the names and pictures of the others current; how many were
+ * added and how many were followed before. */
 export function followAll(channels: ChannelSummary[]): {
   added: number;
   already: number;
 } {
-  const have = new Set(follows().map(c => c.id));
-  const fresh = channels.filter(c => !have.has(c.id));
+  const have = new Map(follows().map(c => [c.id, c]));
+  const fresh = new Map<string, ChannelSummary>();
+  let already = 0;
+  let updated = false;
+  for (const c of channels) {
+    const known = have.get(c.id);
+    if (!known) {
+      if (!fresh.has(c.id)) fresh.set(c.id, {...c, subscribers: ''});
+      else already += 1;
+      continue;
+    }
+    already += 1;
+    if (c.avatar && (c.avatar !== known.avatar || c.name !== known.name)) {
+      have.set(c.id, {...c, subscribers: ''});
+      updated = true;
+    }
+  }
   const room = Math.max(0, MAX_FOLLOWS - follows().length);
-  const added = fresh.slice(0, room);
-  if (added.length > 0) {
-    follows.set([...follows(), ...added.map(c => ({...c, subscribers: ''}))]);
+  const added = [...fresh.values()].slice(0, room);
+  if (added.length > 0 || updated) {
+    follows.set([
+      ...added.reverse(),
+      ...follows().map(c => have.get(c.id) ?? c),
+    ]);
     write();
   }
-  return {added: added.length, already: channels.length - fresh.length};
+  return {added: added.length, already};
 }
 
 /** Stops following the channels [ids]; how many were followed. */

@@ -16,6 +16,7 @@ import {
 } from 'nsh';
 import {
   Church,
+  CommentRatings,
   CommentSearch,
   YouTube,
   type CommentPage,
@@ -114,11 +115,9 @@ export function Comments(props: {
       more.set([]);
       own.set([]);
       moreFailed.set(undefined);
-      const page = await (props.post ? YouTube.postComments : YouTube.comments)(
-        props.id,
-        newest(),
-        language(),
-      );
+      const page = await (
+        props.post ? CommentRatings.postPage : YouTube.comments
+      )(props.id, newest(), language());
       continuation.set(page.continuation ?? null);
       return page;
     },
@@ -142,7 +141,11 @@ export function Comments(props: {
       return replies && CommentSearch.find(replies, searched()).length > 0;
     });
   });
-  const canWrite = () => !props.post && account().active;
+  // A post has a comment box only when the cookie sign-in brought one.
+  const canWrite = () =>
+    props.post
+      ? account().webSignedIn && !!first()?.createParams
+      : account().active;
   const publish = async (text: string): Promise<boolean> => {
     const posted = await postComment(
       props.id,
@@ -298,7 +301,7 @@ export function Comments(props: {
         <Composer
           hint={tr('Add a comment…')}
           onSubmit={publish}
-          thanksFor={props.id}
+          thanksFor={props.post ? undefined : props.id}
         />
       </View>
     </If>
@@ -414,7 +417,7 @@ export function Comments(props: {
           creator={props.creator}
           post={props.post === true}
           onReplies={keepReplies}
-          video={canWrite() ? props.id : undefined}
+          video={canWrite() && !props.post ? props.id : undefined}
           onSeek={props.onSeek}
         />
       )}

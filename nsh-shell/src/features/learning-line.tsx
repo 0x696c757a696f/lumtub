@@ -2,7 +2,7 @@
 // readings, a press on a word opening its card
 // (lib/ui/pages/watch_page.dart `subtitleViewFor`). Playback waits while the
 // pointer rests on the line (悬停暂停).
-import {cleanup, effect, untracked, View} from 'nsh';
+import {cleanup, effect, signal, untracked, View} from 'nsh';
 import {Learning, SubtitleStyle, WordCards, type WordView} from 'lumtub-native';
 import {touchFirst} from '../app/form';
 import {tr} from '../app/l10n';
@@ -147,6 +147,8 @@ export function LearningLine(props: LearningLineProps) {
     props.onRevealed(!props.revealed);
   };
 
+  /** A held finger picks words: no swipe meanwhile. */
+  const picking = signal(false);
   return (
     <View
       accessible={false}
@@ -200,13 +202,13 @@ export function LearningLine(props: LearningLineProps) {
           <View
             style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}
             panActivation={
-              touchFirst && props.onSwipe
+              touchFirst && props.onSwipe && !picking()
                 ? {activeOffsetX: SWIPE, failOffsetY: SWIPE}
                 : undefined
             }
             onPanEnd={
               touchFirst && props.onSwipe
-                ? e => props.onSwipe?.(e.velocity.x < 0 ? 1 : -1)
+                ? e => picking() || props.onSwipe?.(e.velocity.x < 0 ? 1 : -1)
                 : undefined
             }
           >
@@ -222,6 +224,7 @@ export function LearningLine(props: LearningLineProps) {
               chosen={openedIn(props.text)}
               onWords={open}
               onHover={hover}
+              onPicking={picking.set}
             />
           </View>
         </If>

@@ -79,14 +79,12 @@ impl SubtitleList {
             .take(64)
             .collect();
         let work = move || -> Result<String, String> {
-            let folder = std::path::PathBuf::from(crate::downloads::directory());
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
             let name = if name.is_empty() {
                 "video".to_owned()
             } else {
                 name
             };
-            let path = folder.join(format!("lumtub-subtitles-{name}.csv"));
+            let path = crate::local_files::export_staging(&format!("lumtub-subtitles-{name}.csv"))?;
             std::fs::write(&path, subtitle_rows::csv(&rows)).map_err(|e| e.to_string())?;
             Ok(path.to_string_lossy().into_owned())
         };

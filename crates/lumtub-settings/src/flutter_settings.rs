@@ -6,6 +6,7 @@
 //! default there. Linear in the keys of the three objects.
 
 use serde_json::{Map, Value, json};
+use std::collections::{HashMap, HashSet};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
@@ -230,10 +231,60 @@ fn part(from: &Map<String, Value>, keys: &[&str]) -> Map<String, Value> {
         .collect()
 }
 
+/// Older names of block lists, of their entries and of Explore's zones, a
+/// line each of the kind, the old name and the new one (lib/block_list_renames.dart,
+/// `legacyTopicKeys`).
+const RENAMES: &str = include_str!("flutter_renames.tsv");
+
+/// `names`, a list of strings, with those of `kind` under their names now,
+/// each once. Anything else is as it was.
+fn renamed(kind: &str, names: &Value) -> Value {
+    let Some(names) = names.as_array() else {
+        return names.clone();
+    };
+    let now: HashMap<&str, &str> = RENAMES
+        .lines()
+        .filter_map(|line| {
+            line.strip_prefix(kind)?
+                .strip_prefix('\t')?
+                .split_once('\t')
+        })
+        .collect();
+    let mut seen = HashSet::new();
+    let kept = names.iter().filter_map(|name| {
+        let name = name.as_str()?;
+        let name = now.get(name).copied().unwrap_or(name);
+        seen.insert(name).then(|| Value::from(name))
+    });
+    Value::Array(kept.collect())
+}
+
+/// Explore's `zones` by half, each list of keys under the keys they have now.
+fn renamed_zones(zones: Option<&Value>) -> Option<Value> {
+    let zones = zones?;
+    let Some(halves) = zones.as_object() else {
+        return Some(zones.clone());
+    };
+    let halves = halves
+        .iter()
+        .map(|(half, keys)| (half.clone(), renamed("topic", keys)));
+    Some(Value::Object(halves.collect()))
+}
+
 /// The `filters` entry. Channels blocked by name alone were a list of their
 /// own; they are blocked channels without an id.
 fn filters(app: &Map<String, Value>) -> Map<String, Value> {
     let mut kept = part(app, &FILTER_KEYS);
+    for (key, kind) in [
+        ("enabledGroups", "list"),
+        ("allowedGroups", "list"),
+        ("allowedMedia", "list"),
+        ("allowedEntries", "entry"),
+    ] {
+        if let Some(names) = kept.get_mut(key) {
+            *names = renamed(kind, names);
+        }
+    }
     let names = app.get("blockedChannelNames").and_then(Value::as_array);
     let named: Vec<Value> = names
         .into_iter()
@@ -326,8 +377,8 @@ fn appearance(looks: &Map<String, Value>, writes: &mut Vec<(&'static str, String
 fn content(app: &Map<String, Value>, explore: &Explore, writes: &mut Vec<(&'static str, String)>) {
     writes.push((FILTERS, Value::Object(filters(app)).to_string()));
     let zones = json!({
-        "order": app.get("exploreOrder"),
-        "hidden": app.get("exploreHidden"),
+        "order": renamed_zones(app.get("exploreOrder")),
+        "hidden": renamed_zones(app.get("exploreHidden")),
         "custom": app.get("exploreCustomTopics"),
     });
     writes.push((EXPLORE_ZONES, zones.to_string()));
@@ -633,5 +684,30 @@ mod tests {
         let app = json!({"blockedChannelNames": ["A"]});
         let kept = filters(app.as_object().expect("an object"));
         assert_eq!(kept["blockedChannels"], json!([{"id": "", "name": "A"}]));
+    }
+
+    #[test]
+    fn old_names_and_names_blocked_alone_are_brought_over() {
+        let app = json!({
+            "blockedChannelNames": ["A"],
+            "enabledGroups": ["NXIVM", "nxivm"],
+            "allowedEntries": ["NXIVM/channel/NXIVM"],
+            "exploreHidden": {"popular": ["音乐舞蹈"]},
+        });
+        let writes = entries(app.as_object().cloned(), None, None, &EXPLORE);
+        let entry = |key: &str| -> Value {
+            let found = writes.iter().find(|(name, _)| *name == key);
+            found
+                .and_then(|(_, text)| serde_json::from_str(text).ok())
+                .unwrap_or_default()
+        };
+        let filters = entry(FILTERS);
+        assert_eq!(filters["blockedChannels"], json!([{"id": "", "name": "A"}]));
+        assert_eq!(filters["enabledGroups"], json!(["nxivm"]));
+        assert_eq!(filters["allowedEntries"], json!(["nxivm/nxivm"]));
+        assert_eq!(
+            entry(EXPLORE_ZONES)["hidden"]["popular"],
+            json!(["Music & dance"])
+        );
     }
 }

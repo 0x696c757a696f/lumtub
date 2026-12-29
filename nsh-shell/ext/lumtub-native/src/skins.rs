@@ -34,6 +34,60 @@ fn side_of(id: &str, dark: bool) -> Option<Value> {
     Some(side)
 }
 
+/// The families the fonts of the user's skins were registered under, by the
+/// skin's name for each and its file as it was (length and time).
+static FONTS: Mutex<Vec<(String, String, String)>> = Mutex::new(Vec::new());
+
+/// The most font files a skin may name, the largest one read, and the most
+/// kept in [FONTS] (the oldest leaves first).
+const MAX_SKIN_FONTS: usize = 8;
+const MAX_FONT: u64 = 20 << 20;
+const MAX_KEPT_FONTS: usize = 64;
+
+/// The fonts `skin` names as files inside [folder]: its name for each, the
+/// file, and what changes when the file does.
+fn font_files(skin: &Value, folder: &std::path::Path) -> Vec<(String, PathBuf, String)> {
+    let Some(named) = skin.get("fonts").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    let Ok(root) = folder.canonicalize() else {
+        return Vec::new();
+    };
+    named
+        .iter()
+        .take(MAX_SKIN_FONTS)
+        .filter_map(|(name, file)| {
+            let path = root.join(file.as_str()?).canonicalize().ok()?;
+            let meta = std::fs::metadata(&path).ok()?;
+            let inside = path.starts_with(&root) && meta.is_file() && meta.len() <= MAX_FONT;
+            let version = format!(
+                "{}\n{}\n{:?}",
+                path.display(),
+                meta.len(),
+                meta.modified().ok()
+            );
+            inside.then(|| (name.clone(), path, version))
+        })
+        .collect()
+}
+
+/// [source] with the fonts it takes from files named as they were
+/// registered.
+fn with_own_fonts(source: &str, families: &[(String, String, String)]) -> Option<String> {
+    let mut skin = skin_tsx::read(source).ok()?;
+    let text = skin.get_mut("text")?.as_object_mut()?;
+    for key in ["font", "displayFont", "monoFont"] {
+        let Some(name) = text.get(key).and_then(Value::as_str) else {
+            continue;
+        };
+        // The newest version of the file wins.
+        if let Some((_, _, family)) = families.iter().rev().find(|(n, _, _)| n == name) {
+            text.insert(key.to_owned(), Value::String(family.clone()));
+        }
+    }
+    Some(skin.to_string())
+}
+
 /// The light or the dark side of skin `id`, read anew.
 fn read_side(id: &str, dark: bool) -> Option<Value> {
     let (mut side, dark) = own_side(id, dark)?;
@@ -695,8 +749,9 @@ impl Skins {
         let source = source(&id).ok_or_else(|| format!("No skin is called {id}."))?;
         let font: String = font.chars().take(64).collect();
         let language: String = language.chars().take(35).collect();
-        let theme = skin_theme::theme(
-            &source,
+        let own = with_own_fonts(&source, &FONTS.lock().expect("lock poisoned by a panic"));
+        let mut theme = skin_theme::theme(
+            own.as_deref().unwrap_or(&source),
             &font,
             &language,
             &font_packs::downloaded(),
@@ -704,7 +759,54 @@ impl Skins {
             pure_black,
         )
         .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
+        if crate::system_access::high_contrast() {
+            crate::system_access::contrasted(&mut theme);
+        }
         Ok(theme.to_string())
+    }
+
+    /// Registers the fonts the user's skin `id` brings as files (skin.jsonc
+    /// `fonts`); true when one is new, so that the theme is applied again.
+    pub async fn load_fonts(id: String) -> bool {
+        let Some(folder) = user_folder_of(&id) else {
+            return false;
+        };
+        let Some(source) = source(&id) else {
+            return false;
+        };
+        let Ok(skin) = skin_tsx::read(&source) else {
+            return false;
+        };
+        let known: Vec<String> = FONTS
+            .lock()
+            .expect("lock poisoned by a panic")
+            .iter()
+            .map(|(_, version, _)| version.clone())
+            .collect();
+        let read = lumtub_net::http::runtime().spawn_blocking(move || {
+            font_files(&skin, &folder)
+                .into_iter()
+                .filter(|(_, _, version)| !known.contains(version))
+                .filter_map(|(name, path, version)| {
+                    Some((name, version, std::fs::read(path).ok()?))
+                })
+                .collect::<Vec<_>>()
+        });
+        let mut more = false;
+        for (name, version, data) in read.await.unwrap_or_default() {
+            match register_font(data).await {
+                Ok(family) => {
+                    let mut kept = FONTS.lock().expect("lock poisoned by a panic");
+                    if kept.len() >= MAX_KEPT_FONTS {
+                        kept.remove(0);
+                    }
+                    kept.push((name, version, family));
+                    more = true;
+                }
+                Err(reason) => crate::app_warn!("Could not load a skin's font: {reason}"),
+            }
+        }
+        more
     }
 
     /// The fill of skin `id`'s `part` (`window`, `titleBar`, `menuBar`,
@@ -966,6 +1068,24 @@ mod tests {
         std::fs::write(folder.join("old/skin.jsonc"), "{}").unwrap();
         assert!(swap_in(&folder.join("missing"), &folder.join("old"), "old").is_err());
         assert!(folder.join("old/skin.jsonc").exists());
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn a_skin_takes_its_own_fonts_from_inside_its_folder() {
+        let folder = std::env::temp_dir().join(format!("lumtub-skin-fonts-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("fonts")).unwrap();
+        std::fs::write(folder.join("fonts/a.ttf"), "a").unwrap();
+        let skin = serde_json::json!({"fonts": {"Mine": "fonts/a.ttf", "Out": "../x.ttf"}});
+        let files = super::font_files(&skin, &folder);
+        assert_eq!(files.len(), 1);
+        let named = [("Mine".to_owned(), String::new(), "Real".to_owned())];
+        let own = super::with_own_fonts(
+            r#"{"lumtubSkin": 1, "id": "mine", "name": "Mine", "text": {"font": "Mine"}}"#,
+            &named,
+        )
+        .unwrap();
+        assert!(own.contains("Real"));
         let _ = std::fs::remove_dir_all(folder);
     }
 }

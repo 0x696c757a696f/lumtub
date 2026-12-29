@@ -4,7 +4,13 @@ import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
 import {DAY, formatAgo} from '../app/ago';
 import {titleFor} from '../app/dearrow';
-import {forget, forgetAll, history, HISTORY_LIMIT} from '../app/history';
+import {
+  forget,
+  forgetAll,
+  history,
+  HISTORY_LIMIT,
+  nameLinked,
+} from '../app/history';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
@@ -132,6 +138,7 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
  * delete button, a selection mode to delete several at once, the watch
  * statistics, and Clear all after a question. */
 export function HistoryPage(props: {onOpen: (video: VideoSummary) => void}) {
+  void nameLinked();
   return (
     <If
       when={account().webSignedIn && youtube()}

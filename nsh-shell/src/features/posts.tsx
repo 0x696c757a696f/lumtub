@@ -5,6 +5,7 @@ import {
   List,
   openUrl,
   Scroll,
+  signal,
   Text,
   token,
   View,
@@ -39,6 +40,24 @@ const AVATAR = 32;
 
 const postUrl = (post: PostSummary) =>
   `https://www.youtube.com/post/${encodeURIComponent(post.id)}`;
+
+/** A post's picture at the posts' height, as wide as its own shape makes
+ * it; square until it is loaded. */
+function PostPicture(props: {src: string}) {
+  const width = signal(PICTURE);
+  return (
+    <Image
+      src={props.src}
+      accessible={false}
+      onLoad={e => {
+        const {width: w, height: h} = e.size;
+        if (w > 0 && h > 0) width.set(Math.round((PICTURE * w) / h));
+      }}
+      class="bg-raised rounded-(--radius-thumbnail)"
+      style={{height: PICTURE, width: width(), objectFit: 'cover'}}
+    />
+  );
+}
 
 /** A poll that can be voted in (`_Poll`): a choice is voted for by pressing
  * it, and pressed again to take the vote back. The shares show once YouTube
@@ -172,14 +191,7 @@ function PostCard(props: {
         <Scroll horizontal scrollbar={false} style={{height: PICTURE}}>
           <View style={{flexDirection: 'row', gap: space.sm}}>
             <Each of={props.post.images}>
-              {src => (
-                <Image
-                  src={src()}
-                  accessible={false}
-                  class="bg-raised rounded-(--radius-thumbnail)"
-                  style={{height: PICTURE, width: PICTURE, objectFit: 'cover'}}
-                />
-              )}
+              {src => <PostPicture src={src()} />}
             </Each>
           </View>
         </Scroll>

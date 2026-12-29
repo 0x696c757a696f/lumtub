@@ -245,14 +245,12 @@ impl Addresses {
 
     /// The address of subtitle [index] of [Playable::subtitles].
     pub(crate) fn subtitle(&self, index: usize) -> Option<String> {
-        self.subtitles
-            .get(index)
-            .or_else(|| {
-                (index == self.subtitles.len())
-                    .then_some(self.speech.as_ref())
-                    .flatten()
-            })
-            .cloned()
+        self.subtitles.get(index).cloned().or_else(|| {
+            crate::speech::address(
+                self.speech.as_deref()?,
+                index.checked_sub(self.subtitles.len())?,
+            )
+        })
     }
 }
 
@@ -381,6 +379,7 @@ pub(crate) fn log_range(id: &str, info: &Value, settings: &Settings) {
 /// [Playable] without its number and the addresses; none when it does not
 /// hold a video and an audio format with plain addresses.
 pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
+    crate::scrobble::note_music(info);
     let formats = info.get("requested_formats").and_then(Value::as_array);
     fn url(format: &Value) -> Option<&str> {
         format

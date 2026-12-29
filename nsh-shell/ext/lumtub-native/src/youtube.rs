@@ -78,6 +78,25 @@ const PAGES_AT_ONCE: usize = 2;
 /// The most channels asked for their picture in one go, and at once.
 const MAX_PICTURES: usize = 60;
 const PICTURES_AT_ONCE: usize = 3;
+/// The most videos a search on a video's title lists as up next, and the
+/// most characters of the title searched: long titles make poor queries.
+const BY_TITLE: usize = 12;
+const BY_TITLE_QUERY: usize = 60;
+
+/// What a search on [title] finds beside video [id] (`videosOr`).
+async fn by_title(id: &str, title: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
+    let query: String = title.chars().take(BY_TITLE_QUERY).collect();
+    if query.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let body = search::request_in(&query, None, None, language, None);
+    let answer = innertube("search", &web_headers(), &body).await?;
+    let mut videos = search::filtered(search::page(&answer, language)).videos;
+    videos.retain(|v| v.kind == "video" && v.id != id);
+    videos.truncate(BY_TITLE);
+    Ok(videos)
+}
+
 /// How many zones the mixed "All" searches at once (`exploreMixQueries`).
 const MAX_MIX: usize = 6;
 /// Wider searches a zone goes on with at most, one after another.
@@ -398,9 +417,15 @@ impl YouTube {
     }
 
     /// The channels in follow list export [file] (NewPipe, FreeTube,
-    /// Google Takeout, OPML), at most as many as can be followed.
-    pub fn import_follows(file: Vec<u8>) -> channel::FollowImport {
-        channel::import(&file, MAX_FOLLOWS)
+    /// Google Takeout, OPML), at most as many as can be followed; parsed
+    /// off the UI thread.
+    pub async fn import_follows(file: Vec<u8>) -> Result<channel::FollowImport, String> {
+        on_core(async move {
+            tokio::task::spawn_blocking(move || channel::import(&file, MAX_FOLLOWS))
+                .await
+                .map_err(|e| e.to_string())
+        })
+        .await
     }
 
     /// Saves the followed channels ([ids] with their [names]) as a NewPipe
@@ -411,10 +436,9 @@ impl YouTube {
             let channels: Vec<(String, String)> =
                 ids.into_iter().zip(names).take(MAX_FOLLOWS).collect();
             let text = channel::newpipe_export(&channels);
-            let folder = std::path::PathBuf::from(crate::downloads::directory());
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
             let day = crate::downloads::today();
-            let path = folder.join(format!("Lumtub_subscriptions_{day}.json"));
+            let name = format!("Lumtub_subscriptions_{day}.json");
+            let path = crate::local_files::export_staging(&name)?;
             std::fs::write(&path, text).map_err(|e| e.to_string())?;
             Ok(path.to_string_lossy().into_owned())
         };
@@ -1213,7 +1237,24 @@ impl YouTube {
             Ok(details::read(&answer, &asked, &tag, now()))
         })
         .await;
-        local_video::details(&id, answer, &language).await
+        let mut details = local_video::details(&id, answer, &language).await?;
+        if details.related.is_empty() {
+            let (title, tag) = (details.title.clone(), language);
+            let found = on_core(async move { by_title(&id, &title, &tag).await });
+            details.related = found.await.unwrap_or_default();
+        }
+        Ok(details)
+    }
+
+    /// Videos a search on [title] finds beside video [id], for up next when
+    /// its details were not read.
+    pub async fn related_by_title(
+        id: String,
+        title: String,
+        language: String,
+    ) -> Result<Vec<VideoSummary>, String> {
+        let language = short_tag(language);
+        on_core(async move { by_title(&id, &title, &language).await }).await
     }
 
     /// The first page of comments under video `id`, top comments first or
@@ -1577,6 +1618,7 @@ async fn uncut(id: &str) -> Option<Result<Value, String>> {
         return Some(again);
     }
     *CUT_UNTIL.lock().expect("lock poisoned by a panic") = Some(Instant::now() + CUT_FOR);
+    crate::ytdlp::ask_default_clients(Some(CUT_FOR));
     None
 }
 

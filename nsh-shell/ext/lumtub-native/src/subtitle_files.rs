@@ -165,6 +165,9 @@ pub(crate) fn add(
 ) {
     let generation = player.generation.load(Ordering::SeqCst);
     let (player, url) = (player.clone(), url.to_owned());
+    if std::ptr::eq(slot, &MAIN) {
+        url.clone_into(&mut MAIN_URL.lock().expect("lock poisoned by a panic"));
+    }
     http::runtime().spawn(async move {
         let shown = load(&player, generation, &url, flag, (slot, ask), added).await;
         if slot.is(ask) {
@@ -187,6 +190,12 @@ async fn load(
     added: impl FnOnce(&Mpv) + Send + 'static,
 ) -> Option<(String, String)> {
     let second = std::ptr::eq(slot, &SECOND);
+    let instead = if second {
+        in_its_language(url).await
+    } else {
+        None
+    };
+    let url = instead.as_deref().unwrap_or(url);
     let made = if translates_itself(url) {
         path_for(player, generation, url).await
     } else if let Some(source) = source_of(url) {
@@ -202,7 +211,13 @@ async fn load(
     }
     let (mut path, failure) = match made {
         Ok(path) => (path, unloaded()),
-        Err(e) => (fetched(url).await.unwrap_or_else(|| url.to_owned()), e),
+        // A file's translation falls back to the file itself.
+        Err(e) => (
+            fetched(url)
+                .await
+                .unwrap_or_else(|| url.split("?tlang=").next().unwrap_or(url).to_owned()),
+            e,
+        ),
     };
     if !slot.is(ask) {
         return None;
@@ -236,7 +251,46 @@ async fn load(
 
 /// Whether the track at [url] is a translation, made here or by YouTube.
 pub(crate) fn translated(url: &str) -> bool {
-    param(url, "tlang").is_some_and(|language| !language.is_empty())
+    source_of(url).is_some()
+}
+
+/// The address of the first subtitle asked for last.
+static MAIN_URL: Mutex<String> = Mutex::new(String::new());
+
+/// A translation to show instead of the uploaded track at [url], when what
+/// it holds is plainly not in its language: an uploader's English labelled
+/// Chinese, or the words of the first subtitle labelled Italian
+/// (lib/app/subtitle_actions.dart `_inItsLanguage`). It is made from the
+/// first subtitle's track.
+async fn in_its_language(url: &str) -> Option<String> {
+    if source_of(url).is_some() || is_asr(url) {
+        return None;
+    }
+    let language = param(url, "lang").filter(|l| !l.is_empty())?;
+    let main = MAIN_URL.lock().expect("lock poisoned by a panic").clone();
+    let main = untranslated(&main).unwrap_or(main);
+    let from = param(&main, "lang")?;
+    let base = |tag: &str| {
+        tag.split('-')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    // Without a first track of the same video in another language there is
+    // nothing to translate from.
+    if param(&main, "v") != param(url, "v") || base(from) == base(language) {
+        return None;
+    }
+    let text = get(url).await.ok()?;
+    let wrong = if core_cues::in_other_script(language) {
+        !core_cues::may_be_written_in(&text, language)
+    } else {
+        core_cues::same_words(&text, &get(&main).await.ok()?)
+    };
+    wrong.then(|| {
+        crate::app_warn!("subtitles: a track is not in its language; showing a translation");
+        crate::subtitles::translated_url(&main, language)
+    })
 }
 
 /// Gets the fonts the track of [source] (its file and language) needs and
@@ -290,6 +344,9 @@ fn told(failure: Failure) -> String {
 
 /// The language a track at [url] is in, empty when its address names none.
 fn language_of(url: &str) -> &str {
+    if let Some((_, target)) = file_translation(url) {
+        return target;
+    }
     param(url, "tlang")
         .or_else(|| param(url, "lang"))
         .unwrap_or_else(|| local_video::language_of(url))
@@ -514,12 +571,26 @@ struct Source {
     from: String,
 }
 
+/// The file and the language of the translation of a subtitle file, written
+/// `path?tlang=xx`.
+fn file_translation(url: &str) -> Option<(&str, &str)> {
+    url.rsplit_once("?tlang=")
+        .filter(|(path, target)| !path.contains("://") && !target.is_empty())
+}
+
 /// The address of the track [url] is a translation of.
 pub(crate) fn untranslated(url: &str) -> Option<String> {
     source_of(url).map(|s| s.url)
 }
 
 fn source_of(url: &str) -> Option<Source> {
+    if let Some((path, target)) = file_translation(url) {
+        return Some(Source {
+            url: path.to_owned(),
+            target: target.to_owned(),
+            from: local_video::language_of(path).to_owned(),
+        });
+    }
     let target = param(url, "tlang").filter(|t| !t.is_empty())?;
     Some(Source {
         url: edited(url, &["tlang"], &[]),
@@ -535,7 +606,9 @@ fn is_asr(url: &str) -> bool {
 /// Whether [url], a translation, is made here rather than asked of YouTube
 /// (`translatesItself`).
 pub(crate) fn translates_itself(url: &str) -> bool {
-    source_of(url).is_some() && (is_asr(url) || crate::subtitles::by_service())
+    // YouTube cannot translate a file.
+    source_of(url).is_some()
+        && (file_translation(url).is_some() || is_asr(url) || crate::subtitles::by_service())
 }
 
 /// The automatic captions of the video the track a channel uploaded at
@@ -1019,9 +1092,17 @@ async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Done<S
     };
     let source = source_of(url).ok_or_else(unloaded)?;
     let job = Arc::new(Job::new(&source.target, &source.from));
-    let original = get(&source.url)
-        .await
-        .map_err(|status| internal(format!("the track was refused (HTTP {status})")))?;
+    let original = if file_translation(url).is_some() {
+        let mut text = String::new();
+        std::fs::File::open(&source.url)
+            .and_then(|f| f.take(MAX_SOURCE).read_to_string(&mut text))
+            .map_err(|e| internal(e.kind().to_string()))?;
+        text
+    } else {
+        get(&source.url)
+            .await
+            .map_err(|status| internal(format!("the track was refused (HTTP {status})")))?
+    };
     let file = file_of(key).map_err(|e| internal(e.to_string()))?;
     let path = file.to_string_lossy().into_owned();
     let rolling = is_asr(&source.url) || core_cues::rolls(&original);

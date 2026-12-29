@@ -13,11 +13,13 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use lumtub_extractor::ytdlp_tls;
 use lumtub_platform::process_tree;
 use lumtub_player::format_policy::Settings;
+use lumtub_player::resolve_order::{Lane, Situation, Way, next};
 use serde_json::Value;
 use tokio::io::AsyncReadExt;
 
@@ -37,6 +39,51 @@ const SOCKET_TIMEOUT: &str = "10";
 const LIVE_FIRST_CLIENT: &str = "android_vr";
 /// The clients a phone asks a live stream as (`StreamResolver.liveClients`).
 const PHONE_LIVE_CLIENTS: &str = "default,android_vr";
+/// How long yt-dlp asks its default clients after visionOS alone gave
+/// nothing (`StreamResolver.tvNeededFor`).
+const TV_NEEDED_FOR: Duration = Duration::from_secs(30 * 60);
+/// The wait before a run that hit a network error is made again.
+const RETRY_AFTER: Duration = Duration::from_secs(2);
+static TV_NEEDED_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Asks yt-dlp's default clients, not visionOS alone, for `period`.
+pub(crate) fn ask_default_clients(period: Option<Duration>) {
+    *TV_NEEDED_UNTIL.lock().expect("lock poisoned by a panic") = period.map(|p| Instant::now() + p);
+}
+
+fn avoiding_tv() -> bool {
+    TV_NEEDED_UNTIL
+        .lock()
+        .expect("lock poisoned by a panic")
+        .is_none_or(|until| Instant::now() >= until)
+}
+
+/// Keeps a run to the one client a quick start asks as: with its default
+/// clients yt-dlp takes three times as long and some TV addresses answer 403.
+fn vision_only(args: &mut Vec<String>) {
+    let clients = &lumtub_extractor::stream_config::current().yt_dlp_clients;
+    let at = args.iter().position(|a| a == "--").unwrap_or(args.len());
+    args.splice(
+        at..at,
+        [
+            "--extractor-args".to_owned(),
+            format!("youtube:player_client={clients}"),
+        ],
+    );
+}
+
+/// Whether `way` is what `resolve_order` tries next after `error`.
+fn follows(way: Way, lane: Lane, tried: &[Way], error: &str, both_families: bool) -> bool {
+    next(&Situation {
+        lane,
+        tried: tried.to_vec(),
+        error: plain(error),
+        avoiding_tv: avoiding_tv(),
+        both_families,
+        ..Situation::default()
+    }) == Some(way)
+}
+
 /// The last lines of a stalled run's error output that are logged.
 const STALLED_LINES: usize = 8;
 /// The most JSON read from it; an answer is a few hundred kilobytes.
@@ -403,6 +450,38 @@ pub(crate) async fn tools() -> Result<Tools, String> {
     })
 }
 
+/// Lumtub's yt-dlp plugin, written out, and the library it calls, when that
+/// is beside the program (lib/js_challenge_plugin.dart).
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn solver(temp: &Path) -> Option<(PathBuf, PathBuf)> {
+    const PLUGIN: &str = include_str!("../../../../python/lumtub_jsc.py");
+    let name = if cfg!(windows) {
+        "lumtub_core.dll"
+    } else if cfg!(target_os = "macos") {
+        "liblumtub_core.dylib"
+    } else {
+        "liblumtub_core.so"
+    };
+    let exe = std::env::current_exe().ok()?;
+    let folder = exe.parent()?;
+    let library = [
+        folder.join(name),
+        folder.join("lib").join(name),
+        folder.join("../Frameworks").join(name),
+    ]
+    .into_iter()
+    .find(|p| p.is_file())?;
+    let plugins = temp.with_file_name("yt-dlp-plugins");
+    let file = plugins.join("lumtub/yt_dlp_plugins/extractor/lumtub_jsc.py");
+    if std::fs::read_to_string(&file).ok().as_deref() != Some(PLUGIN) {
+        std::fs::create_dir_all(file.parent()?).ok()?;
+        let partial = file.with_extension("partial");
+        std::fs::write(&partial, PLUGIN).ok()?;
+        std::fs::rename(&partial, &file).ok()?;
+    }
+    Some((plugins, library))
+}
+
 /// The temporary folder yt-dlp is given in the cache folder, made.
 fn temp(cache: &Path) -> PathBuf {
     let temp = cache.join("temp");
@@ -436,8 +515,15 @@ impl Tools {
             command.env("LUMTUB_TLS_PLUGIN", plugin);
         }
         command.envs(tls.environment);
-        if crate::ip_family::force_ipv4(proxy.is_some()) {
-            command.arg("--force-ipv4");
+        // YouTube's challenges are solved by Lumtub's own library where the
+        // package carries it; Deno stays as the backup.
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some((plugins, library)) = solver(&self.temp) {
+            command.arg("--plugin-dirs").arg(plugins);
+            command.env("LUMTUB_CORE", library);
+        }
+        if let Some(family) = crate::ip_family::argument(proxy.is_some()) {
+            command.arg(family);
         }
         command
             .args(proxy_args)
@@ -459,12 +545,35 @@ impl Tools {
 }
 
 /// Video `id` as yt-dlp's JSON answer. `id` was checked to be a video id.
+/// When visionOS alone gives nothing, the default clients are asked; a bot
+/// check is also asked once over the other address family.
 pub(crate) async fn info(
     id: &str,
     settings: &Settings,
     proxy: Option<&str>,
 ) -> Result<Value, String> {
-    asked(id, settings, proxy, None, None, None).await
+    let mut answer = asked(id, settings, proxy, None, None, None).await;
+    if let Err(error) = &answer
+        && follows(Way::Clients, Lane::Others, &[], error, false)
+    {
+        crate::app_warn!(
+            "Resolving {id} as visionOS alone failed; asking yt-dlp's default clients"
+        );
+        ask_default_clients(Some(TV_NEEDED_FOR));
+        answer = asked(id, settings, proxy, None, None, None).await;
+    }
+    if let Err(error) = &answer {
+        let both = crate::ip_family::both_families(proxy.is_some());
+        if follows(Way::Family, Lane::Others, &[Way::Clients], error, both) {
+            crate::app_warn!("Resolving {id} was taken for a bot; asking over the other IP family");
+            crate::ip_family::switch(proxy.is_some());
+            answer = asked(id, settings, proxy, None, None, None).await;
+            if answer.is_err() {
+                crate::ip_family::switch_back();
+            }
+        }
+    }
+    answer
 }
 
 /// Video `id` as yt-dlp's JSON answer, asked with the signed-in cookies in
@@ -510,8 +619,8 @@ pub(crate) async fn live_info(
     asked(id, settings, proxy, Some(Live::Defaults), None, None).await
 }
 
-/// One yt-dlp run; a video (not a live) that stalled is asked once more,
-/// as the Flutter app counts a timeout for a network error.
+/// One yt-dlp run; a video (not a live) that hit a network error or
+/// stalled is asked once more.
 async fn asked(
     id: &str,
     settings: &Settings,
@@ -520,10 +629,13 @@ async fn asked(
     cookies: Option<&Path>,
     token: Option<&str>,
 ) -> Result<Value, String> {
-    let stalled = stalled();
     let answer = run(id, settings, proxy, live, cookies, token).await;
-    if live.is_none() && answer.as_ref().err() == Some(&stalled) {
+    if let Err(error) = &answer
+        && live.is_none()
+        && follows(Way::Again, Lane::First, &[Way::Plain], error, false)
+    {
         crate::app_warn!("Resolving {id} hit a network error, retrying once");
+        tokio::time::sleep(RETRY_AFTER).await;
         return run(id, settings, proxy, live, cookies, token).await;
     }
     answer
@@ -539,7 +651,7 @@ async fn run(
 ) -> Result<Value, String> {
     let tools = tools().await?;
     let mut command = tools.command(proxy);
-    command.args(arguments(
+    let mut args = arguments(
         id,
         settings,
         tools.deno.as_deref(),
@@ -547,8 +659,29 @@ async fn run(
         live,
         cookies,
         token,
-    ));
-    let (status, answer, errors) = output(command, TIMEOUT).await?;
+    );
+    if live.is_none() && cookies.is_none() && token.is_none() && avoiding_tv() {
+        vision_only(&mut args);
+    }
+    let plain_run = live.is_none() && cookies.is_none() && token.is_none();
+    let (status, answer, errors) = match plain_run.then(|| standby::key(&args, proxy)) {
+        Some(key) => {
+            let done = match standby::take(&key, id).await {
+                Some((child, tree)) => collect(child, tree, TIMEOUT).await,
+                None => {
+                    command.args(args);
+                    output(command, TIMEOUT).await
+                }
+            };
+            // One waits for the next video.
+            standby::warm(&tools, proxy, key);
+            done?
+        }
+        None => {
+            command.args(args);
+            output(command, TIMEOUT).await?
+        }
+    };
     let warnings = warnings(&errors);
     if !warnings.is_empty() {
         crate::app_warn!("yt-dlp warnings for {id}:\n{warnings}");
@@ -562,6 +695,162 @@ async fn run(
         return Err(said(&reason(&errors), status.code()));
     }
     serde_json::from_slice(&answer).map_err(|_| message("No answer", &[]))
+}
+
+/// The most entries one listing asks for.
+const MAX_LISTED: usize = 200;
+
+/// yt-dlp's arguments for the first `count` entries of a listing
+/// (`listingArguments`).
+fn listing_arguments(url: &str, count: usize, cache: &Path) -> Vec<String> {
+    let count = count.clamp(1, MAX_LISTED).to_string();
+    let cache = cache.to_string_lossy();
+    [
+        "--no-warnings",
+        "--skip-download",
+        "--cache-dir",
+        &cache,
+        "--extractor-retries",
+        "3",
+        "--socket-timeout",
+        SOCKET_TIMEOUT,
+        "--flat-playlist",
+        "--extractor-args",
+        "youtubetab:approximate_date",
+        "--playlist-end",
+        &count,
+        "--dump-single-json",
+        "--",
+        url,
+    ]
+    .map(str::to_owned)
+    .into()
+}
+
+/// The entries of a search (`ytsearch20:words`), channel tab or playlist as
+/// yt-dlp lists them, for when YouTube's own listing fails or gives no
+/// videos; desktop and Android.
+#[allow(dead_code)]
+pub(crate) async fn listing(
+    url: &str,
+    count: usize,
+    proxy: Option<&str>,
+) -> Result<Vec<Value>, String> {
+    if cfg!(target_os = "ios") {
+        return Err(message("No answer", &[]));
+    }
+    let tools = tools().await?;
+    let mut command = tools.command(proxy);
+    command.args(listing_arguments(url, count, &tools.cache));
+    let (status, answer, errors) = output(command, TIMEOUT).await?;
+    if !status.success() {
+        return Err(said(&reason(&errors), status.code()));
+    }
+    let mut answer: Value =
+        serde_json::from_slice(&answer).map_err(|_| message("No answer", &[]))?;
+    match answer["entries"].take() {
+        Value::Array(entries) => Ok(entries),
+        _ => Err(message("No answer", &[])),
+    }
+}
+
+/// A yt-dlp kept started and waiting for the next video's address on its
+/// input, so that a click does not wait for yt-dlp to start (about 2.6 s of
+/// 6 s on a Windows computer). Computers only: the phones run yt-dlp inside
+/// the app's Python.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod standby {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Duration;
+
+    use tokio::io::AsyncWriteExt;
+
+    use super::{Child, Stdio, Tools, Tree, spawn};
+
+    /// How long one waits for a video before it is ended (`standbyIdle`).
+    const IDLE: Duration = Duration::from_secs(5 * 60);
+
+    struct Waiting {
+        key: Vec<String>,
+        child: Child,
+        tree: Tree,
+        number: u64,
+    }
+
+    static WAITING: Mutex<Option<Waiting>> = Mutex::new(None);
+    static NUMBER: AtomicU64 = AtomicU64::new(0);
+
+    fn waiting() -> std::sync::MutexGuard<'static, Option<Waiting>> {
+        WAITING.lock().expect("lock poisoned by a panic")
+    }
+
+    /// What one is started with: the arguments of a run but for the
+    /// address, which it reads from its input, with the route it takes.
+    pub(super) fn key(args: &[String], proxy: Option<&str>) -> Vec<String> {
+        let mut key = args[..args.len().saturating_sub(2)].to_vec();
+        key.extend(["--batch-file".to_owned(), "-".to_owned()]);
+        let family = crate::ip_family::argument(proxy.is_some());
+        key.push(format!("{}|{}", proxy.unwrap_or("-"), family.unwrap_or("")));
+        key
+    }
+
+    /// The one waiting with `key`, given video `id` to read.
+    pub(super) async fn take(key: &[String], id: &str) -> Option<(Child, Tree)> {
+        let mut found = waiting().take_if(|w| w.key == key)?;
+        if !matches!(found.child.try_wait(), Ok(None)) {
+            return None;
+        }
+        let mut input = found.child.stdin.take()?;
+        let line = format!("https://www.youtube.com/watch?v={id}\n");
+        input.write_all(line.as_bytes()).await.ok()?;
+        input.shutdown().await.ok()?;
+        Some((found.child, found.tree))
+    }
+
+    /// Makes sure one with `key` waits, for [IDLE].
+    pub(super) fn warm(tools: &Tools, proxy: Option<&str>, key: Vec<String>) {
+        if std::env::var_os("LUMTUB_NSH_NO_HARDWARE").is_some() {
+            return;
+        }
+        let mut now = waiting();
+        if now.as_ref().is_some_and(|w| w.key == key) {
+            return;
+        }
+        let mut command = tools.command(proxy);
+        // The last of the key is the route, not an argument.
+        command.args(&key[..key.len() - 1]).stdin(Stdio::piped());
+        let Ok((child, tree)) = spawn(command) else {
+            return;
+        };
+        let number = NUMBER.fetch_add(1, Ordering::Relaxed);
+        *now = Some(Waiting {
+            key,
+            child,
+            tree,
+            number,
+        });
+        drop(now);
+        tokio::spawn(async move {
+            tokio::time::sleep(IDLE).await;
+            waiting().take_if(|w| w.number == number);
+        });
+    }
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+mod standby {
+    use super::{Child, Tools, Tree};
+
+    pub(super) fn key(_: &[String], _: Option<&str>) -> Vec<String> {
+        Vec::new()
+    }
+
+    pub(super) async fn take(_: &[String], _: &str) -> Option<(Child, Tree)> {
+        None
+    }
+
+    pub(super) fn warm(_: &Tools, _: Option<&str>, _: Vec<String>) {}
 }
 
 /// The first warnings of yt-dlp's error output, without the ones that may
@@ -588,20 +877,41 @@ pub(crate) async fn output(
     mut command: Command,
     timeout: Duration,
 ) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>), String> {
-    let missing = || message("No answer", &[]);
+    command.stdin(Stdio::null());
+    let (child, tree) = spawn(command)?;
+    collect(child, tree, timeout).await
+}
+
+/// What [Command] starts.
+#[cfg(not(target_os = "ios"))]
+type Child = tokio::process::Child;
+#[cfg(target_os = "ios")]
+type Child = crate::ios_python::Child;
+
+/// Starts [command] in a process tree of its own, its input as given.
+fn spawn(mut command: Command) -> Result<(Child, Tree), String> {
     command
-        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    let mut child = command
+    let child = command
         .spawn()
         .map_err(|_| message("Component installation ran into a problem", &[]))?;
-    let _tree = Tree(
+    let tree = Tree(
         child
             .id()
             .map_or(0, |pid| process_tree::lumtub_tree_adopt(pid)),
     );
+    Ok((child, tree))
+}
+
+/// The answer of a run [spawn] started, as [output] gives it.
+async fn collect(
+    mut child: Child,
+    _tree: Tree,
+    timeout: Duration,
+) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>), String> {
+    let missing = || message("No answer", &[]);
     let mut stdout = child.stdout.take().ok_or_else(missing)?;
     let mut stderr = child.stderr.take().ok_or_else(missing)?;
     let mut errors = Vec::new();
@@ -885,5 +1195,31 @@ mod tests {
             None,
         );
         assert!(args.contains(&"youtube:player_client=default,tv_samsung".to_owned()));
+    }
+
+    #[test]
+    fn vision_os_alone_until_it_gives_nothing() {
+        let mut args = vec!["--".to_owned(), "u".to_owned()];
+        vision_only(&mut args);
+        assert_eq!(args[1], "youtube:player_client=visionos");
+        assert_eq!(args[2], "--");
+        let refused = "ERROR: Requested format is not available";
+        assert!(follows(Way::Clients, Lane::Others, &[], refused, false));
+        let reset = "ERROR: Connection reset by peer";
+        assert!(follows(
+            Way::Again,
+            Lane::First,
+            &[Way::Plain],
+            reset,
+            false
+        ));
+    }
+
+    #[test]
+    fn a_listing_is_flat_and_capped() {
+        let args = listing_arguments("ytsearch20:cats", 5000, Path::new("/c"));
+        assert!(args.contains(&"--flat-playlist".to_owned()));
+        assert!(args.contains(&"200".to_owned()));
+        assert_eq!(args.last().unwrap(), "ytsearch20:cats");
     }
 }

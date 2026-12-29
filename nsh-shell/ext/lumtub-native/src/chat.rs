@@ -4,6 +4,8 @@
 //! by answer, signed out. The page takes what came in since it last asked.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::io::{Read, Seek, SeekFrom};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -14,6 +16,7 @@ use serde_json::{Value, json};
 
 use crate::emoji_pictures::ChatPart;
 use crate::youtube::{innertube, message, web_headers};
+use crate::{proxy, ytdlp};
 
 /// The most messages read from one replay.
 const MAX_REPLAY_MESSAGES: usize = 200_000;
@@ -32,6 +35,13 @@ const TRIES: u32 = 5;
 const COMMENT_PAGES: usize = 4;
 /// Longest comment line flown, in characters.
 const LONGEST_MOMENT: usize = 80;
+/// How often, and how much at once, yt-dlp's chat file is read.
+const TAIL_EVERY: Duration = Duration::from_millis(400);
+const TAIL_READ: u64 = 1 << 20;
+/// A chat line is a few kilobytes; one longer than this is skipped.
+const MAX_LINE: usize = 16 << 20;
+/// The longest yt-dlp follows a live chat.
+const LONGEST_RUN: Duration = Duration::from_secs(12 * 60 * 60);
 
 /// One chat message as the page shows it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -106,6 +116,8 @@ struct Follow {
     done: bool,
     error: Option<String>,
     none: bool,
+    /// A message came in.
+    received: bool,
 }
 
 struct Open {
@@ -272,6 +284,136 @@ async fn post_trying(
     }
 }
 
+impl Follow {
+    /// Adds [messages] for the page, the oldest going first past the cap.
+    fn add(&mut self, messages: &[ChatLine]) {
+        self.received |= !messages.is_empty();
+        self.messages.extend_from_slice(messages);
+        let over = self.messages.len().saturating_sub(MAX_WAITING);
+        self.messages.drain(..over);
+    }
+}
+
+/// The new whole lines of a file another program is writing.
+#[derive(Default)]
+struct Tail {
+    offset: u64,
+    pending: Vec<u8>,
+    /// Inside a line too long to keep.
+    skipping: bool,
+}
+
+impl Tail {
+    /// The next lines of [path], at most about [TAIL_READ] bytes of them at
+    /// a time, the last one whole or not with [all]; and whether anything
+    /// was read.
+    fn read(&mut self, path: &Path, all: bool) -> (String, bool) {
+        let mut piece = Vec::new();
+        if let Ok(mut file) = std::fs::File::open(path)
+            && file.seek(SeekFrom::Start(self.offset)).is_ok()
+        {
+            let _ = file.take(TAIL_READ).read_to_end(&mut piece);
+        }
+        let read = !piece.is_empty();
+        self.offset += piece.len() as u64;
+        let mut rest = piece.as_slice();
+        if self.skipping {
+            match rest.iter().position(|b| *b == b'\n') {
+                Some(end) => rest = &rest[end + 1..],
+                None => rest = &[],
+            }
+            self.skipping = rest.is_empty();
+        }
+        self.pending.extend_from_slice(rest);
+        let end = if all && !read {
+            self.pending.len()
+        } else {
+            self.pending
+                .iter()
+                .rposition(|b| *b == b'\n')
+                .map_or(0, |at| at + 1)
+        };
+        let lines = String::from_utf8_lossy(&self.pending[..end]).into_owned();
+        self.pending.drain(..end);
+        if self.pending.len() > MAX_LINE {
+            self.pending.clear();
+            self.skipping = true;
+        }
+        (lines, read)
+    }
+}
+
+/// Reads video [id]'s chat into [state] through yt-dlp, which appends each
+/// message to a file as it gets it (lib/live_chat_repository.dart).
+async fn through_ytdlp(id: &str, stop: &AtomicBool, state: &Mutex<Follow>) -> Result<(), String> {
+    let tools = ytdlp::tools().await?;
+    let route = proxy::route().await;
+    let folder = tools
+        .cache
+        .with_file_name("chat-run")
+        .join(NEXT.fetch_add(1, Ordering::Relaxed).to_string());
+    std::fs::create_dir_all(&folder).map_err(|e| e.kind().to_string())?;
+    let mut command = tools.command(route.ytdlp.as_deref());
+    command.args([
+        "--quiet",
+        "--no-warnings",
+        "--no-progress",
+        "--skip-download",
+    ]);
+    command.args(["--no-playlist", "--write-subs", "--no-part"]);
+    command.args(["--sub-langs", "live_chat", "--sub-format", "json"]);
+    command.arg("--cache-dir").arg(&tools.cache);
+    if let Some(deno) = tools.deno.as_deref() {
+        command
+            .arg("--js-runtimes")
+            .arg(format!("deno:{}", deno.display()));
+    }
+    command.arg("--output").arg(folder.join("%(id)s.%(ext)s"));
+    command
+        .arg("--")
+        .arg(format!("https://www.youtube.com/watch?v={id}"));
+    let file = folder.join(format!("{id}.live_chat.json"));
+    let mut run = std::pin::pin!(ytdlp::output(command, LONGEST_RUN));
+    let (mut tail, mut ended, mut count) = (Tail::default(), None, 0);
+    while !stop.load(Ordering::Relaxed) && count < MAX_REPLAY_MESSAGES {
+        let wait = tokio::time::sleep(TAIL_EVERY);
+        if ended.is_none() {
+            tokio::select! {
+                done = &mut run => ended = Some(done),
+                () = wait => {}
+            }
+        } else {
+            wait.await;
+        }
+        let (lines, read) = tail.read(&file, ended.is_some());
+        let messages: Vec<ChatLine> = live_chat::lines(&lines).into_iter().map(line).collect();
+        count += messages.len();
+        if !messages.is_empty() {
+            let mut f = state.lock().expect("lock poisoned by a panic");
+            if !f.received {
+                f.replay =
+                    !lines.contains(r#""isLive":true"#) && !lines.contains(r#""isLive": true"#);
+            }
+            f.add(&messages);
+        }
+        if ended.is_some() && !read && lines.is_empty() {
+            break;
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+    let received = count > 0;
+    match ended {
+        Some(Err(e)) if !received => Err(e),
+        Some(Ok((status, _, _))) if !status.success() && !received => Err("yt-dlp".to_owned()),
+        _ => {
+            if !received {
+                state.lock().expect("lock poisoned by a panic").none = true;
+            }
+            Ok(())
+        }
+    }
+}
+
 /// Follows video [id]'s chat into [state] until [stop] or its end.
 async fn follow(id: String, all: bool, stop: Arc<AtomicBool>, state: Arc<Mutex<Follow>>) {
     let with =
@@ -329,9 +471,7 @@ async fn follow(id: String, all: bool, stop: Arc<AtomicBool>, state: Arc<Mutex<F
             let authors = std::mem::take(&mut answer.removed_authors);
             let restricted = answer.restricted.clone().or_else(|| restricted.clone());
             with(&mut |f| {
-                f.messages.extend(messages.iter().cloned());
-                let over = f.messages.len().saturating_sub(MAX_WAITING);
-                f.messages.drain(..over);
+                f.add(&messages);
                 f.removed.extend(removed.iter().cloned());
                 f.removed_authors.extend(authors.iter().cloned());
                 f.restricted.clone_from(&restricted);
@@ -368,6 +508,18 @@ async fn follow(id: String, all: bool, stop: Arc<AtomicBool>, state: Arc<Mutex<F
         Ok(())
     }
     .await;
+    let unread = result.is_err() && {
+        let f = state.lock().expect("lock poisoned by a panic");
+        !f.received
+    };
+    // The website's way failed before anything came: yt-dlp's.
+    let result = match result {
+        Err(e) if unread && !stop.load(Ordering::Relaxed) => {
+            crate::app_warn!("chat: not read directly; reading it through yt-dlp");
+            through_ytdlp(&id, &stop, &state).await.map_err(|_| e)
+        }
+        result => result,
+    };
     with(&mut |f| {
         f.done = true;
         if let Err(e) = &result {
@@ -669,5 +821,17 @@ mod tests {
                 (Some(120_000.0), "the drop")
             ]
         );
+    }
+
+    #[test]
+    fn a_written_file_is_read_line_by_line() {
+        let path = std::env::temp_dir().join(format!("lumtub-tail-{}", std::process::id()));
+        std::fs::write(&path, "one\ntw").unwrap();
+        let mut tail = Tail::default();
+        assert_eq!(tail.read(&path, false).0, "one\n");
+        std::fs::write(&path, "one\ntwo").unwrap();
+        assert_eq!(tail.read(&path, false), (String::new(), true));
+        assert_eq!(tail.read(&path, true), ("two".to_owned(), false));
+        let _ = std::fs::remove_file(&path);
     }
 }

@@ -28,6 +28,9 @@ struct Shared {
     reopening: bool,
     /// How many times YouTube refused its addresses.
     refusals: u32,
+    /// Until when quick start addresses are not asked for: they were refused
+    /// for a new visitor too.
+    quick_off: Option<Instant>,
 }
 
 /// How the addresses of a video are asked for.
@@ -45,6 +48,9 @@ pub(crate) enum Ask {
 /// The least time between two reopenings for broken data.
 const BROKEN_EVERY: Duration = Duration::from_secs(30);
 
+/// How long quick start stays off after that.
+const QUICK_OFF: Duration = Duration::from_secs(5 * 60);
+
 impl Shared {
     const fn new() -> Self {
         Self {
@@ -56,13 +62,19 @@ impl Shared {
             broken: None,
             reopening: false,
             refusals: 0,
+            quick_off: None,
         }
     }
 
     fn ask(&self, id: &str) -> Ask {
+        let quick = if self.quick_off.is_some_and(|until| Instant::now() < until) {
+            Ask::YtDlp
+        } else {
+            Ask::Quick
+        };
         match self.refusals {
-            _ if self.video != id => Ask::Quick,
-            0 => Ask::Quick,
+            _ if self.video != id => quick,
+            0 => quick,
             1 => Ask::NewVisitor,
             _ => Ask::YtDlp,
         }
@@ -203,6 +215,13 @@ impl Watch {
         if self.forbidden {
             // Not the relay's doing: other addresses are what is needed.
             shared.refusals += 1;
+            if shared.refusals == 2 {
+                shared.quick_off = Some(now + QUICK_OFF);
+            }
+            // A yt-dlp behind YouTube's latest change looks like this too.
+            if shared.refusals == 3 && !cfg!(test) {
+                lumtub_net::http::runtime().spawn(async { crate::published::newer().await });
+            }
         } else {
             shared.route.failed(self.refused, strict, now);
         }
@@ -379,7 +398,13 @@ mod tests {
             assert!(watch.said_in(&state, "curl", "HTTP error 403", false, &emit));
             assert!(watch.lost_in(&state, &emit));
             assert_eq!(lock(&state).ask("refused-test"), ask);
-            assert_eq!(lock(&state).ask("another"), Ask::Quick);
+            // Refused for a new visitor too: no quick start for a while.
+            let other = if ask == Ask::NewVisitor {
+                Ask::Quick
+            } else {
+                Ask::YtDlp
+            };
+            assert_eq!(lock(&state).ask("another"), other);
             assert_eq!(lock(&state).opened("refused-test"), None);
         }
         // Out of attempts, until the viewer tries again.
@@ -388,6 +413,8 @@ mod tests {
         assert_eq!(lock(&state).ask("refused-test"), Ask::YtDlp);
         assert!(Watch::default().lost_in(&state, &emit));
         lock(&state).opened("another");
+        assert_eq!(lock(&state).ask("another"), Ask::YtDlp);
+        lock(&state).quick_off = None;
         assert_eq!(lock(&state).ask("another"), Ask::Quick);
     }
 }

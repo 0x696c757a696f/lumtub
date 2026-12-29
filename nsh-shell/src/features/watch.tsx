@@ -27,6 +27,7 @@ import {
   type ViewStyle,
   keymap,
 } from 'nsh';
+import {Application} from 'nsh/desktop';
 import {currentWindow} from 'nsh/desktop';
 import {
   Church,
@@ -76,7 +77,7 @@ import {
   playingAt,
   type WatchTarget,
 } from '../app/nav';
-import {remember} from '../app/history';
+import {fillFromDetails, remember} from '../app/history';
 import {say} from '../app/say';
 import {quit} from '../app/sync';
 import {inTray, raise} from '../app/tray';
@@ -131,6 +132,10 @@ import {
   audioDelayMs,
   audioDevice,
   skipSilence,
+  strategy,
+  disabledCodecs,
+  audioQuality,
+  hdr,
   volumeBalance,
   upscaling,
   subtitlesOn,
@@ -169,6 +174,9 @@ import {
 } from '../app/decoding';
 import {droppedCap} from '../app/picture-health';
 import {flush, record, resumeAt, takeMoment} from '../app/progress';
+import {peekNext} from '../app/queue';
+import {scrollKeys, watchLists} from '../app/page-scroll';
+import {videoMenuOpen} from '../ui/VideoSelect';
 import {countWatching, flushWatchTime} from '../app/watch-time';
 import {learningState} from '../app/learning';
 import {LearningLine} from './learning-line';
@@ -528,6 +536,22 @@ export function WatchPage(props: {
     },
   );
   const id = () => ('video' in props.target ? props.target.video.id : '');
+  // Another strategy, codec, sound quality or HDR choice opens the playing
+  // video again where it is.
+  const formats = computed(() =>
+    [strategy(), disabledCodecs(), audioQuality(), hdr()].join(),
+  );
+  let openedWith = untracked(formats);
+  effect(() => {
+    const now = formats();
+    if (now === openedWith) return;
+    openedWith = now;
+    untracked(() => {
+      if (!id()) return;
+      resume.set(playingAt());
+      void playable.refetch();
+    });
+  });
   // The video before plays on while the next one's answer is on its way,
   // as that mostly takes a tenth of a second. A slow answer stops it, so
   // that the page does not play one video under the name of another.
@@ -612,8 +636,32 @@ export function WatchPage(props: {
     resume.set(0);
   };
   let recorded = 0;
+  /** The video and where it was last. */
+  let last: [string, number, number] | undefined;
+  const keepPlace = () => {
+    if (last) record(...last);
+    return flush();
+  };
+  effect(() => {
+    if (lifecycle() === 'background') untracked(() => void keepPlace());
+  });
+  cleanup(Application.on('quit', keepPlace));
+  /** How many seconds the video has played on end, and the video the next
+   * one was asked for behind. */
+  let steady = 0;
+  let asked = '';
+  const askNext = (position: number, playing: boolean) => {
+    const step = last?.[0] === id() ? position - last[1] : 0;
+    steady = playing && step >= 0 && step <= 2 ? steady + step : 0;
+    if (steady < 10 || asked === id()) return;
+    asked = id();
+    const next = peekNext();
+    if (next && !next.live) void Prefetch.rest(next.id);
+  };
   const playedTo = (position: number, duration: number, playing: boolean) => {
     if (id() !== answered) return;
+    askNext(position, playing);
+    last = 'video' in props.target ? [id(), position, duration] : undefined;
     if ('video' in props.target) noteWatching(id(), position, duration);
     if ('video' in props.target && !incognito())
       Scrobble.observe(
@@ -635,9 +683,12 @@ export function WatchPage(props: {
     if (Date.now() - recorded < RECORD_EVERY) return;
     recorded = Date.now();
     record(id(), position, duration);
+    const loaded = details();
+    if ('video' in props.target && loaded && !details.loading())
+      fillFromDetails(id(), loaded, duration);
   };
   cleanup(() => {
-    flush();
+    void keepPlace();
     flushWatchTime();
     // Leaving the video adds the stay to the account's YouTube history.
     finishWatching();
@@ -751,7 +802,9 @@ export function WatchPage(props: {
                 </If>
               }
             >
-              <Scroll style={{flex: 1}}>{info}</Scroll>
+              <Scroll {...scrollKeys(watchLists)} style={{flex: 1}}>
+                {info}
+              </Scroll>
             </If>
           );
         }}
@@ -1392,6 +1445,9 @@ function Playing(props: {
   const volumeOpen = signal(false);
   /** The last press on the picture was a finger's or a pen's (`_touched`). */
   const touched = signal(false);
+  /** Touch gestures: on phones, and after a finger or pen on a computer's
+   * touch screen. */
+  const fingered = () => touchFirst || (!tv() && touched());
   /** The picture's width over its height, once mpv knows it. */
   const aspect = signal(Number.NaN);
   /** The video's frames a second, 0 while unknown. */
@@ -1558,7 +1614,13 @@ function Playing(props: {
       // slip away under it leave nothing to find.
       if (screenReaderEnabled()) return;
       // Nor under an open panel.
-      if (playing() && !overBar() && !volumeOpen() && !beside())
+      if (
+        playing() &&
+        !overBar() &&
+        !volumeOpen() &&
+        !videoMenuOpen() &&
+        !beside()
+      )
         shown.set(false);
     }, controlsHide() * 1000);
   }
@@ -2244,7 +2306,9 @@ function Playing(props: {
   const study = createStudy({
     id: () => props.id,
     title: () => props.title,
-    live: () => Boolean(props.live) || (!learningMode() && !pauseEachLine()),
+    live: () =>
+      Boolean(props.live) ||
+      (!learningMode() && !pauseEachLine() && !skipSilence()),
     source: () => props.playable.source,
     first: subtitle,
     second: secondShown,
@@ -3162,7 +3226,7 @@ function Playing(props: {
           <If when={(!pictureUp() || soundOnly()) && state() !== 'error'}>
             <OpeningStill thumbnail={props.thumbnail} still={pictureUp()} />
           </If>
-          <If when={!pip() && !(touchFirst && !props.mini)}>
+          <If when={!pip() && !(fingered() && !props.mini)}>
             <View
               accessible={false}
               style={{
@@ -3188,7 +3252,7 @@ function Playing(props: {
               }}
             />
           </If>
-          <If when={touchFirst && !props.mini && !pip() && !locked()}>
+          <If when={fingered() && !props.mini && !pip() && !locked()}>
             <TouchSurface player={touchPlayer} />
           </If>
           <If when={locked() && !props.mini && !pip()}>

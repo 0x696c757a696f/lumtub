@@ -170,7 +170,10 @@ export function VideoGrid(props: {
       style={{flex: 1}}
       onLayout={e => measure(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
-      <If when={!tv()} else={<TvGrid {...props} onOpen={open} />}>
+      <If
+        when={!tv()}
+        else={<TvGrid {...props} width={width()} onOpen={open} />}
+      >
         {/* Cards built for a width not known yet would be built twice. */}
         <If when={width() > 0}>
           <If
@@ -269,13 +272,12 @@ export function VideoGrid(props: {
   );
 }
 
-/** Where a scrolled list is near enough its end to read more, in points. */
-const NEAR_END = 400;
-
 /** The grid on a TV (`TvGridDelegate`): as many cards of at least
  * `TV.cardWidth` as fit, room round each for a focused one to grow, the
- * rows in one scroll view the remote's focus scrolls. */
+ * rows in a list the remote's focus scrolls. */
 function TvGrid(props: {
+  /** The width the cards have. */
+  width: number;
   videos: VideoSummary[];
   onOpen: (video: VideoSummary) => void;
   onEnd?: () => void;
@@ -290,7 +292,7 @@ function TvGrid(props: {
   const videos = computed(() => props.videos);
   const reasons = computed(() => props.reasons);
   const watched = computed(() => props.watched);
-  const {width, measure} = measuredWidth('tv-grid');
+  const width = () => props.width;
   const columns = () =>
     Math.max(1, Math.floor((width() + TV.gap) / (TV.cardWidth + TV.gap)));
   const cardWidth = () => (width() - TV.gap * (columns() - 1)) / columns();
@@ -302,48 +304,52 @@ function TvGrid(props: {
       out.push(shown.slice(i, i + columns()));
     return out;
   };
+  const rowHeight = () =>
+    Math.round(
+      (width() > 0 ? cardWidth() : TV.cardWidth) * (9 / 16) +
+        CARD_TEXT * textGrowth() +
+        TV.gap * 1.5,
+    );
+  // A list of rows: only those near the window are built.
   return (
-    <Scroll
+    <List
+      each={width() > 0 ? rows() : []}
+      keyExtractor={row => row[0].id}
+      estimatedItemSize={rowHeight()}
+      onLoadMore={props.onEnd}
+      header={props.header}
+      footer={props.footer}
       style={{flex: 1}}
-      contentStyle={{paddingHorizontal: space.xl, paddingBottom: space.xl}}
+      contentClass="px-6 pb-6"
       ref={keys.ref}
-      onScroll={e => {
-        keys.onScroll(e);
-        if (e.contentSize.height - e.offset.y - e.size.height < NEAR_END)
-          props.onEnd?.();
-      }}
+      onScroll={keys.onScroll}
     >
-      {props.header}
-      <View
-        style={{gap: TV.gap * 1.5, paddingVertical: TV.gap}}
-        onLayout={e => measure(e.bounds.size.width)}
-      >
-        <Each
-          of={width() > 0 ? rows() : []}
-          key={(row: VideoSummary[]) => row[0].id}
+      {row => (
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: TV.gap,
+            paddingTop: TV.gap / 2,
+            paddingBottom: TV.gap,
+          }}
         >
-          {row => (
-            <View style={{flexDirection: 'row', gap: TV.gap}}>
-              <Each of={row()} key={(v: VideoSummary) => v.id}>
-                {video => (
-                  <TvVideoCard
-                    video={video()}
-                    width={cardWidth()}
-                    group=""
-                    onOpen={props.onOpen}
-                    onRemove={props.onRemove}
-                    removeLabel={props.removeLabel}
-                    reason={reasons()?.get(video().id)}
-                    watched={watched()?.get(video().id)}
-                  />
-                )}
-              </Each>
-            </View>
-          )}
-        </Each>
-      </View>
-      {props.footer}
-    </Scroll>
+          <Each of={row()} key={(v: VideoSummary) => v.id}>
+            {video => (
+              <TvVideoCard
+                video={video()}
+                width={cardWidth()}
+                group=""
+                onOpen={props.onOpen}
+                onRemove={props.onRemove}
+                removeLabel={props.removeLabel}
+                reason={reasons()?.get(video().id)}
+                watched={watched()?.get(video().id)}
+              />
+            )}
+          </Each>
+        </View>
+      )}
+    </List>
   );
 }
 

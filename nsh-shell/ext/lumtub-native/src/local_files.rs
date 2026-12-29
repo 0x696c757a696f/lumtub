@@ -12,6 +12,38 @@ use nsh_core::prelude::*;
 
 use crate::youtube::{message, on_core};
 
+/// Where an export is written before the user says where it goes: one file
+/// at a time, in the folder the share sheet may read.
+pub(crate) fn export_staging(name: &str) -> Result<PathBuf, String> {
+    let folder = nsh_core::data_dir()
+        .or_else(crate::ytdlp::app_root)
+        .ok_or("No data folder.")?
+        .join("exports");
+    if let Ok(old) = std::fs::read_dir(&folder) {
+        for entry in old.flatten() {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    Ok(folder.join(name))
+}
+
+/// Copies [from] to [to] through a temporary file beside it.
+fn copy_whole(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    let mut temp = to.as_os_str().to_owned();
+    temp.push(".tmp");
+    let temp = PathBuf::from(temp);
+    // The download folder may not be there before the first download.
+    if let Some(folder) = to.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::copy(from, &temp)
+        .and_then(|_| std::fs::rename(&temp, to))
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&temp);
+        })
+}
+
 /// The folders yt-dlp downloads and recordings use while they run.
 const FOR_DOWNLOADS: [&str; 2] = ["temp", "yt-dlp"];
 /// What Lumtub learned about videos and channels, kept beside the cache
@@ -177,15 +209,22 @@ impl LocalFiles {
         .await
     }
 
-    /// Writes [text], a settings backup, into the download folder as
-    /// `Lumtub_backup_YYYYMMDD.json`; its path.
-    pub async fn save_backup(text: String) -> Result<String, String> {
+    /// Puts the export written at [from] where the user chose, [to], or
+    /// in the download folder when that is empty; the file's path. It goes
+    /// through a temporary file, so a failed write never leaves half of it.
+    pub async fn save_export(from: String, to: String) -> Result<String, String> {
         on_core(async move {
-            let folder = PathBuf::from(crate::downloads::directory());
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-            let path = folder.join(format!("Lumtub_backup_{}.json", crate::downloads::today()));
-            std::fs::write(&path, text).map_err(|e| e.to_string())?;
-            Ok(path.display().to_string())
+            tokio::task::spawn_blocking(move || {
+                let to = match to.is_empty() {
+                    false => PathBuf::from(to),
+                    true => PathBuf::from(crate::downloads::directory())
+                        .join(PathBuf::from(&from).file_name().ok_or("No file.")?),
+                };
+                copy_whole(&PathBuf::from(from), &to).map_err(|e| e.to_string())?;
+                Ok(to.display().to_string())
+            })
+            .await
+            .map_err(|e| e.to_string())?
         })
         .await
     }
@@ -258,5 +297,17 @@ mod tests {
         assert_eq!(LocalFiles::format_bytes(1536.0), "1.5 KB");
         assert_eq!(LocalFiles::format_bytes(3.0 * 1048576.0), "3.0 MB");
         assert_eq!(LocalFiles::format_bytes(1.5 * 1073741824.0), "1.50 GB");
+    }
+
+    #[test]
+    fn an_export_is_copied_whole_where_it_was_asked_for() {
+        let folder = std::env::temp_dir().join(format!("lumtub-export-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let (from, to) = (folder.join("from.csv"), folder.join("to.csv"));
+        std::fs::write(&from, "a,b").unwrap();
+        super::copy_whole(&from, &to).unwrap();
+        assert_eq!(std::fs::read_to_string(&to).unwrap(), "a,b");
+        assert!(!folder.join("to.csv.tmp").exists());
+        let _ = std::fs::remove_dir_all(folder);
     }
 }

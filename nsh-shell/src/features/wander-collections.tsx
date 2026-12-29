@@ -1,5 +1,6 @@
 // The collections Wander picks from
 // (lib/ui/wander/wander_collections_page.dart).
+import {saveExport} from '../app/save-export';
 import {
   openUrl,
   Picker as FilePicker,
@@ -172,14 +173,15 @@ export function CollectionsPage() {
     dialog.set(undefined);
     const videos = playlists().find(l => l.id === FAVORITES)?.items ?? [];
     try {
-      const path = await Wander.export(
+      const made = await Wander.export(
         title,
         author,
         about,
         JSON.stringify(videos),
         today().replaceAll('-', ''),
       );
-      say(`${tr('Collection')}\n${path}`);
+      const path = await saveExport(made);
+      if (path) say(`${tr('Collection')}\n${path}`);
     } catch (error) {
       say(trMessage(error));
     }

@@ -6,8 +6,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use nsh_platform_linux::gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusConnection};
 use nsh_platform_linux::gtk4::gio::prelude::ApplicationExt;
+use nsh_platform_linux::gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusConnection};
 use nsh_platform_linux::gtk4::glib::prelude::*;
 use nsh_platform_linux::gtk4::glib::{Variant, VariantDict, variant::ObjectPath};
 
@@ -66,6 +66,8 @@ struct Data {
     bus: Option<DBusConnection>,
     registrations: Vec<gio::RegistrationId>,
     shown: Shown,
+    /// The file of [shown]'s thumbnail, once fetched.
+    art: Option<String>,
     /// MPRIS' `PlaybackStatus`: Playing, Paused or Stopped.
     status: &'static str,
     position: f64,
@@ -90,8 +92,8 @@ impl Data {
                 "xesam:artist",
                 &vec![self.shown.channel.clone()].to_variant(),
             );
-            if self.shown.thumbnail.starts_with("https://") {
-                dict.insert_value("mpris:artUrl", &self.shown.thumbnail.to_variant());
+            if let Some(art) = &self.art {
+                dict.insert_value("mpris:artUrl", &art.to_variant());
             }
             if self.duration > 0.0 {
                 dict.insert_value(
@@ -324,7 +326,18 @@ impl Controls for MediaControls {
         data.track += 1;
         data.duration = 0.0;
         data.position = 0.0;
+        data.art = None;
         data.changed(&["Metadata"]);
+        let (held, track) = (Arc::clone(&self.data), data.track);
+        crate::media_art::fetch(&shown.thumbnail, move |path| {
+            let mut data = held.lock().expect("lock poisoned by a panic");
+            if data.track == track {
+                data.art = gio::glib::filename_to_uri(path, None)
+                    .ok()
+                    .map(|uri| uri.to_string());
+                data.changed(&["Metadata"]);
+            }
+        });
     }
 
     /// The player's state (REQUIREMENTS.md section 2) as MPRIS' status.

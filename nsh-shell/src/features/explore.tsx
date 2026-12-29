@@ -679,22 +679,24 @@ function ManageZones(props: {place: Place; name: string; onClose: () => void}) {
   );
 }
 
+// Where Explore was left, kept for the session (`ExploreController`).
+/** The section shown: a half, or a tab of Religion & faith or Academia. */
+const section = signal<ExploreSectionId>('popular');
+/** Wander, the third half (`_wanderSegment`): collections, not a feed. */
+const wandering = signal(false);
+/** The zone shown in each section, by key. */
+const picked = signal<Partial<Record<ExploreSectionId, string>>>({});
+/** The sub-category chosen, and the one in it, by key. */
+const subKey = signal<string | null>(null);
+const innerKey = signal<string | null>(null);
+const mode = signal('popular');
+const period = signal('any');
+const duration = signal('any');
+
 /** Explore (lib/ui/pages/explore_page.dart): videos and live streams by
  * zone and sub-category, most watched over a period, newest, or long; on a
  * wide page the zones are a column down the left. */
 export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
-  /** The section shown: a half, or a tab of Religion & faith or Academia. */
-  const section = signal<ExploreSectionId>('popular');
-  /** Wander, the third half (`_wanderSegment`): collections, not a feed. */
-  const wandering = signal(false);
-  /** The zone shown in each section, by key. */
-  const picked = signal<Partial<Record<ExploreSectionId, string>>>({});
-  /** The sub-category chosen, and the one in it, by key. */
-  const subKey = signal<string | null>(null);
-  const innerKey = signal<string | null>(null);
-  const mode = signal('popular');
-  const period = signal('any');
-  const duration = signal('any');
   const {width, measure} = measuredWidth('explore');
   const dialog = signal<
     {add: Place} | {manage: Place; name: string} | 'all' | 'filters' | null

@@ -2978,6 +2978,7 @@ function groupEntries(id: string): Entry[] {
                   : tr('Needs Save playback position in Privacy settings')
               }
               checked={resumePlayback()}
+              disabled={!recordProgress()}
               onChange={useResumePlayback}
             />
           ),
@@ -3977,6 +3978,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SettingRow
               icon="fastForward"
+              disabled={!keyboardControls()}
               title={tr('Seek duration')}
               subtitle={tr(
                 '{0}: {1} s',
@@ -3999,6 +4001,7 @@ function groupEntries(id: string): Entry[] {
           row: () => (
             <SettingRow
               icon="caretDoubleRight"
+              disabled={!keyboardControls()}
               title={tr('Long seek duration')}
               subtitle={tr(
                 '{0}: {1} s',
@@ -4829,34 +4832,7 @@ function groupEntries(id: string): Entry[] {
           title: tr('Hardware decoding mode'),
           words:
             'hwdec D3D11VA D3D12VA DXVA2 NVDEC Vulkan AMF QSV VA-API VideoToolbox',
-          row: () => {
-            // Only this graphics card's decoders; the chosen one stays shown.
-            const offered = [...Playback.decoders(), hwdec()];
-            return (
-              <SettingRow
-                icon="circuitry"
-                title={tr('Hardware decoding mode')}
-                subtitle={
-                  hwdec() === 'no'
-                    ? tr('Hardware decoding off')
-                    : tr(
-                        "Current: {0} (this is mpv's --hwdec, tried in order)",
-                        hwdec(),
-                      )
-                }
-                pick={{
-                  items: DECODERS.filter(
-                    d => d.id !== 'no' && offered.includes(d.id),
-                  ).map(d => ({
-                    value: d.id,
-                    title: tr(d.name),
-                  })),
-                  value: hwdec() === 'no' ? 'auto-safe' : hwdec(),
-                  onChange: v => usePlayback({hwdec: v}),
-                }}
-              />
-            );
-          },
+          row: () => <DecoderOrderRow />,
         },
         {
           title: tr('Decode directly to video memory'),
@@ -5232,6 +5208,7 @@ function groupEntries(id: string): Entry[] {
         },
         {
           title: tr('Skins'),
+          words: `${tr('skin theme y2k retro aero chrome pixel classic window frame title bar menu bar')} ${tr('color scheme theme rice paper candlelight ink bamboo rime pine soot night voyage dusk hills falling petals sandstone high contrast')} ${tr('Custom color')} ${tr('theme color palette dynamic color')} ${tr('Theme mode')} ${tr('dark light sunrise sunset schedule night')}`,
           row: () => (
             <SettingRow
               icon="paintBrush"
@@ -5681,6 +5658,97 @@ function groupEntries(id: string): Entry[] {
 
 /** Clear local data (`_ClearDataDialog`): what to remove, the kinds that
  * leave no settings to redo chosen to start with. */
+/** mpv's hardware decoders, several of them tried in the order they were
+ * ticked (`OrderedMultiSelectDialog`). */
+function DecoderOrderRow() {
+  const open = signal(false);
+  const chosen = signal<string[]>([]);
+  // Only this graphics card's decoders; a chosen one of another maker's is
+  // dropped when the list is saved.
+  const offered = () => {
+    const names = Playback.decoders();
+    return DECODERS.filter(d => d.id !== 'no' && names.includes(d.id));
+  };
+  const show = () => {
+    const names = offered().map(d => d.id);
+    chosen.set(
+      hwdec()
+        .split(',')
+        .filter(name => names.includes(name)),
+    );
+    open.set(true);
+  };
+  const label = (id: string, name: string) => {
+    const at = chosen().indexOf(id);
+    return at < 0 ? tr(name) : `${at + 1}. ${tr(name)}`;
+  };
+  return (
+    <>
+      <SettingRow
+        icon="circuitry"
+        title={tr('Hardware decoding mode')}
+        subtitle={
+          hwdec() === 'no'
+            ? tr('Hardware decoding off')
+            : tr(
+                "Current: {0} (this is mpv's --hwdec, tried in order)",
+                hwdec(),
+              )
+        }
+        disabled={hwdec() === 'no'}
+        onPress={show}
+      />
+      <Modal
+        open={open()}
+        title={tr('Hardware decoding mode')}
+        onClose={() => open.set(false)}
+        actions={
+          <>
+            <Button
+              label={tr('Cancel')}
+              variant="ghost"
+              onPress={() => dismiss(() => open.set(false))}
+            />
+            <Button
+              label={tr('OK')}
+              disabled={chosen().length === 0}
+              onPress={() => {
+                usePlayback({hwdec: chosen().join(',')});
+                open.set(false);
+              }}
+            />
+          </>
+        }
+      >
+        <View>
+          <Each of={offered()} key={(d: (typeof DECODERS)[number]) => d.id}>
+            {d => (
+              <Tick
+                checked={chosen().includes(d().id)}
+                label={label(d().id, d().name)}
+                onChange={on =>
+                  chosen.set(
+                    on
+                      ? [...chosen(), d().id]
+                      : chosen().filter(id => id !== d().id),
+                  )
+                }
+              >
+                <Text
+                  class="text-popover-foreground"
+                  style={{fontSize: type.body}}
+                >
+                  {label(d().id, d().name)}
+                </Text>
+              </Tick>
+            )}
+          </Each>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
 function ClearLocalDataRow() {
   const open = signal(false);
   const chosen = signal<LocalData[]>([]);

@@ -3,6 +3,8 @@
 // the study going on and the learner's takes. What each step does is the
 // Rust side's (`Study`, `Shadow`); this moves the player as it says and
 // keeps what the drawer and the bar draw.
+import {touchFirst} from '../app/form';
+import {saveExport} from '../app/save-export';
 import {cleanup, effect, resource, signal, untracked} from 'nsh';
 import {
   Shadow,
@@ -319,6 +321,7 @@ export function createStudy(host: StudyHost) {
     await Promise.all(rows.map(cut));
     try {
       const saved = await Shadow.export(what, host.id());
+      if (!(await saveExport(saved.path)) && !touchFirst) return;
       say(
         saved.partial
           ? tr(

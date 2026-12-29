@@ -1,4 +1,5 @@
 import {
+  cleanup,
   computed,
   effect,
   type JSX,
@@ -7,7 +8,7 @@ import {
   untracked,
   View,
 } from 'nsh';
-import type {SearchPage, VideoSummary} from 'lumtub-native';
+import {Network, type SearchPage, type VideoSummary} from 'lumtub-native';
 import {
   ErrorBanner,
   Notice,
@@ -75,6 +76,13 @@ export function FeedFailures() {
 }
 
 const notLoaded = (why: string) => tr("Couldn't load: {0}", why);
+
+/** Waits before an empty first page is read again, in milliseconds. */
+const EMPTY_AGAIN = [3000, 10_000];
+
+/** The lists waiting to try again: one that loads shows the network is back
+ * and sends them at once. */
+const failing = new Set<() => void>();
 
 /** A grid of videos loaded a page at a time (see [PagedList]). */
 export function Feed<P extends SearchPage>(props: {
@@ -169,9 +177,47 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
    * is not shown while the new one loads. */
   const shownKey = signal<string | null>(null);
 
+  /** Retries after failures and after empty first pages, so far. */
+  let tries = 0;
+  let empties = 0;
+  let tried = props.key;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stopRetry = () => {
+    clearTimeout(timer);
+    failing.delete(again);
+  };
+  function again() {
+    stopRetry();
+    if (moreError() !== null) {
+      moreError.set(null);
+      void loadMore();
+    } else {
+      first.refetch();
+    }
+  }
+  const retryLater = (error: unknown) => {
+    const wait = Network.retryAfter(String(error), tries);
+    if (wait == null) return;
+    stopRetry();
+    tries += 1;
+    failing.add(again);
+    timer = setTimeout(again, wait);
+  };
+  const succeeded = () => {
+    tries = 0;
+    for (const other of [...failing]) other();
+  };
+  cleanup(stopRetry);
+
   const first = resource(
     () => props.key,
     async () => {
+      stopRetry();
+      if (tried !== props.key) {
+        tried = props.key;
+        tries = 0;
+        empties = 0;
+      }
       more.set([]);
       pages.set(1);
       done.set(false);
@@ -192,6 +238,22 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
   effect(() => {
     if (!first.loading() && !first.error() && goesOn)
       untracked(() => void loadMore());
+  });
+
+  effect(() => {
+    if (first.loading()) return;
+    const error = first.error();
+    untracked(() => {
+      if (error) return retryLater(error);
+      const page = first();
+      if (!page) return;
+      succeeded();
+      const nothing =
+        !page.partial && !page.continuation && props.items(page).length === 0;
+      if (nothing && !props.live && empties < EMPTY_AGAIN.length) {
+        timer = setTimeout(() => first.refetch(), EMPTY_AGAIN[empties++]);
+      }
+    });
   });
 
   const loaded = (): T[] => {
@@ -235,12 +297,16 @@ export function PagedList<P extends Paged, T extends {id: string}>(props: {
         more.set([...more(), ...fresh]);
         continuation.set(page.continuation ?? null);
         pages.set(pages() + 1);
+        succeeded();
         part = page.partial ? props.next(pages(), continuation()) : null;
         // A load that stopped to be asked is gone on with (Keep looking).
         if (!part && fresh.length === 0 && !props.halt?.()) done.set(true);
       }
     } catch (error) {
-      if (props.key === asked) moreError.set(error);
+      if (props.key === asked) {
+        moreError.set(error);
+        retryLater(error);
+      }
     } finally {
       loadingMore.set(false);
     }

@@ -29,6 +29,9 @@ import {
   Translate,
 } from 'lumtub-native';
 import {keep} from './keep';
+import {orderVideos} from './list-order';
+import {playlist} from './playlists';
+import {followOrder} from './queue';
 
 const DEFAULTS = JSON.parse(Preferences.defaults()) as Record<string, unknown>;
 /** The signals kept across runs, by the names the Rust side gives them. */
@@ -1051,10 +1054,18 @@ export function useVideoOrder(id: string, order: string): void {
   delete rest[id];
   videoOrders.set(order === 'added' ? rest : {...rest, [id]: order});
   save();
+  const saved = playlist(id)?.items;
+  if (!saved) return;
+  const items = orderVideos(saved, order);
+  followOrder(id, () =>
+    reversedPlaylists().includes(id) ? [...items].reverse() : items,
+  );
 }
 
 /** Shows list [id] last to first, or as it is (`setReversed`). */
 export function useReversed(id: string, reversed: boolean): void {
+  if (reversedPlaylists().includes(id) !== reversed)
+    followOrder(id, now => [...now].reverse());
   reversedPlaylists.set([
     ...reversedPlaylists().filter(other => other !== id),
     ...(reversed ? [id] : []),

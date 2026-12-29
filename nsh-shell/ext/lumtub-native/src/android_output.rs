@@ -201,7 +201,7 @@ impl Output {
         self.watch = None;
         self.shot = None;
         if !self.straight && std::mem::take(&mut self.decoder_chosen) {
-            mpv.set_property("hwdec", crate::playback::settings().hwdec);
+            mpv.set_property("hwdec", &crate::playback::settings().decoders());
         }
     }
 
@@ -281,11 +281,11 @@ impl Output {
         crate::app_info!("player: libmpv draws the picture again");
         // Copied back, libmpv converts an HDR picture's colours itself.
         let decoder = if is_hdr_transfer(transfer) {
-            COPY_BACK
+            COPY_BACK.to_owned()
         } else {
-            crate::playback::settings().hwdec
+            crate::playback::settings().decoders()
         };
-        self.leave(mpv, decoder);
+        self.leave(mpv, &decoder);
     }
 
     fn pass(&mut self, mpv: &Mpv, playing: bool) {

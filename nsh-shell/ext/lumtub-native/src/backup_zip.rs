@@ -8,8 +8,6 @@
 //! adds to the lists here is worked out in backup_merge.rs, and the Flutter
 //! app's settings become this app's in `lumtub_settings::flutter_settings`.
 
-use std::path::PathBuf;
-
 use lumtub_settings::learning_backup::{self, Export};
 use lumtub_settings::{backup_merge, flutter_settings, synced_storage};
 use nsh_core::prelude::*;
@@ -64,9 +62,8 @@ impl BackupZip {
         blocking(move || {
             let kept = serde_json::from_value(settings["storage"].clone()).unwrap_or_default();
             settings["library"] = synced_storage::library(&kept);
-            let folder = PathBuf::from(crate::downloads::directory());
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-            let out = folder.join(format!("Lumtub_backup_{}.zip", crate::downloads::today()));
+            let name = format!("Lumtub_backup_{}.zip", crate::downloads::today());
+            let out = crate::local_files::export_staging(&name)?;
             learning_backup::export(&Export {
                 out: &out,
                 settings: Some(&settings),

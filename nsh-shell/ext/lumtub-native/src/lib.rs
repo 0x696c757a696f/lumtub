@@ -134,6 +134,8 @@ mod list_order;
 mod local_files;
 mod local_video;
 mod looks;
+#[cfg(any(windows, target_os = "linux"))]
+mod media_art;
 #[cfg(windows)]
 mod memory_trim;
 mod mini_player;
@@ -273,6 +275,44 @@ mod x11_mode;
 mod youtube;
 mod ytdlp;
 mod zip;
+
+/// DLLs load only from Lumtub's own folder, System32 and folders added with
+/// AddDllDirectory, never from the current folder or PATH, where a planted
+/// DLL of the same name would run inside Lumtub; images from network shares
+/// or with a low integrity label are refused. Run before `main`.
+#[cfg(windows)]
+mod harden {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetDefaultDllDirectories(flags: u32) -> i32;
+        fn SetDllDirectoryW(path: *const u16) -> i32;
+        fn SetProcessMitigationPolicy(policy: i32, buffer: *const u32, length: usize) -> i32;
+    }
+
+    /// The application folder, user folders and System32.
+    const SEARCH: u32 = 0x200 | 0x400 | 0x800;
+    /// `ProcessImageLoadPolicy`, with NoRemoteImages and
+    /// NoLowMandatoryLabelImages.
+    const IMAGE_LOAD: i32 = 10;
+    const NO_REMOTE_NO_LOW: u32 = 0b11;
+
+    extern "C" fn process() {
+        let empty = [0u16];
+        // SAFETY: kernel32 calls with constants and pointers to locals that
+        // outlive them; a failure leaves the default in place.
+        unsafe {
+            SetDefaultDllDirectories(SEARCH);
+            SetDllDirectoryW(empty.as_ptr());
+            SetProcessMitigationPolicy(IMAGE_LOAD, &NO_REMOTE_NO_LOW, size_of::<u32>());
+        }
+    }
+
+    // SAFETY: the section holds pointers the C runtime calls before `main`;
+    // `process` needs nothing of Rust's runtime.
+    #[used]
+    #[unsafe(link_section = ".CRT$XCU")]
+    static BEFORE_MAIN: extern "C" fn() = process;
+}
 
 use nsh_core::prelude::*;
 

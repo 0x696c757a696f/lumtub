@@ -169,7 +169,7 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
 }
 
 /// [url] asking YouTube for its translation into [target] (`tlang`).
-fn translated_url(url: &str, target: &str) -> String {
+pub(crate) fn translated_url(url: &str, target: &str) -> String {
     let (base, query) = url.split_once('?').unwrap_or((url, ""));
     let mut kept: Vec<&str> = query
         .split('&')

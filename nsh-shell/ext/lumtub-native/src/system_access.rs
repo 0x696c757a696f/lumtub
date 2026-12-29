@@ -31,6 +31,107 @@ impl Default for SystemAccess {
     }
 }
 
+/// Whether the system asks for high contrast (Windows' high contrast
+/// themes, iOS's Increase Contrast).
+pub(crate) fn high_contrast() -> bool {
+    contrast::on()
+}
+
+#[cfg(windows)]
+mod contrast {
+    #[repr(C)]
+    struct HighContrast {
+        size: u32,
+        flags: u32,
+        scheme: *mut u16,
+    }
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SystemParametersInfoW(action: u32, param: u32, data: *mut HighContrast, ini: u32)
+        -> i32;
+    }
+
+    pub(super) fn on() -> bool {
+        const GET_HIGH_CONTRAST: u32 = 0x42;
+        const HIGH_CONTRAST_ON: u32 = 1;
+        let size = size_of::<HighContrast>() as u32;
+        let mut found = HighContrast {
+            size,
+            flags: 0,
+            scheme: std::ptr::null_mut(),
+        };
+        // SAFETY: the documented call with a struct of the size it is told.
+        let read = unsafe { SystemParametersInfoW(GET_HIGH_CONTRAST, size, &mut found, 0) };
+        read != 0 && found.flags & HIGH_CONTRAST_ON != 0
+    }
+}
+
+#[cfg(target_os = "ios")]
+mod contrast {
+    #[link(name = "UIKit", kind = "framework")]
+    unsafe extern "C" {
+        fn UIAccessibilityDarkerSystemColorsEnabled() -> objc2::runtime::Bool;
+    }
+
+    pub(super) fn on() -> bool {
+        // SAFETY: UIKit's documented call, which has no arguments.
+        unsafe { UIAccessibilityDarkerSystemColorsEnabled() }.as_bool()
+    }
+}
+
+#[cfg(not(any(windows, target_os = "ios")))]
+mod contrast {
+    pub(super) fn on() -> bool {
+        false
+    }
+}
+
+/// Makes a theme's colours those of high contrast: a black or white page,
+/// borders and second-rank words as strong as the text.
+pub(crate) fn contrasted(theme: &mut serde_json::Value) {
+    for (mode, page) in [("light", "#ffffff"), ("dark", "#000000")] {
+        let Some(side) = theme["cssVars"][mode].as_object_mut() else {
+            continue;
+        };
+        let Some(text) = side.get("foreground").cloned() else {
+            continue;
+        };
+        side.insert("background".into(), page.into());
+        side.insert("border".into(), text.clone());
+        side.insert("muted-foreground".into(), text);
+    }
+}
+
+/// `#rrggbb` as Windows' `COLORREF` (0x00bbggrr).
+#[cfg(any(windows, test))]
+fn colorref(css: &str) -> Option<u32> {
+    let rgb = u32::from_str_radix(css.strip_prefix('#')?.get(..6)?, 16).ok()?;
+    Some(rgb.swap_bytes() >> 8)
+}
+
+#[cfg(windows)]
+fn tint(color: &str) {
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmSetWindowAttribute(
+            window: *mut std::ffi::c_void,
+            attribute: u32,
+            value: *const u32,
+            size: u32,
+        ) -> i32;
+    }
+    /// `DWMWA_CAPTION_COLOR`, Windows 11's.
+    const CAPTION_COLOR: u32 = 35;
+    if let (Some(color), Some(window)) = (colorref(color), crate::smtc::app_window()) {
+        // SAFETY: the window is this thread's own; an older Windows answers
+        // with an error and keeps its colour.
+        unsafe {
+            DwmSetWindowAttribute(window.0, CAPTION_COLOR, &color, size_of::<u32>() as u32);
+        }
+    }
+}
+
 /// The phone's accessibility settings.
 #[module]
 pub struct SystemSettings;
@@ -40,6 +141,14 @@ impl SystemSettings {
     /// What the system asks for now; nothing on a computer.
     pub fn access() -> SystemAccess {
         access()
+    }
+
+    /// Gives the system's title bar the page colour, `#rrggbb` (Windows).
+    pub fn tint_title_bar(color: String) {
+        #[cfg(windows)]
+        tint(&color);
+        #[cfg(not(windows))]
+        let _ = color;
     }
 }
 
@@ -236,3 +345,15 @@ mod platform {
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
 use platform::{access, saving};
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn high_contrast_and_the_title_bar_colour() {
+        assert_eq!(super::colorref("#102030"), Some(0x0030_2010));
+        let mut theme = serde_json::json!({"cssVars": {"dark": {"foreground": "#eeeeee"}}});
+        super::contrasted(&mut theme);
+        assert_eq!(theme["cssVars"]["dark"]["background"], "#000000");
+        assert_eq!(theme["cssVars"]["dark"]["border"], "#eeeeee");
+    }
+}

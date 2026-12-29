@@ -8,7 +8,9 @@ import type {
   PostSummary,
   VideoSummary,
 } from 'lumtub-native';
+import {takeBack} from './back-hold';
 import {touchFirst} from './form';
+import {restoreQueue} from './queue';
 import {tv} from './tv';
 
 /** What the player plays: a video, or a downloaded or local file. */
@@ -138,9 +140,11 @@ export function previousPage(): Page | undefined {
 
 /** Goes back a page; false when there is nowhere to go. */
 export function back(): boolean {
+  if (takeBack()) return true;
   const previous = backStack.pop();
   if (!previous) return false;
   popped = previous;
+  if (previous.name === 'watch') restoreQueue(previous);
   page.set(previous);
   return true;
 }

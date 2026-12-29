@@ -131,6 +131,13 @@ export async function refreshFeed(): Promise<void> {
   }
 }
 
+/** "For you" is gathering: the videos kept from the last launch, else the
+ * feed read now. */
+export async function feedForYou(): Promise<void> {
+  if (read().length === 0) await restore();
+  if (read().length === 0 && !feedLoading()) await refreshFeed();
+}
+
 /** Subscriptions opened: reads the feed when it was never read for these
  * channels, or when automatic refresh is on and the interval has passed. */
 export async function openFeed(): Promise<void> {

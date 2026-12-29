@@ -19,6 +19,7 @@ import {
   useShortcutReset,
   volumeStep,
 } from '../app/preferences';
+import {keyboardControls} from '../app/preferences';
 import {keysOf, recordingKey, shortcutKeys} from '../app/shortcuts';
 import {Button, dismiss, Modal, space, type} from '../ui';
 import {SettingRow} from './setting-tiles';
@@ -273,6 +274,7 @@ function ShortcutSettings(props: {onDone: () => void}) {
         as="sheet"
         open
         title={tr('Customize shortcuts')}
+        disabled={!keyboardControls()}
         width={WIDTH}
         onClose={props.onDone}
         actions={

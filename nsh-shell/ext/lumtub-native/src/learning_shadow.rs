@@ -516,9 +516,7 @@ fn export(what: u8, video: &str) -> Result<Exported, String> {
             .collect();
         mic::join(&parts, GAP)?
     };
-    let folder = PathBuf::from(crate::downloads::directory());
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    let path = folder.join(name);
+    let path = crate::local_files::export_staging(&name)?;
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     Ok(Exported {
         path: path.to_string_lossy().into_owned(),

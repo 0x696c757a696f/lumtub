@@ -488,16 +488,12 @@ fn written_cues(cues: &[Cue], srt: bool) -> String {
     out
 }
 
-/// The subtitles video [id] offers, from the info yt-dlp left beside
-/// [stem], else read again.
-async fn tracks_of(id: &str, stem: &str) -> Vec<Track> {
-    let beside = std::fs::read(format!("{stem}.info.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-        .map(|info| from_info(&info))
-        .unwrap_or_default();
-    if !beside.is_empty() {
-        return beside;
+/// The subtitles video [id] offers, from yt-dlp's `info` of the run, else
+/// read again.
+async fn tracks_of(id: &str, info: &Value) -> Vec<Track> {
+    let run = from_info(info);
+    if !run.is_empty() {
+        return run;
     }
     if download_choice::DownloadFormats::read(id.to_owned())
         .await
@@ -511,7 +507,13 @@ async fn tracks_of(id: &str, stem: &str) -> Vec<Track> {
 /// The subtitles of a download beside [stem]: those its [selection]
 /// picked, written now, else those yt-dlp saved (`_subtitlesFor`).
 /// [styled] writes ASS copies too, for a file joined into MKV or MP4.
-async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>, styled: bool) -> Vec<Text> {
+async fn subtitles_for(
+    id: &str,
+    stem: &str,
+    selection: Option<&Value>,
+    styled: bool,
+    info: &Value,
+) -> Vec<Text> {
     let Some(picked) = picked_of(selection) else {
         return side_subtitles(Path::new(stem))
             .into_iter()
@@ -525,7 +527,7 @@ async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>, styled: 
     if picked.tracks.is_empty() && picked.pair.is_none() {
         return Vec::new();
     }
-    let tracks = tracks_of(id, stem).await;
+    let tracks = tracks_of(id, info).await;
     let o = options();
     let mut loaded: HashMap<usize, Option<String>> = HashMap::new();
     let mut load = async |pick: &Pick| -> Option<(Track, String)> {
@@ -721,15 +723,11 @@ fn shift_side_subtitles(stem: &str, moved: &HashSet<String>, cut: &[(i64, i64)])
     }
 }
 
-/// Cuts yt-dlp's `.info.json` beside [media] down to what the watch page
-/// shows and adds the SponsorBlock [segments], times moved past [cut]
+/// Saves beside [media], as its `.info.json`, what of yt-dlp's `full` info
+/// the watch page shows, with no stream address, and adds the SponsorBlock [segments], times moved past [cut]
 /// (`_writeSidecar`).
-fn write_sidecar(media: &str, segments: &[(f64, f64, String)], cut: &[(i64, i64)]) {
+fn write_sidecar(media: &str, full: &Value, segments: &[(f64, f64, String)], cut: &[(i64, i64)]) {
     let path = Path::new(media).with_extension("info.json");
-    let full: Map<String, Value> = std::fs::read(&path)
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default();
     let mut out = Map::new();
     for key in SIDECAR_KEYS {
         let Some(value) = full.get(key).filter(|v| !v.is_null()) else {
@@ -777,6 +775,7 @@ fn write_sidecar(media: &str, segments: &[(f64, f64, String)], cut: &[(i64, i64)
 /// [files]: joins the two streams of a joined one with its subtitles,
 /// title and cover into [container], writes the subtitles picked beside a
 /// single file and the offline info; the file's path.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn finish(
     id: &str,
     title: &str,
@@ -785,12 +784,13 @@ pub(crate) async fn finish(
     joins: bool,
     container: &str,
     stem_of: fn(&str) -> Option<&str>,
+    info: Value,
 ) -> Result<String, String> {
     let (path, cut, fetched) = match files.as_slice() {
         [single] if !joins => {
             if picked_of(selection).is_some() {
                 let stem = Path::new(single).with_extension("");
-                subtitles_for(id, &stem.to_string_lossy(), selection, false).await;
+                subtitles_for(id, &stem.to_string_lossy(), selection, false, &info).await;
             }
             (single.clone(), Vec::new(), None)
         }
@@ -818,7 +818,7 @@ pub(crate) async fn finish(
                     }
                 }
             };
-            let subtitles = subtitles_for(id, &stem, selection, container != "webm").await;
+            let subtitles = subtitles_for(id, &stem, selection, container != "webm", &info).await;
             let styled: Vec<(String, String)> = subtitles
                 .iter()
                 .filter_map(|s| Some((s.path.clone(), s.ass.clone()?)))
@@ -894,7 +894,7 @@ pub(crate) async fn finish(
         Some(segments) => segments,
         None => segments(id).await,
     };
-    write_sidecar(&path, &segments, &cut);
+    write_sidecar(&path, &info, &segments, &cut);
     Ok(path)
 }
 
@@ -989,5 +989,17 @@ mod tests {
         );
         assert!(picked.srt);
         assert_eq!(picked.pair.unwrap().0.language, "zh-Hans");
+    }
+
+    #[test]
+    fn the_info_beside_a_file_holds_no_stream_address() {
+        let media = std::env::temp_dir().join(format!("lumtub-side-{}.mp4", std::process::id()));
+        let info = serde_json::json!({"id": "v", "url": "u", "formats": [{"url": "u"}],
+            "requested_formats": [{"url": "u"}], "subtitles": {"en": [{"url": "u"}]}});
+        write_sidecar(&media.to_string_lossy(), &info, &[], &[]);
+        let beside = media.with_extension("info.json");
+        let saved = std::fs::read_to_string(&beside).unwrap();
+        assert!(saved.contains("\"id\":\"v\"") && !saved.contains("url\""));
+        let _ = std::fs::remove_file(beside);
     }
 }

@@ -136,8 +136,8 @@ mod session {
     use std::sync::atomic::{AtomicU32, Ordering};
 
     use nsh_platform_linux::gtk4::gio::{self, BusType, Cancellable, DBusCallFlags};
-    use nsh_platform_linux::gtk4::glib::{MainContext, MainLoop, Variant};
     use nsh_platform_linux::gtk4::glib::prelude::ToVariant;
+    use nsh_platform_linux::gtk4::glib::{MainContext, MainLoop, Variant};
 
     use super::{minimize_script, script, script_id};
 

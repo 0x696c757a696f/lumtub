@@ -2,8 +2,10 @@
 // the font stacks for the language shown (Skins.theme, from the Rust side).
 import {
   cleanup,
+  colorScheme,
   effect,
   lifecycle,
+  platform,
   setColorScheme,
   setTheme,
   signal,
@@ -17,6 +19,7 @@ import {
   Skins,
   Sun,
   type SunToday,
+  SystemSettings,
   WarmLight,
 } from 'lumtub-native';
 import {language, tr} from './l10n';
@@ -375,6 +378,11 @@ export async function startAppearance(): Promise<void> {
     skinRevision();
     fontPacks();
     const id = skin();
+    // A skin of the user's own may bring font files, registered once each.
+    if (ownSkins().includes(id))
+      void Skins.loadFonts(id).then(more => {
+        if (more) fontPacks.set(untracked(fontPacks) + 1);
+      });
     // The colours are nsh-m3's Material 3 scheme in the Legacy look and
     // while an accent is chosen; the Legacy look's controls are nsh-m3's.
     const scheme =
@@ -389,7 +397,14 @@ export async function startAppearance(): Promise<void> {
       untracked(forgetSkinDrawings);
     }
     try {
-      setTheme(JSON.parse(Skins.theme(id, font(), language(), pureBlack())));
+      const theme = JSON.parse(
+        Skins.theme(id, font(), language(), pureBlack()),
+      );
+      setTheme(theme);
+      if (platform.os === 'windows') {
+        const side = colorScheme() === 'dark' ? 'dark' : 'light';
+        SystemSettings.tintTitleBar(theme.cssVars[side].background);
+      }
     } catch (error) {
       console.warn(`skin ${id} was not applied: ${String(error)}`);
     }

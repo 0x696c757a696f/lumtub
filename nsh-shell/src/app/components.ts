@@ -2,23 +2,24 @@
 // `checkUpdates`): checked a few seconds after the start once a day with
 // "Check for component updates automatically", and always when one is
 // missing. What Lumtub publishes between releases is looked for with it.
-import {signal, untracked} from 'nsh';
+import {effect, lifecycle, platform, signal, untracked} from 'nsh';
 import {Components, Logs, Published, type ComponentStatus} from 'lumtub-native';
 import {tr} from './l10n';
+import {playing} from './nav';
 import {autoCheckUpdates} from './preferences';
 import {say} from './say';
 
 /** How long after the start the first check runs. */
 const FIRST_CHECK_MS = 8000;
+/** Waits between the tries for a yt-dlp the first start could not get
+ * (`missingYtDlpWaits`), each with up to a fifth of jitter. */
+const MISSING_WAITS_MS = [0.5, 1, 2, 4, 8, 15, 15, 15].map(m => m * 60_000);
 /** How often an app left open looks again. */
 const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
 
 export const componentStatus = signal<ComponentStatus>(Components.status());
 /** Whether the first start still waits for yt-dlp (`_SetupView`). */
 export const settingUp = signal(Components.firstRun());
-/** What went wrong installing the components for the first time, a
- * message; empty while nothing did. */
-export const setupError = signal('');
 /** What the last check said. */
 export const componentsSaid = signal('');
 
@@ -49,27 +50,42 @@ export async function checkComponents(force: boolean): Promise<void> {
     if (untracked(settingUp)) {
       if (!componentStatus().ytDlp)
         Logs.write('error', `Initialization failed: ${componentsSaid()}`);
-      setupError.set(componentStatus().ytDlp ? '' : componentsSaid());
-      settingUp.set(!componentStatus().ytDlp);
+      // Offline on the first start: the app opens anyway and yt-dlp is
+      // fetched once the network is back.
+      settingUp.set(false);
+      if (!componentStatus().ytDlp) retryMissing(0);
     }
   }
+}
+
+function retryMissing(attempt: number): void {
+  const wait = MISSING_WAITS_MS[attempt];
+  if (wait == null) return;
+  setTimeout(
+    async () => {
+      if (Components.status().ytDlp != null) return;
+      await checkComponents(true);
+      retryMissing(attempt + 1);
+    },
+    wait * (1 + Math.random() / 5),
+  );
 }
 
 /** Starts the checks. */
 export function startComponents(): void {
   sayReady();
+  // Hidden with nothing playing, Lumtub runs in Windows' efficiency mode.
+  effect(() => {
+    if (platform.os !== 'windows') return;
+    const on = lifecycle() === 'background' && !playing();
+    untracked(() => Components.efficiency(on));
+  });
   const look = () => {
     void checkComponents(false);
     void Published.check(autoCheckUpdates());
   };
   setTimeout(look, settingUp() ? 0 : FIRST_CHECK_MS);
   setInterval(look, CHECK_EVERY_MS);
-}
-
-/** Tries the first installation again. */
-export function retrySetup(): void {
-  setupError.set('');
-  void checkComponents(true);
 }
 
 /** Goes back to the libmpv that came with the app from the next start. */

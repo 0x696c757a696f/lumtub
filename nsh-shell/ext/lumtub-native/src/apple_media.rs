@@ -268,9 +268,17 @@ pub(crate) async fn microphone(on: bool) -> bool {
     }
     let (category, mode, options) = if on {
         // 0x8: AVAudioSessionCategoryOptionDefaultToSpeaker.
-        ("AVAudioSessionCategoryPlayAndRecord", "AVAudioSessionModeDefault", 0x8usize)
+        (
+            "AVAudioSessionCategoryPlayAndRecord",
+            "AVAudioSessionModeDefault",
+            0x8usize,
+        )
     } else {
-        ("AVAudioSessionCategoryPlayback", "AVAudioSessionModeMoviePlayback", 0)
+        (
+            "AVAudioSessionCategoryPlayback",
+            "AVAudioSessionModeMoviePlayback",
+            0,
+        )
     };
     // SAFETY: as above.
     let session: Retained<AnyObject> = unsafe { msg_send![cls, sharedInstance] };

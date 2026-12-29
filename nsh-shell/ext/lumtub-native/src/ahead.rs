@@ -77,7 +77,8 @@ pub struct Prefetch;
 
 #[module]
 impl Prefetch {
-    /// The pointer rests on the card of video `id`, and nothing plays.
+    /// The pointer rests on the card of video `id`, and nothing plays, or
+    /// `id` is next in line and the video before it plays steadily.
     pub async fn rest(id: String) -> Result<(), String> {
         if !search::is_video_id(&id) {
             return Ok(());
@@ -87,6 +88,7 @@ impl Prefetch {
         let settings = stream::settings(width, height, 0);
         on_core(async move {
             let not_now = power::saving()
+                || crate::formats::strategy() == "lowResource"
                 || metered()
                 || !relay::order(false, false).is_empty()
                 || cooldowns::until(PAUSE).is_some()

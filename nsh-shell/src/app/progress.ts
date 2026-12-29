@@ -20,10 +20,10 @@ function write(): void {
 }
 
 /** Writes the positions now. */
-export function flush(): void {
+export function flush(): Promise<void> {
   if (writing) clearTimeout(writing);
   writing = undefined;
-  void Storage.setItem(KEY, JSON.stringify([...progress()]));
+  return Storage.setItem(KEY, JSON.stringify([...progress()]));
 }
 
 /** Reads the kept positions. */
@@ -93,5 +93,5 @@ export function forget(id: string): void {
 
 export function forgetAllProgress(): void {
   progress.set(new Map());
-  flush();
+  void flush();
 }

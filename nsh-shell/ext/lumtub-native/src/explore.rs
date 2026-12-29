@@ -542,6 +542,24 @@ fn order_key(score: f64) -> std::cmp::Reverse<i64> {
     std::cmp::Reverse(bits ^ (((bits >> 63) as u64) >> 1) as i64)
 }
 
+/// Explore's language for one of Wander's ISO 639 codes, and the code
+/// YouTube is asked in: the interface it offers for the language, else
+/// the code itself (`_wanderLanguage`).
+pub(crate) fn wander_language(code: &str) -> (Language, String) {
+    let named = match code {
+        "nb" => "no",
+        "fil" => "tl",
+        other => other,
+    };
+    match LANGUAGES
+        .iter()
+        .find(|(l, _)| format!("{l:?}").eq_ignore_ascii_case(named))
+    {
+        Some((l, _)) if *l != Language::Any => (*l, hl(*l).to_owned()),
+        _ => (Language::Any, code.to_owned()),
+    }
+}
+
 /// The language of the interface tagged `ui` ("it", "pt-BR"), as far as
 /// Explore offers it; none for Chinese, whose words the zones are in.
 fn interface_language(ui: &str) -> Language {

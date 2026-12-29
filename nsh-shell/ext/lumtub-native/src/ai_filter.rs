@@ -230,6 +230,26 @@ async fn refresh_lists() {
     }
 }
 
+/// Whether [video] is hidden once its label is known, asking YouTube first
+/// when it is not (`AiFilter.hidesOnceAsked`); followed channels are not.
+pub(crate) async fn hides_once_asked(video: &VideoSummary) -> bool {
+    if MODE.load(Ordering::Relaxed) == OFF
+        || FOLLOWED
+            .read()
+            .expect("lock poisoned by a panic")
+            .contains(&video.channel_id)
+    {
+        return false;
+    }
+    if !with(|k| k.labels.contains_key(&video.id))
+        && let Some(ai) = ask(&video.id).await
+    {
+        remember(video.id.clone(), ai);
+        save_labels();
+    }
+    hides(video)
+}
+
 /// The AI filter.
 #[module]
 pub struct AiFilter;
@@ -300,6 +320,15 @@ impl AiFilter {
         .await
     }
 
+    /// Those of [ids] whose label is not known, so they can be asked again.
+    pub fn unanswered(ids: Vec<String>) -> Vec<String> {
+        with(|k| {
+            ids.into_iter()
+                .filter(|id| !k.labels.contains_key(id))
+                .collect()
+        })
+    }
+
     /// How many channels the downloaded lists hold.
     pub fn listed() -> f64 {
         with(|k| k.channels.len() as f64)
@@ -354,5 +383,12 @@ mod tests {
         *FOLLOWED.write().unwrap() = HashSet::from(["UCslopslopslopslopslop00".to_owned()]);
         assert!(!hides(&listed));
         MODE.store(OFF, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn a_video_without_an_answer_is_told() {
+        with(|k| k.labels.insert("knownknownk".into(), false));
+        let ids = vec!["knownknownk".to_owned(), "unknownunkn".to_owned()];
+        assert_eq!(AiFilter::unanswered(ids), ["unknownunkn"]);
     }
 }

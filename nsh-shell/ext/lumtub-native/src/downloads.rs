@@ -70,6 +70,10 @@ pub struct DownloadItem {
     pub status: String,
     /// The finished file; none before.
     pub file: Option<String>,
+    /// The formats a dialog chose, as it named them.
+    pub label: Option<String>,
+    /// The finished file's size.
+    pub size: Option<f64>,
     /// Why it failed, to show.
     pub error: Option<String>,
     /// Bytes so far of the stream downloading, and of all of it when known.
@@ -109,6 +113,8 @@ struct Task {
     speed: Option<f64>,
     eta: Option<f64>,
     stop: Option<Arc<AtomicBool>>,
+    /// The finished file's size, read once.
+    size: std::sync::OnceLock<Option<f64>>,
 }
 
 impl Task {
@@ -148,6 +154,16 @@ impl Task {
             == Some("is_live")
     }
 
+    fn size(&self) -> Option<f64> {
+        if self.status() != "done" {
+            return None;
+        }
+        *self.size.get_or_init(|| {
+            let file = std::fs::metadata(self.text("file")?).ok()?;
+            Some(file.len() as f64)
+        })
+    }
+
     fn shown(&self) -> DownloadItem {
         let id = self.id();
         DownloadItem {
@@ -160,6 +176,13 @@ impl Task {
             saving: self.live() && self.stop.as_ref().is_some_and(|s| s.load(Ordering::SeqCst)),
             status: self.status().to_owned(),
             file: self.text("file").map(str::to_owned),
+            label: self
+                .saved
+                .get("selection")
+                .and_then(|s| s.get("label"))
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            size: self.size(),
             error: self.text("error").map(str::to_owned),
             downloaded: self.downloaded,
             total: self.total,
@@ -413,6 +436,7 @@ fn load(state: &mut State) {
             speed: None,
             eta: None,
             stop: None,
+            size: Default::default(),
         };
         if task.status() == "downloading" {
             task.set("status", Some("queued"));
@@ -814,40 +838,23 @@ impl Private {
         Ok(Self(folder))
     }
 
-    /// Saves the info written here as [file], without cookies.
-    fn keep(&self, file: &Path) {
-        let written = std::fs::read_dir(&self.0)
+    /// The info yt-dlp wrote here. It holds cookies and stream addresses,
+    /// so it is only read; `finish` saves what of it may stay.
+    fn info(&self) -> Value {
+        std::fs::read_dir(&self.0)
             .into_iter()
             .flatten()
             .flatten()
             .find(|e| e.file_name().to_string_lossy().ends_with(".json"))
             .and_then(|e| std::fs::read(e.path()).ok())
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-        if let Some(mut info) = written {
-            without_cookies(&mut info);
-            if let Err(e) = std::fs::write(file, info.to_string()) {
-                crate::app_warn!("downloads: the offline info could not be saved: {e}");
-            }
-        }
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
     }
 }
 
 impl Drop for Private {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-/// Drops every cookie and request header yt-dlp's info lists.
-fn without_cookies(info: &mut Value) {
-    match info {
-        Value::Object(map) => {
-            map.remove("cookies");
-            map.remove("http_headers");
-            map.values_mut().for_each(without_cookies);
-        }
-        Value::Array(list) => list.iter_mut().for_each(without_cookies),
-        _ => {}
     }
 }
 
@@ -924,6 +931,9 @@ async fn run(
             .id()
             .map_or(0, |pid| process_tree::lumtub_tree_adopt(pid)),
     );
+    if let Some(pid) = child.id() {
+        process_tree::lumtub_tree_background(_tree.0, pid);
+    }
     let stdout = child
         .stdout
         .take()
@@ -989,19 +999,9 @@ async fn run(
         .and_then(|i| i.get("title"))
         .and_then(Value::as_str)
         .unwrap_or_default();
-    if let Some(first) = files.first() {
-        let beside = if joins {
-            stem(first).unwrap_or(first).to_owned()
-        } else {
-            Path::new(first)
-                .with_extension("")
-                .to_string_lossy()
-                .into_owned()
-        };
-        private.keep(Path::new(&format!("{beside}.info.json")));
-    }
+    let info = private.info();
     drop(private);
-    download_extras::finish(id, title, selection, files, joins, &container, stem).await
+    download_extras::finish(id, title, selection, files, joins, &container, stem, info).await
 }
 
 /// Stops [task]'s run, if any.
@@ -1325,6 +1325,7 @@ fn queue(id: &str, title: &str, channel: &str, quality: &str, selection: Option<
             speed: None,
             eta: None,
             stop: None,
+            size: Default::default(),
         },
     );
     state.tasks.truncate(MAX_TASKS);
@@ -1521,11 +1522,8 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_video_is_queued_anew_and_its_info_loses_the_cookies() {
+    fn a_failed_video_is_queued_anew() {
         assert!(replaceable("failed", None) && replaceable("done", Some("/no/such/file")));
         assert!(!replaceable("paused", None));
-        let mut info = json!({"formats": [{"cookies": "a=b", "http_headers": {}, "url": "u"}]});
-        without_cookies(&mut info);
-        assert_eq!(info, json!({"formats": [{"url": "u"}]}));
     }
 }

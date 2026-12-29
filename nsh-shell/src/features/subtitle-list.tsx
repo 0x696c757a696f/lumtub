@@ -12,6 +12,7 @@ import {
   token,
   View,
 } from 'nsh';
+import {saveExport} from '../app/save-export';
 import {
   Church,
   type Playable,
@@ -71,6 +72,8 @@ const WIDTH = 430;
 const TYPING_PAUSE = 250;
 /** Where the playing line is kept: a third of the way down. */
 const READING_PLACE = 0.3;
+/** How far a finger moves before the list counts as dragged, in points. */
+const DRAG = 8;
 
 /** The icons beside the search box. */
 const headIcon = () => (tv() ? 22 : 20);
@@ -150,6 +153,8 @@ export function SubtitleLines(props: {
   const match = signal(-1);
   /** Following the playing line stops while the person scrolls. */
   const follow = signal(true);
+  /** Where a finger went down on the list: only a drag stops following. */
+  let touched = 0;
   let list: ListRef | undefined;
 
   /** A listen without subtitles is on, so they cannot be read here either
@@ -275,7 +280,7 @@ export function SubtitleLines(props: {
   );
   async function exportCsv() {
     try {
-      const path = await SubtitleList.export(
+      const made = await SubtitleList.export(
         props.of.source,
         props.of.first,
         props.of.second,
@@ -283,7 +288,8 @@ export function SubtitleLines(props: {
         bySentence(),
         props.of.id,
       );
-      say(tr('Saved to {0}', path));
+      const path = await saveExport(made);
+      if (path) say(tr('Saved to {0}', path));
     } catch (e) {
       say(tr('Export failed: {0}', trFileMessage(e)));
     }
@@ -438,7 +444,10 @@ export function SubtitleLines(props: {
                   style={{flex: 1}}
                   contentClass="pt-1 pb-16"
                   onWheel={() => follow.set(false)}
-                  onTouchStart={() => follow.set(false)}
+                  onTouchStart={e => (touched = e.pageY)}
+                  onTouchMove={e => {
+                    if (Math.abs(e.pageY - touched) > DRAG) follow.set(false);
+                  }}
                 >
                   {i => (
                     <Line

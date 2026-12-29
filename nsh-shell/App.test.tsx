@@ -52,11 +52,17 @@ async function slideTo(app: App, label: string, step: number, steps: number) {
   await app.drag(thumb, {x: -Math.round(back), y: 0});
 }
 
+/** The save dialog answers with the download folder. */
+const saveInDownloads = {'nsh/desktop': {'FileDialog.saveFile': () => ''}};
+
 /** No level kept for any language, so the Learning page asks for one. */
 function forgetLevels() {
   Learning.start(false);
   for (const language of LevelTest.languages())
-    Learning.setLevel(language, language === 'en' ? -1 : 0);
+    Learning.setLevel(
+      language,
+      language === 'en' || language === 'es' ? -1 : 0,
+    );
 }
 
 /** Grades all that is due, so that the review holds only the words a test
@@ -852,6 +858,7 @@ test("the subscription feed's refresh is set and kept, and follows are exported"
   });
   const app = await open('./App.tsx', {
     ...desktop,
+    modules: saveInDownloads,
     storage: {
       follows: JSON.stringify([
         channel('UCaaaaaaaaaaaaaaaaaaaaaa', 'One'),
@@ -3544,7 +3551,10 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
       0,
     ),
   ).not.toBe('');
-  const app = await open('./App.tsx', desktop);
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: saveInDownloads,
+  });
   await app.press('role:tab[Learning]');
   await app.waitFor('text:Everything in the pack');
   for (const text of [
@@ -4883,7 +4893,7 @@ function tvHistory() {
 function grown(app: App, title: string, nth = 0): boolean {
   const ring = app.layout('id:tv-focus');
   const card = app.layout(
-    `role:button[${title}, Channel, 10:00] >> nth=${nth}`,
+    `role:button[/^${title}, Channel, 10:00/] >> nth=${nth}`,
   );
   return (
     ring !== null &&
@@ -5028,7 +5038,7 @@ test("a TV's remote moves from the rows to the menu and back, rows keep the card
   await app.wait(300);
   // The first card takes the remote once the page shows.
   await app.waitUntil(() => grown(app, 'Half seen'));
-  const card = app.layout('role:button[Half seen, Channel, 10:00] >> nth=0');
+  const card = app.layout('role:button[/^Half seen, Channel, 10:00/] >> nth=0');
   expect(card!.height).toBeGreaterThanOrEqual(56);
   expect(card!.width).toBeGreaterThanOrEqual(180);
   // Down to the next row, along it: the details above follow the card.
@@ -5893,4 +5903,24 @@ test('a launch on a desktop starts For you with the videos not shown last time',
   });
   await app.waitFor('text:Next 0');
   expect(app.shows('text:Shown 0')).toBe(false);
+});
+
+test('a channel imported later is the newest followed', async () => {
+  const app = await open('./App.tsx', desktop);
+  const id = (letter: string) => `UC${letter.repeat(22)}`;
+  const outline = (letter: string) =>
+    `<outline text="${letter}" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=${id(letter)}"/>`;
+  let file = `<opml><body>${outline('a')}</body></opml>`;
+  app.onPick(() => [
+    {name: 'subscriptions.opml', data: new TextEncoder().encode(file)},
+  ]);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subscription settings]');
+  await app.press('label:Import from file');
+  await app.waitFor('text:Imported: 1 added, 0 already followed, 0 skipped');
+  file = `<opml><body>${outline('a')}${outline('b')}</body></opml>`;
+  await app.press('label:Import from file');
+  await app.waitFor('text:Imported: 1 added, 1 already followed, 0 skipped');
+  const kept = JSON.parse(app.storage().follows ?? '[]') as {id: string}[];
+  expect(kept.map(c => c.id)).toEqual([id('b'), id('a')]);
 });

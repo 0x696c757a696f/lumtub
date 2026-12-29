@@ -9,6 +9,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nsh_core::prelude::*;
 use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 
 use crate::home::{self, Candidate, Fetch, ForYou, ForYouAsk, Job, Sources};
 use crate::search::{self, VideoSummary};
@@ -164,6 +165,8 @@ struct Feed {
     /// The sources were read this run, and for which choice of them.
     gathered: bool,
     source: String,
+    /// The browser sign-in was there when they were read.
+    account: bool,
     /// The last reach of the end added nothing: no more are asked for
     /// until `dry_until`, and a half row is no longer held back.
     dry: bool,
@@ -181,9 +184,14 @@ impl Feed {
     /// recent, or without Auto-refresh. Else the new ones come after the
     /// videos shown, which nobody asked to take away.
     /// Another choice of sources gathers anew.
-    fn on_open(&self, source: &str, auto_refresh: bool, now: f64) -> Option<Gather> {
+    fn on_open(&self, ask: &ForYouAsk, auto_refresh: bool, now: f64) -> Option<Gather> {
+        let source = ask.source.as_str();
         if self.items.is_empty() || (self.gathered && self.source != source) {
             return Some(Gather::Anew);
+        }
+        // Signed in just now: YouTube's own suggestions join the feed.
+        if self.gathered && ask.account && !self.account {
+            return Some(Gather::Keep);
         }
         if !self.stale(now) && (self.gathered || self.mobile) {
             return None;
@@ -384,6 +392,13 @@ impl Feed {
         self.candidates.retain(|_| keep.next() == Some(true));
     }
 
+    /// Ranks what is not shown again, as candidates came in.
+    fn rerank(&mut self, ask: &ForYouAsk) {
+        let mut taken = self.taken.clone();
+        taken.extend(self.left_out(Gather::Keep));
+        self.queue = items_of(ranked(ask, &self.candidates, self.seed, &taken)).collect();
+    }
+
     /// Puts the first of the videos ranked that `recent` holds above those
     /// shown.
     fn show_next_up(&mut self, recent: &HashSet<String>) {
@@ -471,9 +486,15 @@ fn ranked(ask: &ForYouAsk, candidates: &[Candidate], seed: i64, taken: &HashSet<
     }
 }
 
-/// Reads `jobs`, at most [AT_ONCE] at a time; what they gave and the last
-/// failure.
-async fn read_jobs(jobs: Vec<Job>, language: &str) -> (Vec<Candidate>, Option<String>) {
+/// The sources that answered before a first page shows, and how long it
+/// waits for them (`firstPageSources`, `firstPageWait`).
+const FIRST_SOURCES: usize = 4;
+const FIRST_WAIT: Duration = Duration::from_secs(3);
+
+type Reads = JoinSet<Result<Vec<Candidate>, String>>;
+
+/// Starts reading `jobs`, at most [AT_ONCE] at a time.
+fn start_jobs(jobs: Vec<Job>, language: &str) -> Reads {
     let weekly = search::Filters {
         kind: 1,
         sort: 3,
@@ -483,31 +504,43 @@ async fn read_jobs(jobs: Vec<Job>, language: &str) -> (Vec<Candidate>, Option<St
     }
     .params();
     let gate = Arc::new(Semaphore::new(AT_ONCE));
-    let reads: Vec<_> = jobs
-        .into_iter()
-        .map(|job| {
-            let language = language.to_owned();
-            let weekly = weekly.clone();
-            let gate = gate.clone();
-            tokio::spawn(async move {
-                let _turn = gate.acquire_owned().await;
-                let videos = read_source(&job.fetch, weekly.as_deref(), &language).await;
-                videos.map(|v| job.candidates(v))
-            })
-        })
-        .collect();
-    let mut candidates = Vec::new();
-    let mut failure = None;
-    for read in reads {
-        match read.await {
-            Ok(Ok(found)) => candidates.extend(found),
-            Ok(Err(e)) => {
-                crate::app_warn!("Recommendation source failed: {}", plain(&e));
-                failure = Some(e);
-            }
-            Err(e) => crate::app_warn!("Recommendation source failed: {e}"),
-        }
+    let mut reads = Reads::new();
+    for job in jobs {
+        let language = language.to_owned();
+        let weekly = weekly.clone();
+        let gate = gate.clone();
+        reads.spawn(async move {
+            let _turn = gate.acquire_owned().await;
+            let videos = read_source(&job.fetch, weekly.as_deref(), &language).await;
+            videos.map(|v| job.candidates(v))
+        });
     }
+    reads
+}
+
+/// Takes what the next of `reads` to answer gave; false when none is left.
+async fn read_next(
+    reads: &mut Reads,
+    candidates: &mut Vec<Candidate>,
+    failure: &mut Option<String>,
+) -> bool {
+    match reads.join_next().await {
+        None => return false,
+        Some(Ok(Ok(found))) => candidates.extend(found),
+        Some(Ok(Err(e))) => {
+            crate::app_warn!("Recommendation source failed: {}", plain(&e));
+            *failure = Some(e);
+        }
+        Some(Err(e)) => crate::app_warn!("Recommendation source failed: {e}"),
+    }
+    true
+}
+
+/// Reads all of `jobs`; what they gave and the last failure.
+async fn read_jobs(jobs: Vec<Job>, language: &str) -> (Vec<Candidate>, Option<String>) {
+    let mut reads = start_jobs(jobs, language);
+    let (mut candidates, mut failure) = (Vec::new(), None);
+    while read_next(&mut reads, &mut candidates, &mut failure).await {}
     (candidates, failure)
 }
 
@@ -520,7 +553,7 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
         feed.generation
     };
     let mut tried = false;
-    let (candidates, asked) = loop {
+    let (candidates, asked, mut reads) = loop {
         let (mut candidates, jobs) = home::plan(&ask, &tastes.0, now_ms() / 1000.0);
         let asked: Vec<String> = jobs
             .iter()
@@ -529,10 +562,20 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
                 _ => None,
             })
             .collect();
-        let (found, failure) = read_jobs(jobs, &language).await;
-        candidates.extend(found);
+        let mut reads = start_jobs(jobs, &language);
+        let mut failure = None;
+        let early = async {
+            for _ in 0..FIRST_SOURCES {
+                if !read_next(&mut reads, &mut candidates, &mut failure).await {
+                    break;
+                }
+            }
+        };
+        let _ = tokio::time::timeout(FIRST_WAIT, early).await;
+        // Nothing for a page yet: the others are waited for.
+        while candidates.is_empty() && read_next(&mut reads, &mut candidates, &mut failure).await {}
         if !candidates.is_empty() {
-            break (candidates, asked);
+            break (candidates, asked, reads);
         }
         let failure = failure.ok_or_else(|| message("Nothing found", &[]))?;
         if tried || feed().generation != generation {
@@ -548,6 +591,7 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
     }
     feed.expanded.extend(asked);
     feed.source.clone_from(&ask.source);
+    feed.account = ask.account;
     let left_out = feed.left_out(how);
     let ranked = home::rank(&ask, &tastes, &candidates, 0, &left_out);
     if ranked.videos.is_empty() {
@@ -558,7 +602,21 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
         );
     }
     feed.take_in(how, candidates, ranked, now_ms());
-    Ok(feed.view(&ask))
+    let view = feed.view(&ask);
+    drop(feed);
+    // The sources still running are ranked into the pages after this one.
+    if !reads.is_empty() {
+        tokio::spawn(async move {
+            let (mut found, mut failure) = (Vec::new(), None);
+            while read_next(&mut reads, &mut found, &mut failure).await {}
+            let mut feed = self::feed();
+            if feed.generation == generation {
+                feed.add_candidates(found);
+                feed.rerank(&ask);
+            }
+        });
+    }
+    Ok(view)
 }
 
 /// Asks for more next to videos shown and watched until a page is ranked,
@@ -710,7 +768,7 @@ impl HomeFeed {
     /// sources.
     pub fn open(ask: ForYouAsk, auto_refresh: bool) -> FeedStep {
         let feed = feed();
-        let gather = feed.on_open(&ask.source, auto_refresh, now_ms());
+        let gather = feed.on_open(&ask, auto_refresh, now_ms());
         feed.step(&ask, gather)
     }
 
@@ -825,6 +883,13 @@ mod tests {
         feed
     }
 
+    fn from_source(source: &str) -> ForYouAsk {
+        ForYouAsk {
+            source: source.into(),
+            ..ForYouAsk::default()
+        }
+    }
+
     fn ids(feed: &Feed) -> Vec<String> {
         feed.items.iter().map(|i| i.video.id.clone()).collect()
     }
@@ -861,8 +926,11 @@ mod tests {
     #[test]
     fn another_choice_of_sources_gathers_anew() {
         let feed = gathered(30);
-        assert_eq!(feed.on_open("", true, NOW), None);
-        assert_eq!(feed.on_open("youtube", true, NOW), Some(Gather::Anew));
+        assert_eq!(feed.on_open(&from_source(""), true, NOW), None);
+        assert_eq!(
+            feed.on_open(&from_source("youtube"), true, NOW),
+            Some(Gather::Anew)
+        );
     }
 
     #[test]
@@ -871,16 +939,22 @@ mod tests {
             mobile: true,
             ..Feed::default()
         };
-        assert_eq!(phone.on_open("", true, NOW), Some(Gather::Anew));
+        assert_eq!(
+            phone.on_open(&from_source(""), true, NOW),
+            Some(Gather::Anew)
+        );
         phone.restore(saved(60, NOW - 29.0 * MINUTE), true, NOW);
         assert_eq!(phone.items.len(), KEPT);
-        assert_eq!(phone.on_open("", true, NOW), None);
+        assert_eq!(phone.on_open(&from_source(""), true, NOW), None);
         assert!(phone.can_grow(&ForYouAsk::default()));
         assert_eq!(
-            phone.on_open("", true, NOW + 2.0 * MINUTE),
+            phone.on_open(&from_source(""), true, NOW + 2.0 * MINUTE),
             Some(Gather::Keep)
         );
-        assert_eq!(phone.on_open("", false, NOW + 2.0 * MINUTE), None);
+        assert_eq!(
+            phone.on_open(&from_source(""), false, NOW + 2.0 * MINUTE),
+            None
+        );
     }
 
     #[test]
@@ -894,7 +968,10 @@ mod tests {
         assert!(shown.iter().all(|id| !ids(&last).contains(id)));
         // Nothing newer to keep until the sources were read.
         assert_eq!(desktop.saved(NOW + MINUTE), None);
-        assert_eq!(desktop.on_open("", true, NOW + MINUTE), Some(Gather::Keep));
+        assert_eq!(
+            desktop.on_open(&from_source(""), true, NOW + MINUTE),
+            Some(Gather::Keep)
+        );
         desktop.take_in(Gather::Keep, Vec::new(), ranking("b", 40), NOW + MINUTE);
         assert_eq!(ids(&desktop)[..KEPT], shown);
         // Too old, or with less than a page to come: the page waits.
@@ -905,12 +982,18 @@ mod tests {
             let mut late = Feed::default();
             late.restore(kept, true, now);
             assert!(late.items.is_empty());
-            assert_eq!(late.on_open("", true, now), Some(Gather::Anew));
+            assert_eq!(
+                late.on_open(&from_source(""), true, now),
+                Some(Gather::Anew)
+            );
         }
         let mut still = Feed::default();
         still.restore(kept, false, NOW + NEXT_MS + MINUTE);
         assert_eq!(ids(&still), ids(&last));
-        assert_eq!(still.on_open("", false, NOW + NEXT_MS + MINUTE), None);
+        assert_eq!(
+            still.on_open(&from_source(""), false, NOW + NEXT_MS + MINUTE),
+            None
+        );
     }
 
     #[test]
@@ -927,8 +1010,11 @@ mod tests {
         let mut feed = gathered(100);
         let before = ids(&feed);
         let late = NOW + 31.0 * MINUTE;
-        assert_eq!(feed.on_open("", true, NOW + MINUTE), None);
-        assert_eq!(feed.on_open("", true, late), Some(Gather::Keep));
+        assert_eq!(feed.on_open(&from_source(""), true, NOW + MINUTE), None);
+        assert_eq!(
+            feed.on_open(&from_source(""), true, late),
+            Some(Gather::Keep)
+        );
         feed.take_in(Gather::Keep, Vec::new(), ranking("b", 40), late);
         assert_eq!(ids(&feed)[..PAGE], before);
         assert_eq!(feed.items.len(), PAGE * 2);
@@ -1016,5 +1102,14 @@ mod tests {
         feed.add_candidates(job.candidates(ranking("c", LANE_KEPT + 5).videos));
         assert_eq!(feed.candidates.len(), LANE_KEPT);
         assert_eq!(feed.candidates[0].video.id, "c5");
+    }
+
+    #[test]
+    fn signing_in_gathers_again_and_keeps_the_videos_shown() {
+        let mut feed = gathered(3);
+        feed.source = "mixed".into();
+        let mut ask = from_source("mixed");
+        ask.account = true;
+        assert_eq!(feed.on_open(&ask, false, NOW), Some(Gather::Keep));
     }
 }

@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::channel::{self, ChannelSummary, PostSummary};
 use crate::search::{self, VideoSummary};
+use crate::video_facts;
 use crate::youtube::{innertube, message, web_headers};
 
 /// What a link leads to.
@@ -128,8 +129,15 @@ pub(crate) async fn open(link: Link) -> Result<LinkTarget, String> {
     };
     Ok(match link {
         Link::Video(id) => {
-            let said = oembed(&format!("https://www.youtube.com/watch?v={id}")).await;
-            target("video", Some(summary(id, "video", said.as_ref())), None)
+            let address = format!("https://www.youtube.com/watch?v={id}");
+            // Whether it is live has to be known before it is played.
+            let (said, facts) = tokio::join!(oembed(&address), video_facts::at_once(&id));
+            let card = summary(id, "video", said.as_ref());
+            let card = match facts {
+                Some(facts) => video_facts::now_known(card, &facts),
+                None => card,
+            };
+            target("video", Some(card), None)
         }
         Link::Playlist(id) => {
             let said = oembed(&format!("https://www.youtube.com/playlist?list={id}")).await;
@@ -159,6 +167,14 @@ pub(crate) async fn open(link: Link) -> Result<LinkTarget, String> {
             }
         }
     })
+}
+
+/// The title and channel name of video [id], none when YouTube gives no
+/// answer.
+pub(crate) async fn names(id: &str) -> Option<(String, String)> {
+    let said = oembed(&format!("https://www.youtube.com/watch?v={id}")).await?;
+    let card = summary(id.to_owned(), "video", Some(&said));
+    (!card.title.is_empty()).then_some((card.title, card.channel))
 }
 
 /// A card for [id] from YouTube's oEmbed answer [said], or with no title

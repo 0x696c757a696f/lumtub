@@ -32,6 +32,8 @@ import {
   usePlayOrder,
   showComments,
   showRelated,
+  reversedPlaylists,
+  useReversed,
 } from '../app/preferences';
 import {
   Button,
@@ -64,6 +66,7 @@ import {
 } from '../ui';
 import {account} from '../app/account';
 import {playing, playingAt, timestampLink} from '../app/nav';
+import {scrollKeys, watchLists} from '../app/page-scroll';
 import {watched} from '../app/progress';
 import {playingList, playQueue, removeFromUpNext, upNext} from '../app/queue';
 import {PlayQueuePanel} from './play-queue';
@@ -1010,6 +1013,22 @@ export function UpNext(props: {
                   : tr('Playlist · {0}/{1}', place() + 1, list().items.length)}
               </Text>
               <View style={{flex: 1}} />
+              <Button
+                label={
+                  reversedPlaylists().includes(list().id)
+                    ? tr('Reversed')
+                    : tr('In order')
+                }
+                icon="arrowsDownUp"
+                variant="ghost"
+                size="sm"
+                onPress={() =>
+                  useReversed(
+                    list().id,
+                    !reversedPlaylists().includes(list().id),
+                  )
+                }
+              />
               {autoplay()}
             </View>
           </>
@@ -1127,9 +1146,12 @@ export function UpNext(props: {
         );
     }
   };
+  // The scroll keys move it where it is the page's own column.
+  const keys = props.beside ? undefined : scrollKeys(watchLists);
   return (
     <List
-      ref={node => props.listRef?.(node)}
+      ref={node => (keys?.ref(node), props.listRef?.(node))}
+      onScroll={keys?.onScroll}
       each={entries()}
       keyExtractor={entry => entry.key}
       estimatedItemSize={ROW_ESTIMATE}

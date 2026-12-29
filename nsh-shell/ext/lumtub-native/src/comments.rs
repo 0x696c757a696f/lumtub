@@ -3,7 +3,9 @@
 //! section's token, the page of its header with the sort orders' tokens,
 //! then pages of comments, read by the core (`lumtub_extractor::comments::page`).
 
-use lumtub_extractor::{comments, posts};
+use std::sync::Mutex;
+
+use lumtub_extractor::{comment_action, comments, posts};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -40,6 +42,35 @@ impl From<comments::Rating> for CommentRating {
             unlike: token(r.unlike),
             dislike: token(r.dislike),
             undislike: token(r.undislike),
+        }
+    }
+}
+
+/// The last comment read with its buttons, by id: the ones of a comment that
+/// came without are made from them (lib/app/comments_loader.dart).
+static TEMPLATE: Mutex<Option<(String, comments::Rating)>> = Mutex::new(None);
+
+/// Keeps a template from [list] in [template] and gives every comment that
+/// came without buttons the ones made from it.
+fn fill(list: &mut [comments::Comment], template: &mut Option<(String, comments::Rating)>) {
+    if let Some(c) = list.iter().find(|c| c.rating.is_some()) {
+        *template = c.rating.clone().map(|r| (c.id.clone(), r));
+    }
+    let Some((from, rating)) = template else {
+        return;
+    };
+    for c in list.iter_mut().filter(|c| c.rating.is_none()) {
+        let made =
+            |action: &Option<String>| comment_action::action_for(action.as_deref()?, from, &c.id);
+        let like = made(&rating.like);
+        if like.is_some() {
+            c.rating = Some(comments::Rating {
+                state: String::new(),
+                like,
+                unlike: made(&rating.unlike),
+                dislike: made(&rating.dislike),
+                undislike: made(&rating.undislike),
+            });
         }
     }
 }
@@ -175,7 +206,12 @@ fn picture(address: Option<String>) -> String {
 }
 
 /// The rows in a read page.
-fn rows(page: comments::Page) -> CommentPage {
+fn rows(mut page: comments::Page) -> CommentPage {
+    // Signed out, no button could be pressed.
+    if crate::web_session::status().signed_in {
+        let mut template = TEMPLATE.lock().expect("lock poisoned by a panic");
+        fill(&mut page.comments, &mut template);
+    }
     let comments = page
         .comments
         .into_iter()
@@ -286,13 +322,78 @@ pub struct VotedPoll {
     pub action: String,
 }
 
+/// The `params` of a post's own page in its HTML (`FEpost_detail`), which
+/// the cookie sign-in loads with the comment box.
+fn detail_params(html: &str) -> Option<&str> {
+    let rest = html
+        .split_once(r#""browseId":"FEpost_detail","params":""#)?
+        .1;
+    let params = rest.split_once('"')?.0;
+    (!params.is_empty() && params.len() <= MAX_TOKEN).then_some(params)
+}
+
+/// The first page of post [id]'s comments as the website loads it signed
+/// in; none when that gives nothing.
+async fn signed_post(id: &str, newest: bool, language: &str) -> Option<CommentPage> {
+    let mut ask =
+        lumtub_net::http::client().get(format!("https://www.youtube.com/post/{id}?hl=en"));
+    for (key, value) in crate::youtube::web_headers() {
+        ask = ask.header(key, value);
+    }
+    let response = ask.send().await.ok()?;
+    if response.status().as_u16() != 200 {
+        return None;
+    }
+    let html = lumtub_net::http::read_capped(response).await?;
+    let html = String::from_utf8_lossy(&html);
+    let browse = async |body: Value| {
+        let answer = crate::web_session::post("browse", body, language, false)
+            .await
+            .ok()?;
+        (answer.status == 200).then(|| answer.json())
+    };
+    let mut body = request("", language);
+    let map = body.as_object_mut()?;
+    map.remove("continuation");
+    map.insert("browseId".into(), "FEpost_detail".into());
+    map.insert("params".into(), detail_params(&html)?.into());
+    let header = browse(body).await?;
+    let (token, count, create) = sorted(&header, newest);
+    let Some(token) = token else {
+        let page = read(&header, &count);
+        return (!page.comments.is_empty()).then_some(page);
+    };
+    let page = browse(request(&token, language)).await?;
+    Some(with_box(read(&page, &count), create))
+}
+
 /// The like and dislike buttons under comments and posts
-/// (lib/ui/rating_buttons.dart), and the votes in a post's poll.
+/// (lib/ui/rating_buttons.dart), the votes in a post's poll, and a post's
+/// comments as the cookie sign-in reads them.
 #[module]
 pub struct CommentRatings;
 
 #[module]
 impl CommentRatings {
+    /// The first page of comments under post [id] with the cookie sign-in,
+    /// which brings the comment box; else as `YouTube.postComments`.
+    pub async fn post_page(
+        id: String,
+        newest: bool,
+        language: String,
+    ) -> Result<CommentPage, String> {
+        if is_post_id(&id) && crate::web_session::status().signed_in {
+            let (post, tag) = (id.clone(), crate::youtube::short_tag(language.clone()));
+            let signed =
+                crate::youtube::on_core(async move { Ok(signed_post(&post, newest, &tag).await) })
+                    .await?;
+            if let Some(page) = signed {
+                return Ok(page);
+            }
+        }
+        crate::youtube::YouTube::post_comments(id, newest, language).await
+    }
+
     /// A comment with the buttons [rating] and [likes] likes after [want]
     /// (`like` or `dislike`) is pressed; none without that button.
     pub fn press(rating: CommentRating, likes: String, want: String) -> Option<RatedComment> {
@@ -451,6 +552,52 @@ mod tests {
         assert_eq!(find("  video\t great "), [0.0]);
         assert_eq!(find("bob anna"), Vec::<f64>::new());
         assert_eq!(find("   "), [0.0, 1.0, 2.0]);
+    }
+
+    #[test]
+    fn a_comment_without_buttons_gets_them_from_another() {
+        // One field holding the comment's id.
+        let action = "CgdVZ3hBQUFB";
+        let bare = |id: &str, rating| comments::Comment {
+            id: id.into(),
+            author: String::new(),
+            text: String::new(),
+            avatar: None,
+            channel_id: None,
+            published: String::new(),
+            likes: String::new(),
+            reply_count: 0,
+            replies_token: None,
+            pinned: false,
+            hearted: false,
+            heart_avatar: None,
+            heart_tooltip: None,
+            by_uploader: false,
+            emojis: Default::default(),
+            rating,
+            detail_token: None,
+            reply_params: None,
+        };
+        let first = comments::Rating {
+            state: "like".into(),
+            like: Some(action.into()),
+            unlike: None,
+            dislike: None,
+            undislike: None,
+        };
+        let mut template = None;
+        let mut list = [bare("UgxAAAA", Some(first)), bare("UgyBBBB", None)];
+        fill(&mut list, &mut template);
+        let made = list[1].rating.clone().unwrap();
+        assert_eq!(made.state, "");
+        assert_eq!(made.like.as_deref(), Some("CgdVZ3lCQkJC"));
+    }
+
+    #[test]
+    fn a_post_page_names_its_detail_params() {
+        let html = r#"x{"browseId":"FEpost_detail","params":"abc%3D"}y"#;
+        assert_eq!(detail_params(html), Some("abc%3D"));
+        assert_eq!(detail_params("none"), None);
     }
 
     #[test]

@@ -668,6 +668,11 @@ impl Components {
             && Self::status().yt_dlp.is_none()
     }
 
+    /// Turns Windows' efficiency mode for Lumtub itself on or off.
+    pub fn efficiency(on: bool) {
+        lumtub_platform::process_tree::lumtub_efficiency_mode(on);
+    }
+
     /// The versions in use.
     pub fn status() -> ComponentStatus {
         let Some(components) = app_root().map(|r| r.join("components")) else {

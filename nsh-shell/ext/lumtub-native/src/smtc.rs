@@ -8,13 +8,14 @@
 use std::sync::{Arc, Mutex};
 
 use serde_json::json;
-use windows::Foundation::{TimeSpan, TypedEventHandler, Uri};
+use windows::Foundation::{TimeSpan, TypedEventHandler};
 use windows::Media::{
     MediaPlaybackStatus, MediaPlaybackType, PlaybackPositionChangeRequestedEventArgs,
     SystemMediaTransportControls, SystemMediaTransportControlsButton,
     SystemMediaTransportControlsButtonPressedEventArgs,
     SystemMediaTransportControlsTimelineProperties,
 };
+use windows::Storage::StorageFile;
 use windows::Storage::Streams::RandomAccessStreamReference;
 use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -162,15 +163,29 @@ impl Controls for MediaControls {
             let video = display.VideoProperties()?;
             video.SetTitle(&HSTRING::from(shown.title.as_str()))?;
             video.SetSubtitle(&HSTRING::from(shown.channel.as_str()))?;
-            if shown.thumbnail.starts_with("https://") {
-                let uri = Uri::CreateUri(&HSTRING::from(shown.thumbnail.as_str()))?;
-                display.SetThumbnail(&RandomAccessStreamReference::CreateFromUri(&uri)?)?;
-            }
             display.Update()
         };
         if let Err(err) = update() {
             crate::app_debug!("media controls: {err}");
         }
+        let controls = self.controls.clone();
+        let title = shown.title.clone();
+        crate::media_art::fetch(&shown.thumbnail, move |path| {
+            let set = || -> windows::core::Result<()> {
+                let display = controls.DisplayUpdater()?;
+                // A later video's controls keep their own picture.
+                if display.VideoProperties()?.Title()?.to_string() != title {
+                    return Ok(());
+                }
+                let path = HSTRING::from(path.as_os_str());
+                let file = StorageFile::GetFileFromPathAsync(&path)?.join()?;
+                display.SetThumbnail(&RandomAccessStreamReference::CreateFromFile(&file)?)?;
+                display.Update()
+            };
+            if let Err(err) = set() {
+                crate::app_debug!("media controls: {err}");
+            }
+        });
     }
 
     /// The player's state (REQUIREMENTS.md section 2) as the controls'.

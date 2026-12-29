@@ -59,6 +59,7 @@ use nsh_core::JsonValue;
 use serde_json::json;
 
 use crate::mpv::{self, Mpv};
+use crate::picture_health::Fix;
 use crate::search::clock;
 use crate::stream;
 use crate::subtitle_files;
@@ -444,8 +445,13 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
                 .iter()
                 .map(|(name, value)| (name.as_str(), value.as_str())),
         );
+    let custom = crate::tuning::tuning().custom_names();
+    let mut refused = Vec::new();
     for (name, value) in options {
         if !mpv.option(name, value) {
+            if custom.iter().any(|c| c.as_str() == name) {
+                refused.push(name.to_owned());
+            }
             // A libmpv built without Lua (iOS's) has neither of the first
             // two, nothing to turn off; one before 0.41 keeps libass's own
             // cache sizes.
@@ -519,6 +525,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
                         silence: &silence,
                         unseen: &unseen,
                         stops: &stops,
+                        refused,
                     },
                     &media,
                     &*emit,
@@ -1338,6 +1345,8 @@ struct Lightening {
     allowed: bool,
     next: Instant,
     looks: u32,
+    /// What the options were before the battery lightened them.
+    before: Vec<(&'static str, String)>,
 }
 
 impl Lightening {
@@ -1345,7 +1354,19 @@ impl Lightening {
     /// when the processor decodes a tall picture or drawing a frame takes
     /// most of its time ([crate::rendering]).
     fn check(&mut self, mpv: &Mpv, playing: bool) {
-        if !self.allowed || !playing || Instant::now() < self.next {
+        if !playing || Instant::now() < self.next {
+            return;
+        }
+        if !self.allowed {
+            self.next = Instant::now() + DRAW_CHECK_EVERY;
+            if !self.before.is_empty() && !crate::power::saving() {
+                for (name, value) in self.before.drain(..) {
+                    mpv.set_property(name, &value);
+                }
+                self.allowed = true;
+                self.looks = 0;
+                crate::app_info!("Plugged in again; scaling back to normal");
+            }
             return;
         }
         self.looks += 1;
@@ -1378,6 +1399,12 @@ impl Lightening {
             format!("player: frames take {draw:.1} ms to draw")
         };
         self.allowed = false;
+        if crate::power::saving() {
+            self.before = crate::rendering::FAST
+                .into_iter()
+                .filter_map(|(name, _)| Some((name, mpv.string(name, 256)?)))
+                .collect();
+        }
         for (name, value) in crate::rendering::FAST {
             if !mpv.set_property(name, value) {
                 crate::app_debug!("player: mpv refused {name}");
@@ -1562,6 +1589,8 @@ struct Playing<'a> {
     skips: &'a Mutex<Vec<(f64, f64, String)>>,
     silence: &'a Mutex<crate::silence::Skipper>,
     unseen: &'a AtomicBool,
+    /// The custom options mpv did not take.
+    refused: Vec<String>,
 }
 
 /// Whether mpv sizes the subtitles by the whole player when the picture is
@@ -1623,6 +1652,7 @@ fn events(
         silence,
         unseen,
         stops,
+        mut refused,
     } = file;
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
@@ -1635,7 +1665,9 @@ fn events(
         allowed: lighten,
         next: Instant::now(),
         looks: 0,
+        before: Vec::new(),
     };
+    let mut frozen = crate::picture_health::Frozen::default();
     let mut memory = MemoryNote::new();
     let mut parking = crate::parking::Parking::default();
     while !stop.load(Ordering::SeqCst) {
@@ -1662,6 +1694,39 @@ fn events(
                 stopped(seen.watch.was_refused(), emit);
                 seen.last_state = "error";
             }
+        }
+        // Only a picture somebody sees, and not at the end, where the sound
+        // may outlast it.
+        let watched = current
+            && seen.loaded
+            && seen.last_state == "playing"
+            && !audio_only
+            && !unseen.load(Ordering::Relaxed)
+            && (seen.duration <= 0.0 || seen.duration - seen.position > 15.0)
+            && mpv
+                .string("current-tracks/video/image", 8)
+                .is_none_or(|image| image != "yes");
+        let pts = match mpv.double("video-pts") {
+            Some(pts) => Some(pts),
+            // A picture stream of its own that never opened.
+            None => mpv
+                .string("options/audio-files", MAX_AUDIO_FILES)
+                .is_some_and(|files| !files.is_empty())
+                .then_some(-1.0),
+        };
+        match frozen.look(pts.filter(|_| watched), Instant::now()) {
+            Some(Fix::RestartDecoder) => {
+                crate::app_warn!("player: the picture stopped; restarting the decoder");
+                mpv.command(&["seek", "0", "relative+exact"]);
+            }
+            Some(Fix::Reopen) => {
+                crate::app_warn!("player: the picture is gone; opening the video again");
+                if !seen.watch.lost(emit) {
+                    stopped(seen.watch.was_refused(), emit);
+                    seen.last_state = "error";
+                }
+            }
+            None => {}
         }
         let Some(event) = mpv.wait(0.5) else { continue };
         let now = generation.load(Ordering::SeqCst);
@@ -1704,6 +1769,14 @@ fn events(
             }
             mpv::EVENT_FILE_LOADED => {
                 seen.loaded = true;
+                if !refused.is_empty() {
+                    let names = std::mem::take(&mut refused).join(", ");
+                    let text = crate::youtube::message(
+                        "Saved; not supported by this libmpv: {0}.",
+                        &[&names],
+                    );
+                    emit("notice", json!({"text": text}));
+                }
                 // Its sound comes from an address of its own, which was
                 // refused: the picture alone would play on in silence.
                 let silent = mpv
@@ -1761,6 +1834,15 @@ fn events(
                                 !seen.paused && !seen.waiting && (seen.pictured || audio_only);
                             let rate = if seen.rate > 0.0 { seen.rate } else { 1.0 };
                             seen.watch.time(seen.position, playing, rate);
+                        }
+                        if number.is_some() && !seen.seeking {
+                            let rate = silence.lock().expect("lock poisoned by a panic").on_lines(
+                                &stops.lock().expect("lock poisoned by a panic").lines,
+                                seen.position,
+                            );
+                            if let Some(rate) = rate {
+                                mpv.set_property("speed", &format!("{rate:.2}"));
+                            }
                         }
                         if number.is_some() {
                             let mut stops = stops.lock().expect("lock poisoned by a panic");

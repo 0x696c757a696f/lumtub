@@ -22,7 +22,7 @@ use crate::translate::Translate;
 use crate::translate_config::Config;
 use crate::tuning::{PICTURE, PlayerTuning};
 
-use Rule::{Among, AtLeast, Choice, Clamp, Flag, Text, Whole};
+use Rule::{Among, AtLeast, Choice, Clamp, Flag, List, Text, Whole};
 
 /// The most speeds kept.
 const MAX_SPEEDS: usize = 30;
@@ -101,7 +101,7 @@ const RULES: &[(&str, Rule)] = &[
     ),
     ("audioQuality", Choice("best", &["best", "medium", "low"])),
     ("hdr", Choice("auto", &["auto", "sdr", "hdr"])),
-    ("hwdec", Choice(playback::DECODERS[1], playback::DECODERS)),
+    ("hwdec", List(playback::DECODERS[1], playback::DECODERS)),
     ("interpolation", Flag(false)),
     ("videoSync", Choice("audio", &playback::SYNCS)),
     ("volumeMax", Among(100.0, &playback::VOLUME_MAXES)),

@@ -82,6 +82,12 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-window-kept-transparent.pa
 # the ones hit. Widths are taken on a grid of 1/1024 point, as on Linux
 # (ci/nsh-text-width-grid.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-text-width-grid.patch"
+# Android: a TV remote's Info key reaches the app as "Info"
+# (ci/nsh-android-info-key.patch), and Android 10 lets downloads go on into
+# the shared Download folder, as the app before did
+# (ci/nsh-android-legacy-storage.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-android-info-key.patch"
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-android-legacy-storage.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

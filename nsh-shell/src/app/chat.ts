@@ -23,6 +23,8 @@ export interface ChatFeed {
   /** The last change of the chat's mode, such as slow mode turned on. */
   mode: Signal<string>;
   loading: Signal<boolean>;
+  /** A replay still being read after its first messages. */
+  more: Signal<boolean>;
   error: Signal<string | null>;
   /** The video has no public chat. */
   none: Signal<boolean>;
@@ -42,6 +44,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
     restricted: signal<string | null>(null),
     mode: signal(''),
     loading: signal(false),
+    more: signal(false),
     error: signal<string | null>(null),
     none: signal(false),
     seek: signal<number | null>(null),
@@ -59,6 +62,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
       feed.error.set(null);
       feed.none.set(false);
       feed.loading.set(Boolean(video));
+      feed.more.set(false);
     });
     if (!video) return;
     let number: number;
@@ -77,6 +81,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
       feed.none.set(update.none);
       if (update.error) feed.error.set(update.error);
       if (update.messages.length > 0 || update.done) feed.loading.set(false);
+      feed.more.set(update.replay && !update.done && !feed.loading());
       if (update.repinned) feed.ticker.set(update.pinned);
       if (
         update.messages.length === 0 &&

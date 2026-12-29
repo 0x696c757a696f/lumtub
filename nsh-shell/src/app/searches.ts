@@ -75,7 +75,8 @@ export function useSearchOptions(
   });
   return () =>
     Searches.options(
-      searches(),
+      // With "Save watch history" off, the kept searches are not offered.
+      recordHistory() ? searches() : [],
       typed(),
       searchSuggestions() ? theirs() : [],
       empty,

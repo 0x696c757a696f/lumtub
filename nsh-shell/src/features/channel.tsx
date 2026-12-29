@@ -1,4 +1,5 @@
 import {
+  cleanup,
   batch,
   computed,
   effect,
@@ -31,7 +32,8 @@ import {history} from '../app/history';
 import {orderChannels} from '../app/list-order';
 import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
-import {back, navigate} from '../app/nav';
+import {holdBack} from '../app/back-hold';
+import {back, navigate, page} from '../app/nav';
 import {tv} from '../app/tv';
 import {
   channelOrder,
@@ -329,6 +331,17 @@ export function ChannelView(props: {
     query.set(words || null);
     within.set(words ? into : null);
   };
+  // Back clears the search before it leaves the channel.
+  cleanup(
+    holdBack(() => {
+      const shown = page();
+      if (shown.name !== 'channel' || shown.channel.id !== id) return false;
+      if (query() === null) return false;
+      typed.set('');
+      search('', null);
+      return true;
+    }),
+  );
   const load = (continuation: string | null) => {
     const q = query();
     const asked = q === null ? tab() : (within() ?? 'search');
@@ -587,7 +600,7 @@ export function ChannelView(props: {
           typed.set(text);
           if (!text) search('', null);
         }}
-        onSubmit={text => search(text, tab() === 'posts' ? 'posts' : null)}
+        onSubmit={text => search(text, tab() === 'posts' ? 'posts' : within())}
       />
     );
     const backButton = () => (

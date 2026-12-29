@@ -2,7 +2,7 @@
 // (lib/video_repository.dart): the videos opened, newest first, each once,
 // at most HISTORY_LIMIT. Written a moment after a change, not on each one.
 import {signal, Storage} from 'nsh';
-import {VideoFacts, type VideoSummary} from 'lumtub-native';
+import {VideoFacts, type VideoSummary, type WatchDetails} from 'lumtub-native';
 import {incognito, recordHistory} from './preferences';
 
 /** The most entries kept (`historyLimit`). */
@@ -120,6 +120,46 @@ export function remember(video: VideoSummary): void {
   if (incognito() || !recordHistory()) return;
   const rest = history().filter(e => e.video.id !== video.id);
   history.set([{video, at: Date.now()}, ...rest].slice(0, HISTORY_LIMIT));
+  write();
+}
+
+/** Completes the entry of video [id] with what its watch page's [details]
+ * say and its card did not, [seconds] its length when the player knows it;
+ * the completed video, or none when that adds nothing. */
+export function fillFromDetails(
+  id: string,
+  details: WatchDetails,
+  seconds?: number,
+): VideoSummary | undefined {
+  const entry = history().find(e => e.video.id === id);
+  if (!entry) return undefined;
+  const video = VideoFacts.fromDetails(
+    entry.video,
+    details.title,
+    details.channel ?? null,
+    details.views,
+    details.published ?? null,
+    seconds ?? null,
+  );
+  if (!video) return undefined;
+  history.set(history().map(e => (e === entry ? {...e, video} : e)));
+  write();
+  return video;
+}
+
+let naming = false;
+
+/** Names the entries kept without a title or channel, such as videos opened
+ * from a link, once a session (`_nameLinkedVideos`). */
+export async function nameLinked(): Promise<void> {
+  if (naming) return;
+  naming = true;
+  const named = await VideoFacts.nameLinked(history().map(e => e.video));
+  if (named.length === 0) return;
+  const byId = new Map(named.map(v => [v.id, v]));
+  history.set(
+    history().map(e => ({...e, video: byId.get(e.video.id) ?? e.video})),
+  );
   write();
 }
 

@@ -16,7 +16,6 @@ import {
   openBell,
   unseen,
 } from '../app/account';
-import {remember} from '../app/history';
 import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
@@ -49,15 +48,6 @@ const listing = signal(false);
 /** Near the end of the list, in points, the next page is read. */
 const NEAR_END = 160;
 
-/** The id of the video [link] opens, none for any other address. */
-export function videoOf(link: string): string | undefined {
-  const match =
-    /^https:\/\/(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/)([\w-]{11})(?:[&?#/]|$)/.exec(
-      link,
-    ) ?? /^https:\/\/youtu\.be\/([\w-]{11})(?:[&?#/]|$)/.exec(link);
-  return match?.[1];
-}
-
 /** The id of the channel [link] opens, none for any other address. */
 export function channelOf(link: string): string | undefined {
   return /^https:\/\/(?:www\.|m\.)?youtube\.com\/channel\/(UC[\w-]{22})(?:[?#/]|$)/.exec(
@@ -65,30 +55,14 @@ export function channelOf(link: string): string | undefined {
   )?.[1];
 }
 
-/** Opens what [notice] is about, a video or a channel here and anything
- * else on youtube.com in the browser (`openNotice`), and marks it read. */
+/** Opens what [notice] is about, here when the app can show it and else in
+ * the browser (`openNotice`), and marks it read. */
 export function openNotice(notice: YoutubeNotice): void {
   noticeOpened(notice);
   const link = notice.link;
   if (!link) return;
-  const video = videoOf(link);
   const channel = channelOf(link);
-  if (video) {
-    const opened = {
-      id: video,
-      kind: 'video',
-      title: notice.message,
-      channel: '',
-      channelId: '',
-      live: false,
-      members: false,
-      length: '',
-      count: '',
-      thumbnail: notice.picture ?? '',
-    };
-    remember(opened);
-    navigate({name: 'watch', video: opened});
-  } else if (channel) {
+  if (channel) {
     navigate({
       name: 'channel',
       channel: {
@@ -98,8 +72,11 @@ export function openNotice(notice: YoutubeNotice): void {
         subscribers: '',
       },
     });
-  } else if (/^https:\/\/(?:www\.)?youtube\.com\//.test(link)) {
-    // Posts, @handles and playlists open here too; the rest in the browser.
+  } else if (
+    /^https:\/\/(?:(?:www\.|m\.)?youtube\.com|youtu\.be)\//.test(link)
+  ) {
+    // Videos, posts, @handles and playlists open here; the rest in the
+    // browser.
     void openLink(link).then(async opened => {
       if (!opened) await openUrl(link).catch(() => undefined);
     });

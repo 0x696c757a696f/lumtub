@@ -1,4 +1,4 @@
-import {effect, Scroll, signal, Text, untracked, View} from 'nsh';
+import {effect, Scroll, signal, Text, untracked, View, platform} from 'nsh';
 import {type AudioLanguage, Languages, type Quality} from 'lumtub-native';
 import {disableCodecs} from '../app/codecs';
 import {isPhone, windowFrame} from '../app/form';
@@ -410,7 +410,9 @@ export function MorePanel(props: {
         <Link
           icon="camera"
           label={tr('Screenshot (S)')}
-          detail={tr('Saved to Pictures\\Lumtub and copied to the clipboard')}
+          detail={tr(
+            'Saved to Pictures\\Lumtub and copied to the clipboard',
+          ).replace('\\', platform.os === 'windows' ? '\\' : '/')}
           opens={false}
           onPress={a.screenshot}
         />

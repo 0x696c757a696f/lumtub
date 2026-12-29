@@ -20,6 +20,7 @@ mod accent;
 mod fonts;
 #[path = "../../../../crates/lumtub-settings/src/jsonc.rs"]
 mod jsonc;
+mod skin_edit;
 #[allow(dead_code, reason = "the app's file, of which the designer uses a part")]
 #[path = "../../../ext/lumtub-native/src/skin_paint.rs"]
 mod skin_paint;

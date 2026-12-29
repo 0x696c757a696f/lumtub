@@ -11,7 +11,7 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 
 use crate::skin_parts::{self, SkinLogo, SkinPicture, SurfaceEdges};
-use crate::{fonts, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm};
+use crate::{fonts, skin_edit, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm};
 
 /// The largest skin file, as the app takes (`MAX_SKIN_FILE`).
 const MAX_SKIN_FILE: usize = 1 << 20;
@@ -287,11 +287,54 @@ impl Skins {
         skin_parts::edges(&side_of(dark)?, &part, warm::warmth())
     }
 
-    /// A value of the side shown, by its JSON pointer (`/window/tabs`),
-    /// as JSON text; "null" when the skin says nothing there.
-    pub fn value(pointer: String, dark: bool) -> String {
-        side_of(dark)
-            .and_then(|side| side.pointer(&pointer).map(Value::to_string))
-            .unwrap_or_else(|| "null".into())
+    /// What the skin's file says at `path` (`colors.page`,
+    /// `window.titleBar.surface`) on the side looked at, as JSON text;
+    /// "null" when it says nothing there.
+    pub fn field(path: String, dark: bool) -> String {
+        with(|open| {
+            open.skin
+                .as_ref()
+                .and_then(|skin| skin_edit::get(skin, &path, dark))
+                .map_or_else(|| "null".into(), Value::to_string)
+        })
+    }
+
+    /// The colour the paint or surface at `path` shows first, "" for none.
+    pub fn first_color(path: String, dark: bool) -> String {
+        with(|open| {
+            open.skin
+                .as_ref()
+                .and_then(|skin| skin_edit::get(skin, &path, dark))
+                .and_then(skin_edit::first_color)
+                .unwrap_or_default()
+                .to_owned()
+        })
+    }
+
+    /// Whether the surface at `path` is more than one plain colour: a
+    /// gradient, a picture or layers, which a colour field would flatten.
+    pub fn is_rich(path: String, dark: bool) -> bool {
+        with(|open| {
+            open.skin
+                .as_ref()
+                .and_then(|skin| skin_edit::get(skin, &path, dark))
+                .is_some_and(skin_edit::is_rich)
+        })
+    }
+
+    /// The skin's file with `path` set to `value` (JSON text; `null` takes
+    /// it out) on the side looked at, written anew without its comments.
+    /// The skin shown stays until the page opens the answer.
+    pub fn edited(path: String, value: String, dark: bool) -> Result<String, String> {
+        if value.len() > MAX_SKIN_FILE {
+            return Err("the value is too large".into());
+        }
+        let value: Value = serde_json::from_str(&value).map_err(|e| e.to_string())?;
+        with(|open| {
+            let skin = open.skin.as_ref().ok_or("no skin is open")?;
+            let changed = skin_edit::set(skin, &path, value, dark)
+                .ok_or_else(|| format!("{path} is not a place in a skin"))?;
+            serde_json::to_string_pretty(&changed).map_err(|e| e.to_string())
+        })
     }
 }

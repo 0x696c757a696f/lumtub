@@ -13,7 +13,8 @@ publish = false
 # app, which does not build for a browser.
 [dependencies]
 nsh-core = { path = "../../.nsh-src/crates/nsh-core" }
-serde_json = "1.0.157"
+# preserve_order: a skin rewritten by the designer keeps its author's order.
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 
 [profile.dev]
 debug = "line-tables-only"

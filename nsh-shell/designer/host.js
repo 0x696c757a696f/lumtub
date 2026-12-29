@@ -19,8 +19,15 @@ function folder() {
     const input = document.createElement('input');
     input.type = 'file';
     input.webkitdirectory = true;
-    input.addEventListener('cancel', () => resolve([]));
+    // Some browsers open the picker only for an input that is in the page.
+    input.hidden = true;
+    document.body.append(input);
+    input.addEventListener('cancel', () => {
+      input.remove();
+      resolve([]);
+    });
     input.addEventListener('change', async () => {
+      input.remove();
       const picked = [...(input.files ?? [])]
         .filter(file => file.webkitRelativePath.split('/').length <= 2)
         .filter(file => file.size <= MAX_FILE)

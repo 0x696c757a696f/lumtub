@@ -11,7 +11,9 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 
 use crate::skin_parts::{self, SkinLogo, SkinPicture, SurfaceEdges};
-use crate::{design, fonts, skin_check, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm};
+use crate::{
+    design, fonts, skin_check, skin_paint, skin_player, skin_scene, skin_theme, skin_tsx, warm,
+};
 
 /// The largest skin file, as the app takes (`MAX_SKIN_FILE`).
 /// The check's lines shown at most.

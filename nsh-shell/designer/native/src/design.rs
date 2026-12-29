@@ -37,8 +37,19 @@ struct Field {
     shown: Shown,
 }
 
-const fn field(section: &'static str, label: &'static str, path: &'static str, kind: Kind) -> Field {
-    Field { section, label, path, kind, shown: Shown::Always }
+const fn field(
+    section: &'static str,
+    label: &'static str,
+    path: &'static str,
+    kind: Kind,
+) -> Field {
+    Field {
+        section,
+        label,
+        path,
+        kind,
+        shown: Shown::Always,
+    }
 }
 
 const fn under(
@@ -48,7 +59,13 @@ const fn under(
     kind: Kind,
     shown: Shown,
 ) -> Field {
-    Field { section, label, path, kind, shown }
+    Field {
+        section,
+        label,
+        path,
+        kind,
+        shown,
+    }
 }
 
 const COLOURS: &str = "Colours";
@@ -72,49 +89,211 @@ static FIELDS: &[Field] = &[
     field(COLOURS, "Borders", "colors.border", Kind::Color),
     field(COLOURS, "Fields and menus", "colors.card", Kind::Color),
     field(COLOURS, "Chosen row", "colors.selected", Kind::Color),
-    field(COLOURS, "Bars without a surface", "colors.chrome", Kind::Color),
-    field(SHAPE, "Card corners", "shape.cardRadius", Kind::Number(0.0, 24.0, 8.0)),
-    field(SHAPE, "Control corners", "shape.controlRadius", Kind::Number(0.0, 24.0, 6.0)),
-    field(SHAPE, "Thumbnail corners", "shape.thumbnailRadius", Kind::Number(0.0, 24.0, 8.0)),
-    field(WINDOW, "Window background", "window.background", Kind::Surface),
-    field(WINDOW, "Veil over the background", "window.veil", Kind::Number(0.0, 0.9, 0.0)),
-    field(WINDOW, "Glass (users can make parts clearer)", "window.glass", Kind::Flag),
-    field(WINDOW, "Title bar (computers)", "window.titleBar", Kind::Part),
-    under(WINDOW, "Title bar height", "window.titleBar.height", Kind::Number(20.0, 60.0, 30.0), TITLE_BAR),
-    under(WINDOW, "Title bar", "window.titleBar.surface", Kind::Surface, TITLE_BAR),
-    under(WINDOW, "Title bar text", "window.titleBar.text", Kind::Color, TITLE_BAR),
+    field(
+        COLOURS,
+        "Bars without a surface",
+        "colors.chrome",
+        Kind::Color,
+    ),
+    field(
+        SHAPE,
+        "Card corners",
+        "shape.cardRadius",
+        Kind::Number(0.0, 24.0, 8.0),
+    ),
+    field(
+        SHAPE,
+        "Control corners",
+        "shape.controlRadius",
+        Kind::Number(0.0, 24.0, 6.0),
+    ),
+    field(
+        SHAPE,
+        "Thumbnail corners",
+        "shape.thumbnailRadius",
+        Kind::Number(0.0, 24.0, 8.0),
+    ),
+    field(
+        WINDOW,
+        "Window background",
+        "window.background",
+        Kind::Surface,
+    ),
+    field(
+        WINDOW,
+        "Veil over the background",
+        "window.veil",
+        Kind::Number(0.0, 0.9, 0.0),
+    ),
+    field(
+        WINDOW,
+        "Glass (users can make parts clearer)",
+        "window.glass",
+        Kind::Flag,
+    ),
+    field(
+        WINDOW,
+        "Title bar (computers)",
+        "window.titleBar",
+        Kind::Part,
+    ),
+    under(
+        WINDOW,
+        "Title bar height",
+        "window.titleBar.height",
+        Kind::Number(20.0, 60.0, 30.0),
+        TITLE_BAR,
+    ),
+    under(
+        WINDOW,
+        "Title bar",
+        "window.titleBar.surface",
+        Kind::Surface,
+        TITLE_BAR,
+    ),
+    under(
+        WINDOW,
+        "Title bar text",
+        "window.titleBar.text",
+        Kind::Color,
+        TITLE_BAR,
+    ),
     field(WINDOW, "Menu bar (computers)", "window.menuBar", Kind::Part),
-    under(WINDOW, "Menu bar height", "window.menuBar.height", Kind::Number(18.0, 40.0, 26.0), MENU_BAR),
-    under(WINDOW, "Menu bar", "window.menuBar.surface", Kind::Surface, MENU_BAR),
-    under(WINDOW, "Menu bar text", "window.menuBar.text", Kind::Color, MENU_BAR),
-    under(WINDOW, "Drop-down menus", "window.menuBar.menu", Kind::Surface, MENU_BAR),
+    under(
+        WINDOW,
+        "Menu bar height",
+        "window.menuBar.height",
+        Kind::Number(18.0, 40.0, 26.0),
+        MENU_BAR,
+    ),
+    under(
+        WINDOW,
+        "Menu bar",
+        "window.menuBar.surface",
+        Kind::Surface,
+        MENU_BAR,
+    ),
+    under(
+        WINDOW,
+        "Menu bar text",
+        "window.menuBar.text",
+        Kind::Color,
+        MENU_BAR,
+    ),
+    under(
+        WINDOW,
+        "Drop-down menus",
+        "window.menuBar.menu",
+        Kind::Surface,
+        MENU_BAR,
+    ),
     field(WINDOW, "Search row", "window.topBar", Kind::Surface),
     field(WINDOW, "Search row text", "window.topBarText", Kind::Color),
     field(WINDOW, "Side rail", "window.sideBar", Kind::Surface),
-    field(WINDOW, "Status bar (computers)", "window.statusBar", Kind::Part),
-    under(WINDOW, "Status bar", "window.statusBar", Kind::Surface, STATUS_BAR),
-    under(WINDOW, "Status bar text", "window.statusBarText", Kind::Color, STATUS_BAR),
+    field(
+        WINDOW,
+        "Status bar (computers)",
+        "window.statusBar",
+        Kind::Part,
+    ),
+    under(
+        WINDOW,
+        "Status bar",
+        "window.statusBar",
+        Kind::Surface,
+        STATUS_BAR,
+    ),
+    under(
+        WINDOW,
+        "Status bar text",
+        "window.statusBarText",
+        Kind::Color,
+        STATUS_BAR,
+    ),
     field(WINDOW, "Tabs (phones)", "window.tabs", Kind::Part),
-    under(WINDOW, "Tab bar", "window.tabs.surface", Kind::Surface, TABS),
-    under(WINDOW, "Chosen tab", "window.tabs.selected", Kind::Surface, TABS),
+    under(
+        WINDOW,
+        "Tab bar",
+        "window.tabs.surface",
+        Kind::Surface,
+        TABS,
+    ),
+    under(
+        WINDOW,
+        "Chosen tab",
+        "window.tabs.selected",
+        Kind::Surface,
+        TABS,
+    ),
     under(WINDOW, "Tab text", "window.tabs.text", Kind::Color, TABS),
-    under(WINDOW, "Chosen tab text", "window.tabs.selectedText", Kind::Color, TABS),
+    under(
+        WINDOW,
+        "Chosen tab text",
+        "window.tabs.selectedText",
+        Kind::Color,
+        TABS,
+    ),
     field(CONTROLS, "Buttons", "controls.button", Kind::Surface),
     field(CONTROLS, "Button text", "controls.buttonText", Kind::Color),
-    field(CONTROLS, "Main button", "controls.primaryButton", Kind::Surface),
-    field(CONTROLS, "Main button text", "controls.primaryButtonText", Kind::Color),
+    field(
+        CONTROLS,
+        "Main button",
+        "controls.primaryButton",
+        Kind::Surface,
+    ),
+    field(
+        CONTROLS,
+        "Main button text",
+        "controls.primaryButtonText",
+        Kind::Color,
+    ),
     field(CONTROLS, "Chips", "controls.chip", Kind::Surface),
     field(CONTROLS, "Chip text", "controls.chipText", Kind::Color),
-    field(CONTROLS, "Chosen chip", "controls.chipSelected", Kind::Surface),
-    field(CONTROLS, "Chosen chip text", "controls.chipSelectedText", Kind::Color),
+    field(
+        CONTROLS,
+        "Chosen chip",
+        "controls.chipSelected",
+        Kind::Surface,
+    ),
+    field(
+        CONTROLS,
+        "Chosen chip text",
+        "controls.chipSelectedText",
+        Kind::Color,
+    ),
     field(CONTROLS, "Fields", "controls.field", Kind::Surface),
-    field(CONTROLS, "Chosen rail item", "controls.navSelected", Kind::Surface),
-    field(CONTROLS, "Chosen rail item text", "controls.navSelectedText", Kind::Color),
+    field(
+        CONTROLS,
+        "Chosen rail item",
+        "controls.navSelected",
+        Kind::Surface,
+    ),
+    field(
+        CONTROLS,
+        "Chosen rail item text",
+        "controls.navSelectedText",
+        Kind::Color,
+    ),
     field(CONTROLS, "Rail text", "controls.navText", Kind::Color),
     field(CARDS, "Video cards", "cards.video", Kind::Surface),
-    field(CARDS, "Video cards, pointed at", "cards.video.hover", Kind::Surface),
-    field(CARDS, "Video cards, pressed", "cards.video.pressed", Kind::Surface),
-    field(CARDS, "Space inside cards", "cards.padding", Kind::Number(0.0, 24.0, 8.0)),
+    field(
+        CARDS,
+        "Video cards, pointed at",
+        "cards.video.hover",
+        Kind::Surface,
+    ),
+    field(
+        CARDS,
+        "Video cards, pressed",
+        "cards.video.pressed",
+        Kind::Surface,
+    ),
+    field(
+        CARDS,
+        "Space inside cards",
+        "cards.padding",
+        Kind::Number(0.0, 24.0, 8.0),
+    ),
     field(CARDS, "Panels and menus", "cards.panel", Kind::Surface),
     field(CARDS, "Length badge", "cards.durationBadge", Kind::Surface),
     field(CARDS, "Length text", "cards.durationText", Kind::Color),
@@ -185,7 +364,10 @@ pub(crate) fn rows(skin: &Value, dark: bool) -> Vec<Row> {
                 }
                 Kind::Number(min, max, fallback) => {
                     row.kind = "number";
-                    row.number = value.and_then(Value::as_f64).unwrap_or(fallback).clamp(min, max);
+                    row.number = value
+                        .and_then(Value::as_f64)
+                        .unwrap_or(fallback)
+                        .clamp(min, max);
                     row.min = min;
                     row.max = max;
                 }
@@ -238,7 +420,9 @@ pub(crate) fn change(skin: &Value, index: usize, change: Change, dark: bool) -> 
             let rounded = (number.clamp(min, max) * 100.0).round() / 100.0;
             set(field.path, json!(rounded))
         }
-        (Kind::Flag, Change::Switch(on)) => set(field.path, if on { json!(true) } else { Value::Null }),
+        (Kind::Flag, Change::Switch(on)) => {
+            set(field.path, if on { json!(true) } else { Value::Null })
+        }
         (Kind::Part, Change::Switch(false)) => set(field.path, Value::Null),
         (Kind::Part, Change::Switch(true)) => {
             let mut made = Map::new();
@@ -305,21 +489,36 @@ mod tests {
     fn a_part_s_fields_come_with_the_part() {
         let skin = json!({"window": {}});
         assert!(row(&rows(&skin, false), "Title bar height").is_none());
-        let on = change(&skin, index("window.titleBar", Kind::Part), Change::Switch(true), false)
-            .unwrap();
+        let on = change(
+            &skin,
+            index("window.titleBar", Kind::Part),
+            Change::Switch(true),
+            false,
+        )
+        .unwrap();
         let shown = rows(&on, false);
         assert!(row(&shown, "Title bar (computers)").unwrap().on);
         assert_eq!(row(&shown, "Title bar height").unwrap().number, 30.0);
-        let off = change(&on, index("window.titleBar", Kind::Part), Change::Switch(false), false)
-            .unwrap();
+        let off = change(
+            &on,
+            index("window.titleBar", Kind::Part),
+            Change::Switch(false),
+            false,
+        )
+        .unwrap();
         assert!(off["window"].get("titleBar").is_none());
     }
 
     #[test]
     fn a_new_status_bar_takes_the_bars_colour() {
         let skin = json!({"colors": {"page": "#fafafa", "chrome": "#dddddd"}});
-        let on = change(&skin, index("window.statusBar", Kind::Part), Change::Switch(true), false)
-            .unwrap();
+        let on = change(
+            &skin,
+            index("window.statusBar", Kind::Part),
+            Change::Switch(true),
+            false,
+        )
+        .unwrap();
         assert_eq!(on["window"]["statusBar"], json!({"fill": "#dddddd"}));
     }
 

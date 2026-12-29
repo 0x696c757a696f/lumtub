@@ -23,6 +23,8 @@ nsh package App.tsx --target web
 rm -rf "$out"
 mkdir -p "$out"
 cp -r ".nsh/out/Lumtub skin designer/." "$out/"
+# GitHub Pages compresses what it serves itself and never reads these.
+find "$out" -type f \( -name '*.br' -o -name '*.gz' \) -delete
 
 mkdir "$out/skins"
 for skin in "$skins"/*/; do

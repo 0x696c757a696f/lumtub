@@ -78,7 +78,7 @@ function TopBar(props: {compact: boolean}) {
 
 function ViewBar() {
   return (
-    <View class="flex-row flex-wrap items-center gap-2 px-4 py-2">
+    <View class="flex-row flex-wrap items-center justify-center gap-2 px-4 py-2">
       <Segments
         label="Device"
         items={DEVICES}

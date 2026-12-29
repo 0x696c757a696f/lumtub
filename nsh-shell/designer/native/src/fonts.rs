@@ -47,7 +47,11 @@ pub(crate) fn stacks(
         .chain([INTER, SYSTEM])
         .collect();
     let with = |face: &Option<String>| {
-        let stack: Vec<&str> = face.as_deref().into_iter().chain(sans.iter().copied()).collect();
+        let stack: Vec<&str> = face
+            .as_deref()
+            .into_iter()
+            .chain(sans.iter().copied())
+            .collect();
         join(&stack)
     };
     [

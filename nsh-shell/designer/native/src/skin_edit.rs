@@ -75,13 +75,9 @@ pub(crate) fn first_color(paint: &Value) -> Option<&str> {
             if let Some(fill) = map.get("fill") {
                 return first_color(fill);
             }
-            ["linear", "radial"].iter().find_map(|kind| {
-                map.get(*kind)?
-                    .get("colors")?
-                    .as_array()?
-                    .first()?
-                    .as_str()
-            })
+            ["linear", "radial"]
+                .iter()
+                .find_map(|kind| map.get(*kind)?.get("colors")?.as_array()?.first()?.as_str())
         }
         _ => None,
     }
@@ -131,7 +127,10 @@ mod tests {
     fn a_bare_paint_becomes_the_fill_of_its_surface() {
         let skin = json!({"window": {"topBar": "#abc"}});
         let changed = set(&skin, "window.topBar.text", json!("#000"), false).unwrap();
-        assert_eq!(changed["window"]["topBar"], json!({"fill": "#abc", "text": "#000"}));
+        assert_eq!(
+            changed["window"]["topBar"],
+            json!({"fill": "#abc", "text": "#000"})
+        );
     }
 
     #[test]

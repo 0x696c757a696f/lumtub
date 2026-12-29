@@ -10,7 +10,13 @@
   "capabilities": {
     "host": [
       "page.*"
-    ]
+    ],
+    "picker": true,
+    "openUrl": {
+      "schemes": [
+        "https"
+      ]
+    }
   },
   "web": {
     "host": "./host.js"

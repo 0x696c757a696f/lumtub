@@ -3,14 +3,14 @@ name: Website
 # The project website on GitHub Pages: a Leptos app compiled to WebAssembly
 # with Trunk, from website/, using the README screenshots in docs/ and the
 # skin files in skins/ for the live skin preview; and at /skin-preview/ the
-# skin preview for skin makers, lib/skin_preview built with Flutter for the
+# skin designer for skin makers, nsh-shell/designer built with NSH for the
 # web, which draws skins with the app's own code.
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'docs/screenshots/**', 'skins/**', 'pubspec.yaml', 'lib/**', 'web/**', '.github/workflows/pages.yml']
+    paths: ['website/**', 'docs/screenshots/**', 'skins/**', 'nsh-shell/designer/**', 'nsh-shell/ext/lumtub-native/src/skin_*.rs', 'crates/lumtub-settings/**', 'nsh-shell/NSH_COMMIT', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['website/**', 'skins/**', 'lib/skin_preview/**', 'web/**', '.github/workflows/pages.yml']
+    paths: ['website/**', 'skins/**', 'nsh-shell/designer/**', 'nsh-shell/ext/lumtub-native/src/skin_*.rs', 'crates/lumtub-settings/**', 'nsh-shell/NSH_COMMIT', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -38,18 +38,49 @@ jobs:
       - name: Build
         working-directory: website
         run: trunk build --release --locked
-      - name: Install Flutter
+      # The skin designer at /skin-preview/ is an NSH app (nsh-shell/designer)
+      # built for the web. The CLI is the one the app's builds make and keep
+      # (build.yml), at the same path as the crates it builds against.
+      - name: Cargo fork
+        run: nsh-shell/ci/cargo-fork.sh
+      - name: NSH source
+        run: nsh-shell/fetch-nsh.sh
+      - name: Restore the nsh CLI
+        id: cli
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+      # libclang: bindgen for QuickJS.
+      - name: libclang
         run: |
-          version=$(tr -d '[:space:]' < .flutter-version)
-          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$version-stable.tar.xz"
-          echo "$(grep -E '^FLUTTER_SHA256_LINUX=' .github/pins.env | cut -d= -f2)  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
-          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Build the skin preview
-        run: |
-          flutter --disable-analytics
-          flutter pub get
-          website/skin-preview.sh website/dist
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-dev
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: nsh-shell/fetch-nsh.sh --cli
+      - name: Save the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+      - name: Put the CLI on the path
+        run: echo "$GITHUB_WORKSPACE/nsh-shell/.nsh-src/target/release" >> "$GITHUB_PATH"
+      # The designer's own Rust: its fields, its edits of a skin's file and
+      # the skin check. The app's files it borrows are tested with the app.
+      - name: Test the skin designer
+        working-directory: nsh-shell/designer/native
+        run: cargo test --locked -- design:: skin_edit:: skin_check::
+      - name: Build the skin designer
+        run: nsh-shell/designer/package.sh website/dist/skin-preview
+      - name: Type check the skin designer
+        working-directory: nsh-shell/designer
+        run: nsh check
       - name: Upload
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

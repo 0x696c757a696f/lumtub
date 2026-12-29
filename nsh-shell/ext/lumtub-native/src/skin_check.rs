@@ -19,16 +19,47 @@ const TEXT: f64 = 4.5;
 const MARK: f64 = 3.0;
 
 const PATTERNS: [&str; 8] = [
-    "lines", "grid", "dots", "checker", "scanlines", "stitch", "grain", "noise",
+    "lines",
+    "grid",
+    "dots",
+    "checker",
+    "scanlines",
+    "stitch",
+    "grain",
+    "noise",
 ];
-const SCENES: [&str; 7] = ["meadow", "sky", "underwater", "aurora", "city", "collage", "dunes"];
+const SCENES: [&str; 7] = [
+    "meadow",
+    "sky",
+    "underwater",
+    "aurora",
+    "city",
+    "collage",
+    "dunes",
+];
 const DECORATIONS: [&str; 7] = [
-    "scene", "bubbles", "sparkles", "perspectiveGrid", "beam", "waves", "pattern",
+    "scene",
+    "bubbles",
+    "sparkles",
+    "perspectiveGrid",
+    "beam",
+    "waves",
+    "pattern",
 ];
 const DECKS: [&str; 5] = ["capsule", "slab", "wave", "boombox", "oval"];
 
-const WHITE: Color = Color { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
-const BLACK: Color = Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
+const WHITE: Color = Color {
+    r: 1.0,
+    g: 1.0,
+    b: 1.0,
+    a: 1.0,
+};
+const BLACK: Color = Color {
+    r: 0.0,
+    g: 0.0,
+    b: 0.0,
+    a: 1.0,
+};
 
 struct Check {
     warnings: Vec<String>,
@@ -99,7 +130,9 @@ impl Check {
         let value = value.filter(|v| !v.is_null())?;
         let color = value.as_str().and_then(|text| Color::parse(text.trim()));
         if color.is_none() {
-            let shown = value.as_str().map_or_else(|| value.to_string(), str::to_owned);
+            let shown = value
+                .as_str()
+                .map_or_else(|| value.to_string(), str::to_owned);
             self.warn(format!(
                 "{place}: \"{shown}\" is not a colour like #RRGGBB or #RRGGBBAA"
             ));
@@ -107,8 +140,7 @@ impl Check {
         color
     }
 
-    /// `text` on `grounds`: what is drawn, which is black or white when it
-    /// does not stand out `min` times.
+    /// Warns when `text` does not stand out `min` times on `grounds`.
     fn readable(&mut self, text: Color, grounds: &[Color], place: &str, min: f64) -> Color {
         if grounds.is_empty() {
             return text;
@@ -117,12 +149,16 @@ impl Check {
         if ratio >= min {
             return text;
         }
-        let white = worst(WHITE, grounds) >= worst(BLACK, grounds);
         self.warn(format!(
-            "{place}: {ratio:.1}:1 against its background, needs {min}:1; drawn {} instead",
-            if white { "white" } else { "black" }
+            "{place}: {ratio:.1}:1 against its background, needs {min}:1"
         ));
-        if white { WHITE } else { BLACK }
+        // What follows is judged with the one of black and white that
+        // reads, so one faint colour is not told of on every surface.
+        if worst(WHITE, grounds) >= worst(BLACK, grounds) {
+            WHITE
+        } else {
+            BLACK
+        }
     }
 
     fn gradient(&mut self, kind: &str, gradient: &Value) {
@@ -175,7 +211,9 @@ impl Check {
             }
             Value::Object(map) => map,
             other => {
-                self.warn(format!("paint: expected a colour or an object, got {other}"));
+                self.warn(format!(
+                    "paint: expected a colour or an object, got {other}"
+                ));
                 return;
             }
         };
@@ -184,10 +222,8 @@ impl Check {
         } else if let Some(gradient) = map.get("radial").filter(|v| v.is_object()) {
             self.gradient("radial", gradient);
         } else if let Some(name) = map.get("image").and_then(Value::as_str) {
-            let inside = !name.is_empty()
-                && !name.contains(['/', '\\'])
-                && name != "."
-                && name != "..";
+            let inside =
+                !name.is_empty() && !name.contains(['/', '\\']) && name != "." && name != "..";
             if !inside {
                 self.warn(format!(
                     "image \"{name}\" must be a file inside the skin folder"
@@ -216,7 +252,9 @@ impl Check {
             None | Some(Value::Null) => {}
             Some(Value::Array(layers)) => {
                 if layers.len() > MAX_LAYERS {
-                    self.warn(format!("paint: only the first {MAX_LAYERS} layers are drawn"));
+                    self.warn(format!(
+                        "paint: only the first {MAX_LAYERS} layers are drawn"
+                    ));
                 }
                 for layer in layers.iter().take(MAX_LAYERS) {
                     self.layer(layer);
@@ -294,18 +332,28 @@ fn one_of(check: &mut Check, value: Option<&Value>, place: &str, known: &[&str])
 /// What is wrong with one side of a skin, as lines for its author; empty
 /// when it passes.
 pub(crate) fn warnings(side: &Value) -> Vec<String> {
-    let mut check = Check { warnings: Vec::new() };
+    let mut check = Check {
+        warnings: Vec::new(),
+    };
     let at = |path: &[&str]| path.iter().try_fold(side, |value, key| value.get(*key));
     let dark = side.get("brightness").and_then(Value::as_str) == Some("dark");
 
     // The colours, each against what it is read on.
     let page = check
         .color(at(&["colors", "page"]), "colors.page")
-        .unwrap_or(if dark { Color::parse("#111113").unwrap_or(BLACK) } else { WHITE });
+        .unwrap_or(if dark {
+            Color::parse("#111113").unwrap_or(BLACK)
+        } else {
+            WHITE
+        });
     let page = blended(page, if dark { BLACK } else { WHITE });
     let text = check
         .color(at(&["colors", "text"]), "colors.text")
-        .unwrap_or(if dark { WHITE } else { Color::parse("#09090b").unwrap_or(BLACK) });
+        .unwrap_or(if dark {
+            WHITE
+        } else {
+            Color::parse("#09090b").unwrap_or(BLACK)
+        });
     let text = check.readable(text, &[page], "colors.text", TEXT);
     let accent = check
         .color(at(&["colors", "accent"]), "colors.accent")
@@ -330,7 +378,12 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
     }
     let chrome = check.color(at(&["colors", "chrome"]), "colors.chrome");
     if let Some(chrome) = chrome {
-        check.readable(text, &[blended(chrome, page)], "colors.text on colors.chrome", TEXT);
+        check.readable(
+            text,
+            &[blended(chrome, page)],
+            "colors.text on colors.chrome",
+            TEXT,
+        );
     }
     if let Some(reason) = check.color(at(&["colors", "reason"]), "colors.reason") {
         let under = card.map_or(page, |c| blended(c, page));
@@ -346,11 +399,17 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         .flatten()
         .take(MAX_LAYERS * 2)
     {
-        let kind = decoration.get("type").and_then(Value::as_str).unwrap_or_default();
+        let kind = decoration
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         check.color(decoration.get("color"), "decoration.color");
         match kind {
             "scene" => {
-                let name = decoration.get("scene").and_then(Value::as_str).unwrap_or("null");
+                let name = decoration
+                    .get("scene")
+                    .and_then(Value::as_str)
+                    .unwrap_or("null");
                 if !SCENES.contains(&name) {
                     check.warn(format!(
                         "scene \"{name}\" is unknown ({})",
@@ -374,7 +433,9 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         check.surface(bar.get("inactive"), 0);
         let fallback = [blended(chrome.unwrap_or(page), page)];
         let grounds = tones(bar.get("surface"), page).unwrap_or_else(|| fallback.to_vec());
-        let own = check.color(bar.get("text"), "titleBar.text").unwrap_or(text);
+        let own = check
+            .color(bar.get("text"), "titleBar.text")
+            .unwrap_or(text);
         check.readable(own, &grounds, "titleBar.text", TEXT);
         if let Some(inactive) = check.color(bar.get("inactiveText"), "titleBar.inactiveText") {
             let under = tones(bar.get("inactive"), page).unwrap_or_else(|| grounds.clone());
@@ -383,7 +444,10 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         let buttons = bar.get("buttons");
         let button = buttons.and_then(|b| b.get("surface"));
         check.surface(button, 0);
-        let mid = blended(middle(&surface_ground(bar.get("surface"))).unwrap_or(page), page);
+        let mid = blended(
+            middle(&surface_ground(bar.get("surface"))).unwrap_or(page),
+            page,
+        );
         let solid = middle(&surface_ground(button)).is_some_and(|c| c.a > 0.0);
         let under = if solid {
             tones(button, mid).unwrap_or_else(|| grounds.clone())
@@ -412,12 +476,20 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
     if let Some(tabs) = at(&["window", "tabs"])
         .filter(|tabs| tabs.is_object() && tabs.get("enabled") != Some(&Value::Bool(false)))
     {
-        one_of(&mut check, tabs.get("position"), "window.tabs.position", &["bottom", "top"]);
+        one_of(
+            &mut check,
+            tabs.get("position"),
+            "window.tabs.position",
+            &["bottom", "top"],
+        );
         check.surface(tabs.get("surface"), 0);
         check.surface(tabs.get("selected"), 0);
         let fallback = vec![chrome.or(card).unwrap_or(page)];
         let bar = tones(tabs.get("surface"), page).unwrap_or(fallback);
-        let mid = blended(middle(&surface_ground(tabs.get("surface"))).unwrap_or(page), page);
+        let mid = blended(
+            middle(&surface_ground(tabs.get("surface"))).unwrap_or(page),
+            page,
+        );
         let own = check
             .color(tabs.get("text"), "window.tabs.text")
             .or(muted)
@@ -436,7 +508,14 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
     for surface in [window("topBar"), window("sideBar"), window("statusBar")] {
         check.surface(surface, 0);
     }
-    for key in ["button", "primaryButton", "chip", "chipSelected", "field", "navSelected"] {
+    for key in [
+        "button",
+        "primaryButton",
+        "chip",
+        "chipSelected",
+        "field",
+        "navSelected",
+    ] {
         check.surface(controls(key), 0);
     }
     for key in ["video", "panel", "durationBadge"] {
@@ -444,7 +523,14 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
     }
 
     // The words on each surface.
-    check.text_on(window("topBarText"), Some(text), window("topBar"), page, "window.topBarText", MARK);
+    check.text_on(
+        window("topBarText"),
+        Some(text),
+        window("topBar"),
+        page,
+        "window.topBarText",
+        MARK,
+    );
     check.text_on(
         window("statusBarText"),
         Some(muted.unwrap_or(text)),
@@ -453,9 +539,19 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         "window.statusBarText",
         TEXT,
     );
-    check.text_on(controls("buttonText"), Some(text), controls("button"), page, "controls.buttonText", TEXT);
+    check.text_on(
+        controls("buttonText"),
+        Some(text),
+        controls("button"),
+        page,
+        "controls.buttonText",
+        TEXT,
+    );
     let primary = check.color(controls("primaryButtonText"), "controls.primaryButtonText");
-    if let (Some(own), Some(grounds)) = (primary.or(on_accent), tones(controls("primaryButton"), page)) {
+    if let (Some(own), Some(grounds)) = (
+        primary.or(on_accent),
+        tones(controls("primaryButton"), page),
+    ) {
         check.readable(own, &grounds, "controls.primaryButtonText", TEXT);
     }
     if let Some(own) = check.color(controls("chipText"), "controls.chipText") {
@@ -491,7 +587,14 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         "controls.navText",
         TEXT,
     );
-    check.text_on(cards("durationText"), Some(WHITE), cards("durationBadge"), page, "cards.durationText", TEXT);
+    check.text_on(
+        cards("durationText"),
+        Some(WHITE),
+        cards("durationBadge"),
+        page,
+        "cards.durationText",
+        TEXT,
+    );
 
     // A card keeps the skin's text colour in every state.
     if let Some(card) = cards("video").filter(|card| card.is_object()) {
@@ -527,7 +630,12 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         check.readable(muted, &under, "colors.muted on window.background", TEXT);
     }
 
-    one_of(&mut check, controls("press"), "controls.press", &["wash", "ripple", "glow"]);
+    one_of(
+        &mut check,
+        controls("press"),
+        "controls.press",
+        &["wash", "ripple", "glow"],
+    );
     one_of(
         &mut check,
         at(&["icons", "effect"]),
@@ -535,7 +643,12 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         &["none", "emboss", "engrave", "gel", "glow"],
     );
     check.color(at(&["icons", "glow"]), "icons.glow");
-    one_of(&mut check, at(&["player", "deck", "shape"]), "player.deck.shape", &DECKS);
+    one_of(
+        &mut check,
+        at(&["player", "deck", "shape"]),
+        "player.deck.shape",
+        &DECKS,
+    );
     check.warnings
 }
 
@@ -566,8 +679,14 @@ mod tests {
     fn a_colour_that_is_no_colour_is_named_with_its_place() {
         let side = json!({"colors": {"page": "white", "border": 3}});
         let found = warnings(&side);
-        assert!(has(&found, "colors.page: \"white\" is not a colour"), "{found:?}");
-        assert!(has(&found, "colors.border: \"3\" is not a colour"), "{found:?}");
+        assert!(
+            has(&found, "colors.page: \"white\" is not a colour"),
+            "{found:?}"
+        );
+        assert!(
+            has(&found, "colors.border: \"3\" is not a colour"),
+            "{found:?}"
+        );
     }
 
     #[test]
@@ -578,14 +697,10 @@ mod tests {
         });
         let found = warnings(&side);
         assert!(
-            found.contains(
-                &"colors.text: 1.4:1 against its background, needs 4.5:1; drawn black instead"
-                    .to_owned()
-            ),
+            found.contains(&"colors.text: 1.4:1 against its background, needs 4.5:1".to_owned()),
             "{found:?}"
         );
         assert!(has(&found, "controls.buttonText: 1."), "{found:?}");
-        assert!(found.iter().any(|w| w.starts_with("controls.buttonText") && w.ends_with("drawn white instead")));
     }
 
     #[test]
@@ -594,7 +709,10 @@ mod tests {
             "colors": {"page": "#ffffff", "text": "#111111"},
             "cards": {"video": {"fill": "#ffffff", "pressed": {"fill": {"linear": {"colors": ["#ffffff", "#000000"]}}}}}
         });
-        assert!(has(&warnings(&side), "cards.video.pressed: colors.text is 1."));
+        assert!(has(
+            &warnings(&side),
+            "cards.video.pressed: colors.text is 1."
+        ));
     }
 
     #[test]
@@ -640,7 +758,9 @@ mod tests {
 
     #[test]
     fn the_list_has_an_end() {
-        let layers: Vec<Value> = (0..200).map(|n| json!({"image": format!("../{n}.png")})).collect();
+        let layers: Vec<Value> = (0..200)
+            .map(|n| json!({"image": format!("../{n}.png")}))
+            .collect();
         let surfaces: serde_json::Map<String, Value> = ["button", "primaryButton", "chip", "chipSelected", "field", "navSelected"]
             .iter()
             .map(|key| ((*key).to_owned(), json!({"fill": layers[..8].iter().enumerate().map(|(i, _)| json!({"image": format!("../{key}{i}.png")})).collect::<Vec<_>>()})))
@@ -663,7 +783,11 @@ mod tests {
                 for mode in ["light", "dark"] {
                     let side = lumtub_settings::skin_tsx::side(&skin, device, mode);
                     let found = warnings(&side);
-                    assert!(found.is_empty(), "{} ({device}, {mode}): {found:?}", file.display());
+                    assert!(
+                        found.is_empty(),
+                        "{} ({device}, {mode}): {found:?}",
+                        file.display()
+                    );
                 }
             }
             checked += 1;

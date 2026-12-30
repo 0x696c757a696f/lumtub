@@ -1484,6 +1484,7 @@ jobs:
           sparse-checkout: |
             native/lumtub_core
             crates
+            python
             nsh-shell
             android/packaging
             ios/packaging
@@ -1793,6 +1794,7 @@ jobs:
           sparse-checkout: |
             native/lumtub_core
             crates
+            python
 
       # Signs only what this repository's own push run of this workflow
       # built (SECURE-CODING rule 5).

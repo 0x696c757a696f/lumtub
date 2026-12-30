@@ -1,8 +1,70 @@
+diff --git a/crates/nsh-platform-windows/src/app.rs b/crates/nsh-platform-windows/src/app.rs
+index d9cf59e6a..58a9f84fc 100644
+--- a/crates/nsh-platform-windows/src/app.rs
++++ b/crates/nsh-platform-windows/src/app.rs
+@@ -905,6 +905,7 @@ fn run_on_this_thread(source: AppSource, options: AppOptions) -> std::process::E
+     }
+     if let crate::linking::Start::Forwarded = crate::linking::start(
+         &options.app_id,
++        options.data_dir.as_deref(),
+         &options.title,
+         &options.schemes,
+         &options.file_types,
+diff --git a/crates/nsh-platform-windows/src/linking.rs b/crates/nsh-platform-windows/src/linking.rs
+index 5af6b8d2a..db970b83c 100644
+--- a/crates/nsh-platform-windows/src/linking.rs
++++ b/crates/nsh-platform-windows/src/linking.rs
+@@ -125,6 +125,7 @@ pub(crate) enum Start {
+ /// schemes, file types or `single_instance`.
+ pub(crate) fn start(
+     id: &str,
++    data_dir: Option<&std::path::Path>,
+     name: &str,
+     schemes: &[String],
+     file_types: &[FileType],
+@@ -157,9 +158,10 @@ pub(crate) fn start(
+         .skip(1)
+         .filter_map(|arg| launch_url(&arg, cwd.as_deref(), schemes, file_types))
+         .collect();
+-    let property = property(id);
++    let instance = instance(id, data_dir);
++    let property = property(&instance);
+     PROPERTY.with(|p| *p.borrow_mut() = Some(property.clone()));
+-    let mutex = HSTRING::from(format!("Local\\nsh-app-{}", sanitize(id)));
++    let mutex = HSTRING::from(format!("Local\\nsh-app-{}", sanitize(&instance)));
+     // SAFETY: default security, not owned, a valid name. The handle is
+     // kept for the process's life (the system closes it at exit), so the
+     // mutex marks the running instance.
+@@ -420,9 +422,21 @@ fn find(property: &HSTRING) -> Option<HWND> {
+     search.found
+ }
+ 
+-/// The window property naming the app `id`.
+-fn property(id: &str) -> HSTRING {
+-    HSTRING::from(format!("nsh.app.{}", sanitize(id)))
++/// The window property naming the running `instance` of the app.
++fn property(instance: &str) -> HSTRING {
++    HSTRING::from(format!("nsh.app.{}", sanitize(instance)))
++}
++
++/// What the running instance is known by: the app `id` and its data
++/// directory, so that a portable copy runs beside the installed app.
++fn instance(id: &str, data_dir: Option<&std::path::Path>) -> String {
++    use std::hash::{DefaultHasher, Hash, Hasher};
++    let Some(dir) = data_dir else {
++        return id.to_owned();
++    };
++    let mut hash = DefaultHasher::new();
++    dir.to_string_lossy().to_lowercase().hash(&mut hash);
++    format!("{id}-{:016x}", hash.finish())
+ }
+ 
+ /// `id` with only characters safe in kernel object, property and registry
 diff --git a/crates/nsh-windows-app/src/lib.rs b/crates/nsh-windows-app/src/lib.rs
-index 680536215..b3d2a2fbd 100644
+index c2d3c0322..dd41fe574 100644
 --- a/crates/nsh-windows-app/src/lib.rs
 +++ b/crates/nsh-windows-app/src/lib.rs
-@@ -104,6 +104,10 @@ fn setup() -> (std::path::PathBuf, nsh_platform_windows::AppOptions) {
+@@ -119,6 +119,10 @@ fn setup(
      options.data_dir = field("dataDir")
          .as_deref()
          .and_then(nsh_engine::resolve_data_dir);
@@ -13,7 +75,7 @@ index 680536215..b3d2a2fbd 100644
      // `nsh.json` `"logDir"`: where the log files go, apart from `dataDir`.
      let log_dir = field("logDir")
          .as_deref()
-@@ -147,6 +151,38 @@ fn setup() -> (std::path::PathBuf, nsh_platform_windows::AppOptions) {
+@@ -162,6 +166,38 @@ fn setup(
      (dir, options)
  }
  
@@ -52,63 +114,3 @@ index 680536215..b3d2a2fbd 100644
  /// Installs the runners' logger (`nsh_engine::logging`): `RUST_LOG`'s
  /// levels or the default ones, and the rolling file in the app's data
  /// directory. A GUI program has no console: the lines also go to the
-diff --git a/crates/nsh-platform-windows/src/app.rs b/crates/nsh-platform-windows/src/app.rs
---- a/crates/nsh-platform-windows/src/app.rs
-+++ b/crates/nsh-platform-windows/src/app.rs
-@@ -841,6 +841,7 @@
-     }
-     if let crate::linking::Start::Forwarded = crate::linking::start(
-         &options.app_id,
-+        options.data_dir.as_deref(),
-         &options.title,
-         &options.schemes,
-         &options.file_types,
-diff --git a/crates/nsh-platform-windows/src/linking.rs b/crates/nsh-platform-windows/src/linking.rs
---- a/crates/nsh-platform-windows/src/linking.rs
-+++ b/crates/nsh-platform-windows/src/linking.rs
-@@ -112,6 +112,7 @@
- /// schemes, file types or `single_instance`.
- pub(crate) fn start(
-     id: &str,
-+    data_dir: Option<&std::path::Path>,
-     name: &str,
-     schemes: &[String],
-     file_types: &[FileType],
-@@ -144,9 +145,10 @@
-         .skip(1)
-         .filter_map(|arg| launch_url(&arg, cwd.as_deref(), schemes, file_types))
-         .collect();
--    let property = property(id);
-+    let instance = instance(id, data_dir);
-+    let property = property(&instance);
-     PROPERTY.with(|p| *p.borrow_mut() = Some(property.clone()));
--    let mutex = HSTRING::from(format!("Local\\nsh-app-{}", sanitize(id)));
-+    let mutex = HSTRING::from(format!("Local\\nsh-app-{}", sanitize(&instance)));
-     // SAFETY: default security, not owned, a valid name. The handle is
-     // kept for the process's life (the system closes it at exit), so the
-     // mutex marks the running instance.
-@@ -401,9 +403,21 @@
-     search.found
- }
- 
--/// The window property naming the app `id`.
--fn property(id: &str) -> HSTRING {
--    HSTRING::from(format!("nsh.app.{}", sanitize(id)))
-+/// The window property naming the running `instance` of the app.
-+fn property(instance: &str) -> HSTRING {
-+    HSTRING::from(format!("nsh.app.{}", sanitize(instance)))
-+}
-+
-+/// What the running instance is known by: the app `id` and its data
-+/// directory, so that a portable copy runs beside the installed app.
-+fn instance(id: &str, data_dir: Option<&std::path::Path>) -> String {
-+    use std::hash::{DefaultHasher, Hash, Hasher};
-+    let Some(dir) = data_dir else {
-+        return id.to_owned();
-+    };
-+    let mut hash = DefaultHasher::new();
-+    dir.to_string_lossy().to_lowercase().hash(&mut hash);
-+    format!("{id}-{:016x}", hash.finish())
- }
- 
- /// `id` with only characters safe in kernel object and property names.

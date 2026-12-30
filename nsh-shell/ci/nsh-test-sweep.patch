@@ -1,8 +1,8 @@
 diff --git a/crates/nsh-testing/src/module.rs b/crates/nsh-testing/src/module.rs
-index 9800330a6..469b177e6 100644
+index 87384323e..0e825508e 100644
 --- a/crates/nsh-testing/src/module.rs
 +++ b/crates/nsh-testing/src/module.rs
-@@ -1790,6 +1790,38 @@ pub struct LayoutTreeNode {
+@@ -1791,6 +1791,38 @@ pub struct LayoutTreeNode {
      /// A view around it that clips (`overflow: hidden` or a scroll view)
      /// cuts part or all of it off.
      pub clipped: bool,
@@ -41,7 +41,7 @@ index 9800330a6..469b177e6 100644
      /// The views inside it, in tree order.
      pub children: Vec<LayoutTreeNode>,
  }
-@@ -1839,6 +1871,28 @@ fn layout_tree(nodes: &[crate::screen::LayoutNode]) -> Vec<LayoutTreeNode> {
+@@ -1837,6 +1869,28 @@ fn layout_tree(nodes: &[crate::screen::LayoutNode]) -> Vec<LayoutTreeNode> {
              },
              hidden: node.hidden,
              clipped,
@@ -71,10 +71,10 @@ index 9800330a6..469b177e6 100644
                  .iter()
                  .map(|&c| build(c, inner, nodes, children))
 diff --git a/crates/nsh-testing/src/screen.rs b/crates/nsh-testing/src/screen.rs
-index 1e5358e09..49107787d 100644
+index 177828b7d..9e349ef1e 100644
 --- a/crates/nsh-testing/src/screen.rs
 +++ b/crates/nsh-testing/src/screen.rs
-@@ -623,6 +623,17 @@ pub struct LayoutNode {
+@@ -722,6 +722,17 @@ pub struct LayoutNode {
      pub scroll: Option<LayoutScroll>,
      /// Its text, for a text view.
      pub text: Option<LayoutText>,
@@ -92,7 +92,7 @@ index 1e5358e09..49107787d 100644
  }
  
  impl Default for LayoutNode {
-@@ -638,6 +649,11 @@ impl Default for LayoutNode {
+@@ -737,6 +748,11 @@ impl Default for LayoutNode {
              corners: [Points::ZERO; 4],
              scroll: None,
              text: None,
@@ -104,7 +104,7 @@ index 1e5358e09..49107787d 100644
          }
      }
  }
-@@ -1808,6 +1824,12 @@ impl Screen {
+@@ -2011,6 +2027,12 @@ impl Screen {
                              view.text_content.size,
                          ),
                      }),
@@ -117,7 +117,7 @@ index 1e5358e09..49107787d 100644
                  });
              }
              let children: Vec<NodeId> = if self.kind(id) == Some(ViewKind::Stack) {
-@@ -4855,7 +4877,7 @@ pub(crate) fn from_protocol_layout_node(
+@@ -5449,7 +5471,7 @@ pub(crate) fn from_protocol_layout_node(
          clips: n.clips,
          corners: [Points::ZERO; 4],
          scroll: n.scroll.then(LayoutScroll::default),

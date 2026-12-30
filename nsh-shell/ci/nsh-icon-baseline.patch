@@ -1,8 +1,8 @@
 diff --git a/crates/nsh-platform-linux/src/text.rs b/crates/nsh-platform-linux/src/text.rs
-index f4ac0d3a0..97590259c 100644
+index d632076e8..626afbdc0 100644
 --- a/crates/nsh-platform-linux/src/text.rs
 +++ b/crates/nsh-platform-linux/src/text.rs
-@@ -1171,7 +1171,13 @@ impl PangoTextEngine {
+@@ -1201,7 +1201,13 @@ impl PangoTextEngine {
          if let Some(&m) = self.line_heights.borrow().get(desc) {
              return m;
          }

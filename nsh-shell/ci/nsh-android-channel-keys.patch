@@ -1,3 +1,5 @@
+diff --git a/crates/nsh-platform-android/src/keymap.rs b/crates/nsh-platform-android/src/keymap.rs
+index 22ac48bc0..c8bd4616b 100644
 --- a/crates/nsh-platform-android/src/keymap.rs
 +++ b/crates/nsh-platform-android/src/keymap.rs
 @@ -849,6 +849,10 @@ fn named_key(code: i32) -> Option<&'static str> {

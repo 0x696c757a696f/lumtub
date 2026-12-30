@@ -1,8 +1,8 @@
 diff --git a/crates/nsh-platform-windows/src/app.rs b/crates/nsh-platform-windows/src/app.rs
-index be9f1e0cc..3f473c7ac 100644
+index b681be1ce..d9cf59e6a 100644
 --- a/crates/nsh-platform-windows/src/app.rs
 +++ b/crates/nsh-platform-windows/src/app.rs
-@@ -758,23 +758,38 @@ pub(crate) fn request_restart() -> bool {
+@@ -822,23 +822,38 @@ pub(crate) fn request_restart() -> bool {
  /// standby list without disk reads. A view embedded in another app leaves the
  /// process to that app.
  pub(crate) fn release_process_memory() {

@@ -41,11 +41,8 @@ case "$(uname -s)" in
     done
     ;;
 esac
-# The app's binaries are taken from where Cargo reports it built them, not
-# from CARGO_TARGET_DIR, which the Cargo fork the shell builds with ignores
-# (ci/nsh-cargo-target-dir.patch; DESIGN.md "Cargo"). Applied everywhere:
-# --ignore-whitespace lets it match Windows' CRLF line ends.
-git -C "$src" apply --ignore-whitespace "$here/ci/nsh-cargo-target-dir.patch"
+# The rest is applied everywhere: --ignore-whitespace lets a patch match
+# Windows' CRLF line ends.
 # `activity::start_for_result`'s future borrows nothing it was given, but
 # under the 2024 edition its `impl Future` captures the arguments'
 # lifetimes, so no caller could keep it past the JNI call

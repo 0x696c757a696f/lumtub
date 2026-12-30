@@ -1,20 +1,20 @@
 diff --git a/crates/nsh-cli/src/android.rs b/crates/nsh-cli/src/android.rs
-index 74cb48489..92858051f 100644
+index 06664d91f..92eef84b3 100644
 --- a/crates/nsh-cli/src/android.rs
 +++ b/crates/nsh-cli/src/android.rs
-@@ -1488,6 +1488,7 @@ fn manifest_xml(
+@@ -1568,6 +1568,7 @@ fn manifest_xml(
              android:grantUriPermissions="true" />{updater_provider}
          <activity android:name="{activity}" android:exported="true"{launch_mode}{screen_orientation}
              android:windowSoftInputMode="adjustResize"
 +            android:supportsPictureInPicture="true"
-             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale{bold_text}|locale|layoutDirection">
              <intent-filter>
                  <action android:name="android.intent.action.MAIN" />
-@@ -3682,6 +3683,7 @@ mod tests {
+@@ -3903,6 +3904,7 @@ mod tests {
              android:grantUriPermissions="true" />
          <activity android:name="com.longbridge.nsh.AppActivity" android:exported="true"
              android:windowSoftInputMode="adjustResize"
 +            android:supportsPictureInPicture="true"
-             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|fontWeightAdjustment|locale|layoutDirection">
              <intent-filter>
                  <action android:name="android.intent.action.MAIN" />

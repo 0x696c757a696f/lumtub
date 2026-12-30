@@ -1,8 +1,8 @@
 diff --git a/crates/nsh-platform-windows/src/text.rs b/crates/nsh-platform-windows/src/text.rs
-index c7a492997..0df28990d 100644
+index 8937bcbe8..f36b6c6a0 100644
 --- a/crates/nsh-platform-windows/src/text.rs
 +++ b/crates/nsh-platform-windows/src/text.rs
-@@ -2224,6 +2224,17 @@ fn width_bits(w: f32) -> u32 {
+@@ -2450,6 +2450,17 @@ fn width_bits(w: f32) -> u32 {
      if w == 0.0 { 0 } else { w.to_bits() }
  }
  
@@ -20,7 +20,7 @@ index c7a492997..0df28990d 100644
  /// What [`DWriteTextEngine::prepare`] makes.
  pub struct Prepared {
      text: Vec<u16>,
-@@ -3851,6 +3862,7 @@ impl DWriteTextEngine {
+@@ -4077,6 +4088,7 @@ impl DWriteTextEngine {
      }
  
      fn layout_inner(&self, p: &Prepared, size: Size<Points>, policy: ReleasePolicy) -> TextLayout {
@@ -28,7 +28,7 @@ index c7a492997..0df28990d 100644
          let Some(grown) = &p.grown else {
              return TextLayout(Arc::new(self.lay_out(p, size, policy, (0, 0.0))));
          };
-@@ -4790,7 +4802,7 @@ impl DWriteTextEngine {
+@@ -5016,7 +5028,7 @@ impl DWriteTextEngine {
      }
  
      fn measure_exact(&self, p: &Prepared, max_width: Option<Points>) -> Size<Points> {
@@ -37,7 +37,7 @@ index c7a492997..0df28990d 100644
          p.pending_measure_width.set(max_width.map(width_bits));
          // A grown text's lines stack on from its pieces', as when typeset whole.
          let mut height = 0.0;
-@@ -8267,6 +8279,48 @@ mod tests {
+@@ -8919,6 +8931,48 @@ mod tests {
          assert_eq!(engine.measure(&prepared, Some(px(50.0))), one);
      }
  

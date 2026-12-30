@@ -214,10 +214,9 @@ the workspace's own `target`, its intermediate files in
 - nsh builds the app's workspace with `CARGO_TARGET_DIR=<app>/target` and
   took the binary from there; with the fork it is in `.nsh/rust/target`,
   and a binary an earlier Cargo left in `target/` would have been taken
-  for the new one. `ci/nsh-cargo-target-dir.patch` (applied by
-  `fetch-nsh.sh`, on Windows too) has nsh ask `cargo metadata`, given the
-  same `CARGO_TARGET_DIR`, where the build goes. `nsh-shell/target` is no
-  longer written to.
+  for the new one. Since 0.12 nsh asks `cargo metadata`, given the same
+  `CARGO_TARGET_DIR`, where the build went when both hold one. `nsh-shell/target` is
+  no longer written to.
 - CI caches `~/.cargo/targets` (the Rust tests' job through rust-cache,
   the Android build) in place of the target directories.
 
@@ -339,7 +338,6 @@ and goes when NSH has what it adds.
 - `ci/nsh-launcher-entries.patch`: the Android launcher lists the entries of
   `nsh.json` (one for each app icon, `HomeIcon.java`) and not the activity
   beside them.
-- `ci/nsh-cargo-target-dir.patch`: see "Cargo".
 - `ci/nsh-activity-result.patch`: a lifetime no caller could keep.
 - `ci/nsh-heap-release.patch`: hidden, a Windows app gives freed memory
   back by compacting its own heap and leaving the others to Windows. NSH

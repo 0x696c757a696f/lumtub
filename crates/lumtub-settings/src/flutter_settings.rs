@@ -247,19 +247,19 @@ fn preferences(app: Map<String, Value>, player: Map<String, Value>) -> Map<Strin
 fn older_player(player: &Map<String, Value>) -> Map<String, Value> {
     let mut out = Map::new();
     let text = |key: &str| player.get(key).and_then(Value::as_str);
-    if text("mpvConf").is_none_or(str::is_empty) {
-        if let Some(options) = player.get("customOptions").and_then(Value::as_object) {
-            let lines: Vec<String> = options
-                .iter()
-                .map(|(key, value)| match value.as_str() {
-                    Some(text) => format!("{key}={text}"),
-                    None => format!("{key}={value}"),
-                })
-                .collect();
-            let conf = lines.join("\n");
-            if !conf.is_empty() && conf.len() <= 200_000 {
-                out.insert("mpvConf".to_owned(), conf.into());
-            }
+    if text("mpvConf").is_none_or(str::is_empty)
+        && let Some(options) = player.get("customOptions").and_then(Value::as_object)
+    {
+        let lines: Vec<String> = options
+            .iter()
+            .map(|(key, value)| match value.as_str() {
+                Some(text) => format!("{key}={text}"),
+                None => format!("{key}={value}"),
+            })
+            .collect();
+        let conf = lines.join("\n");
+        if !conf.is_empty() && conf.len() <= 200_000 {
+            out.insert("mpvConf".to_owned(), conf.into());
         }
     }
     // A preferred `codec` of "any", or no codec selection, meant best quality.
@@ -268,10 +268,10 @@ fn older_player(player: &Map<String, Value>) -> Map<String, Value> {
     if any_codec && !player.contains_key("strategy") {
         out.insert("strategy".to_owned(), "quality".into());
     }
-    if !player.contains_key("secondarySubtitleLanguageV2") {
-        if let Some(language) = text("secondarySubtitleLanguage").filter(|l| !l.is_empty()) {
-            out.insert("secondarySubtitleLanguageV2".to_owned(), language.into());
-        }
+    if !player.contains_key("secondarySubtitleLanguageV2")
+        && let Some(language) = text("secondarySubtitleLanguage").filter(|l| !l.is_empty())
+    {
+        out.insert("secondarySubtitleLanguageV2".to_owned(), language.into());
     }
     out
 }

@@ -265,10 +265,72 @@ pub(crate) fn checking() -> bool {
     std::env::var_os("LUMTUB_NSH_CHECK_SIGN_IN").is_some()
 }
 
+/// The app's window: the key one, else the first shown. NSH's own search
+/// (`presenting_controller`) knows its window only while the engine runs a
+/// module's function.
+fn window() -> Option<Retained<AnyObject>> {
+    // SAFETY: UIKit's accessors, on the main thread; the elements of the
+    // arrays are kept by them while they are read.
+    unsafe {
+        let app: Retained<AnyObject> = msg_send![class(c"UIApplication")?, sharedApplication];
+        let scenes: Retained<AnyObject> = msg_send![&*app, connectedScenes];
+        let scenes: Retained<AnyObject> = msg_send![&*scenes, allObjects];
+        let kind = class(c"UIWindowScene")?;
+        let mut shown = None;
+        let count: usize = msg_send![&*scenes, count];
+        for at in 0..count {
+            let scene: Retained<AnyObject> = msg_send![&*scenes, objectAtIndex: at];
+            let windowed: Bool = msg_send![&*scene, isKindOfClass: kind];
+            if !windowed.as_bool() {
+                continue;
+            }
+            let windows: Retained<AnyObject> = msg_send![&*scene, windows];
+            let count: usize = msg_send![&*windows, count];
+            for at in 0..count {
+                let window: Retained<AnyObject> = msg_send![&*windows, objectAtIndex: at];
+                let root: Option<Retained<AnyObject>> = msg_send![&*window, rootViewController];
+                let hidden: Bool = msg_send![&*window, isHidden];
+                if root.is_none() || hidden.as_bool() {
+                    continue;
+                }
+                let key: Bool = msg_send![&*window, isKeyWindow];
+                if key.as_bool() {
+                    return Some(window);
+                }
+                shown.get_or_insert(window);
+            }
+        }
+        shown
+    }
+}
+
+/// The controller on top of the app's window, over which the page is shown.
+fn top_controller() -> Option<Retained<AnyObject>> {
+    let window = window()?;
+    // SAFETY: UIKit's accessors, on the main thread.
+    unsafe {
+        let mut top: Retained<AnyObject> = msg_send![&*window, rootViewController];
+        loop {
+            let next: Option<Retained<AnyObject>> = msg_send![&*top, presentedViewController];
+            let Some(next) = next else {
+                return Some(top);
+            };
+            let leaving: Bool = msg_send![&*next, isBeingDismissed];
+            if leaving.as_bool() {
+                return Some(top);
+            }
+            top = next;
+        }
+    }
+}
+
 /// The page, made and shown over the app's top controller; none when
 /// something it needs is missing.
 fn build(mtm: MainThreadMarker, answer: oneshot::Sender<Option<String>>) -> Option<()> {
-    let top = nsh_platform_ios::presenting_controller(mtm)?;
+    let Some(top) = top_controller() else {
+        crate::app_warn!("The sign-in page found no window to open over");
+        return None;
+    };
     let configuration_class = class(c"WKWebViewConfiguration")?;
     let store = class(c"WKWebsiteDataStore")?;
     let web = class(c"WKWebView")?;
@@ -363,15 +425,17 @@ fn present(answer: oneshot::Sender<Option<String>>) {
         // UIKit never showed it, so nothing could close it either.
         open.finish(None);
     }
-    if !crate::apple_botguard::webkit() || build(mtm, answer).is_none() {
+    if !crate::apple_botguard::webkit() {
+        crate::app_warn!("The sign-in page could not open: WebKit did not load");
+    } else if build(mtm, answer).is_none() {
         crate::app_warn!("The sign-in page could not open");
     }
 }
 
 /// Opens Google's sign-in page over the app, from any thread: a sign-in runs
-/// on the core's, where NSH's `run_on_main_thread` has no engine to ask; the path of the file the
-/// youtube.com cookies are in once YouTube shows the account signed in,
-/// none when the page was closed before.
+/// on the core's, where NSH's `run_on_main_thread` has no engine to ask. The
+/// path of the file the youtube.com cookies are in once YouTube shows the
+/// account signed in, none when the page was closed before.
 pub(crate) async fn web_sign_in() -> Option<String> {
     let (answer, file) = oneshot::channel();
     DispatchQueue::main().exec_async(move || present(answer));

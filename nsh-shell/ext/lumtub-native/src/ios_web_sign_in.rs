@@ -413,8 +413,29 @@ fn build(mtm: MainThreadMarker, answer: oneshot::Sender<Option<String>>) -> Opti
 /// call, and the older one ends as closed.
 fn present(answer: oneshot::Sender<Option<String>>) {
     let Some(mtm) = MainThreadMarker::new() else {
+        crate::app_warn!("ZZ not the main thread");
         return;
     };
+    // SAFETY: diagnostics.
+    unsafe {
+        let app: Retained<AnyObject> = msg_send![class(c"UIApplication").unwrap(), sharedApplication];
+        let state: isize = msg_send![&*app, applicationState];
+        let scenes: Retained<AnyObject> = msg_send![&*app, connectedScenes];
+        let text: Retained<NSString> = msg_send![&*scenes, description];
+        crate::app_warn!("ZZ asked; state {state}, scenes {text}");
+        crate::app_warn!("ZZ webkit {}", crate::apple_botguard::webkit());
+        crate::app_warn!("ZZ nsh finds {:?}", nsh_platform_ios::presenting_controller(mtm).is_some());
+        if let Some(window) = window() {
+            let inner: Option<Retained<AnyObject>> = msg_send![&*window, window];
+            let key: Bool = msg_send![&*window, isKeyWindow];
+            crate::app_warn!("ZZ window key {} window.window {}", key.as_bool(), inner.is_some());
+        } else {
+            crate::app_warn!("ZZ no window");
+        }
+        if let Some(top) = top_controller() {
+            crate::app_warn!("ZZ top {}", top.class().name().to_string_lossy());
+        }
+    }
     if let Some(open) = OPEN.with_borrow(Clone::clone) {
         if open.shown() {
             if let Some(older) = open.ivars().answer.replace(Some(answer)) {

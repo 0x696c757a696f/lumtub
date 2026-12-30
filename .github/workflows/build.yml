@@ -944,8 +944,6 @@ jobs:
         part: [package]
     runs-on: macos-15-intel
     timeout-minutes: 150
-    outputs:
-      ipa: ${{ steps.ipa.outputs.artifact-id }}
     env: &ios-env
       APP_ID: io.github.lumtub.lumtub
       CARGO_INCREMENTAL: '0'
@@ -1043,7 +1041,6 @@ jobs:
             "$PWD/dist/Lumtub_${LUMTUB_VERSION}_${TEST}ios-trollstore.tipa"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        id: ipa
         if: matrix.part == 'package'
         with:
           name: Lumtub-nsh-ios
@@ -1094,36 +1091,24 @@ jobs:
   # tests run here. On an Intel runner, as the iOS builds: about every
   # second job for an Apple silicon one was given up after 15 minutes
   # without a runner, and the prerelease went out without the Mac's packages.
-  # GitHub gives a job up ("cancelled") when no Mac is free for it within 15
-  # minutes. The packages are asked for once more, so that a prerelease does
-  # not go without them; the starts are not.
-  ios-again:
-    name: iOS IPA, second try
-    needs: ios
-    if: ${{ !cancelled() && inputs.packages_run == '' && needs.ios.result == 'cancelled' && needs.ios.outputs.ipa == '' }}
-    strategy:
-      matrix:
-        part: [package]
-    runs-on: macos-15-intel
-    timeout-minutes: 150
-    env: *ios-env
-    steps: *ios-steps
-
+  # GitHub gives a job up when no Mac is free for it within 15 minutes, and a
+  # job that waits for one given up never starts, whatever its condition: the
+  # next attempt is alarm.yml's, not another job of this run.
   macos:
     name: macOS DMGs and start
     if: ${{ inputs.packages_run == '' && github.event_name != 'pull_request' }}
     # A machine for each CPU, side by side: a release build takes 45 minutes
     # here, and one universal package needs both.
-    strategy: &macos-cpus
+    strategy:
       fail-fast: false
       matrix:
         cpu: [arm64, x64]
     runs-on: macos-15-intel
     timeout-minutes: 150
-    env: &macos-env
+    env:
       APP_ID: io.github.lumtub.lumtub
       CARGO_INCREMENTAL: '0'
-    steps: &macos-steps
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1221,7 +1206,7 @@ jobs:
           name: Lumtub-nsh-macos-${{ matrix.cpu }}-dmg
           path: nsh-shell/dist/Lumtub_*-${{ matrix.cpu }}.dmg
           if-no-files-found: error
-          # A second try builds both, also the one the first had finished.
+          # A second attempt may upload it again.
           overwrite: true
           retention-days: 14
 
@@ -1245,22 +1230,12 @@ jobs:
       # that follow work done off the interface's thread, so that no Mac
       # package was published. The Mac's own check is the start above.
 
-  macos-again:
-    name: macOS DMGs and start, second try
-    needs: macos
-    if: ${{ !cancelled() && inputs.packages_run == '' && needs.macos.result == 'cancelled' }}
-    strategy: *macos-cpus
-    runs-on: macos-15-intel
-    timeout-minutes: 150
-    env: *macos-env
-    steps: *macos-steps
-
   # The Apple silicon DMG, started on such a Mac. Only a start that fails
   # keeps the Mac's packages back (late-macos), not a missing runner.
   macos-start:
     name: macOS start on Apple silicon
-    needs: [macos, macos-again]
-    if: ${{ !cancelled() && (needs.macos.result == 'success' || needs.macos-again.result == 'success') }}
+    needs: macos
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -1340,8 +1315,8 @@ jobs:
 
   macos-upgrade:
     name: Update from the released app on macOS
-    needs: [macos, macos-again]
-    if: ${{ !cancelled() && (needs.macos.result == 'success' || needs.macos-again.result == 'success') }}
+    needs: macos
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -1700,7 +1675,7 @@ jobs:
   # One job each, so the IPA does not wait for the Mac, the slowest of all.
   late-ios:
     name: Add ios to the prerelease
-    needs: [ios, ios-again, tag]
+    needs: [ios, tag]
     if: ${{ !cancelled() && needs.tag.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
@@ -1738,7 +1713,7 @@ jobs:
 
   late-macos:
     name: Add macos to the prerelease
-    needs: [macos, macos-again, macos-start, tag]
+    needs: [macos, macos-start, tag]
     if: ${{ !cancelled() && needs.tag.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
@@ -1749,7 +1724,7 @@ jobs:
       - name: Look for the packages
         id: packages
         env:
-          MAC_RESULT: ${{ needs.macos-again.result == 'success' && 'success' || needs.macos.result }}
+          MAC_RESULT: ${{ needs.macos.result }}
           MAC_START: ${{ needs.macos-start.result }}
         run: |
           ready=false

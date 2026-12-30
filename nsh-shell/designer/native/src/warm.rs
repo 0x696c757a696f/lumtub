@@ -10,3 +10,13 @@ pub(crate) fn warmth() -> f64 {
 pub(crate) fn warm_color(color: Color, _warmth: f64) -> Color {
     color
 }
+
+/// What white becomes: white.
+pub(crate) fn tint(_warmth: f64) -> Color {
+    Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    }
+}

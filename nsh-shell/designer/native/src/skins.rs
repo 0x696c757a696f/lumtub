@@ -265,7 +265,7 @@ impl Skins {
     /// page was not given it: a font the page registers.
     pub fn file_url(name: String) -> String {
         picture(&name)
-            .map(|bytes| skin_paint::data_url(&name, &bytes))
+            .map(|bytes| skin_paint::data_url(&bytes))
             .unwrap_or_default()
     }
 

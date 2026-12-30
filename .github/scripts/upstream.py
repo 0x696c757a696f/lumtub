@@ -77,7 +77,8 @@ def mpv_prebuilt(text, changes):
         return text
     if tag == pinned[1]:
         return text
-    text = text.replace(pinned[0], f"MPV_RELEASE={tag}")
+    # The whole line alone: the names of the other systems' pins end the same.
+    text = re.sub(r"^MPV_RELEASE=.*$", f"MPV_RELEASE={tag}", text, flags=re.M)
     for key, name in names.items():
         text = re.sub(
             rf"^(MPV_SHA256_{key}=)[0-9a-f]{{64}}$",
@@ -482,7 +483,8 @@ def main():
     print("\n".join(changes + notes) or "Everything is current.")
 
 
-if sys.argv[1:] == ["daily"]:
-    daily()
-else:
-    main()
+if __name__ == "__main__":
+    if sys.argv[1:] == ["daily"]:
+        daily()
+    else:
+        main()

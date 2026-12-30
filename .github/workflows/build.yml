@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
 concurrency:
-  group: ios-start-check
+  group: ios-start-fast
   cancel-in-progress: true
 
 permissions:
@@ -40,12 +40,14 @@ jobs:
       fail-fast: false
       matrix:
         part: [start]
-        machine: [macos-15, macos-15-intel]
+        machine: [macos-15-intel]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 150
     env: 
       APP_ID: io.github.lumtub.lumtub
       CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
       IPHONEOS_DEPLOYMENT_TARGET: '15.0'
     steps: 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

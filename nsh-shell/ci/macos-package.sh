@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Finishes the app `nsh package --target macos --arch universal` made and
+# Finishes the app `nsh package --target macos` made and
 # packs it in a DMG, as the Flutter app's macos/packaging/package.sh does:
 # libmpv (Mpv.framework, from macos-libmpv.sh) in its Frameworks folder and
 # the licences in its Resources; given a CPU, the DMG holds a copy thinned

@@ -24,12 +24,15 @@ reports="$HOME/Library/Logs/DiagnosticReports"
 mkdir -p "$reports"
 marker="$out/.started"
 touch "$marker"
+since=$(date '+%Y-%m-%d %H:%M:%S')
 
 nsh package --target ios-simulator --id "$id" --out "$out/app" --run
 started=$(date +%s)
 
+# Everything since the first start: one reading can take a quarter of a
+# minute on a busy machine, and "the last minutes" would lose the start.
 lines() {
-  xcrun simctl spawn booted log show --last 10m --style compact --info --debug \
+  xcrun simctl spawn booted log show --start "$since" --style compact --info --debug \
     --predicate "subsystem == \"$id\"" 2> /dev/null || true
 }
 
@@ -84,10 +87,15 @@ echo "$id started and keeps running"
 xcrun simctl io booted screenshot "$out/running.png" > /dev/null 2>&1 || true
 xcrun simctl terminate booted "$id"
 SIMCTL_CHILD_LUMTUB_NSH_CHECK_SIGN_IN=1 xcrun simctl launch booted "$id"
-for _ in $(seq 1 45); do
-  if lines | grep -q 'The sign-in page is open'; then
+until=$(( $(date +%s) + 300 ))
+while [ "$(date +%s)" -lt "$until" ]; do
+  now=$(lines)
+  if grep -q 'The sign-in page is open' <<< "$now"; then
     echo "The sign-in page opens"
     exit 0
+  fi
+  if grep -q 'The sign-in page \(could not open\|found no window\)' <<< "$now"; then
+    break
   fi
   sleep 2
 done

@@ -1,5 +1,6 @@
 import {openUrl, platform, Text, View} from 'nsh';
-import {Reveal} from '../ui/Reveal';
+import {EASE_POINTS, EXPAND} from '../app/motion';
+import {expanding, Reveal} from '../ui/Reveal';
 import type {} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
@@ -171,7 +172,11 @@ export function UpdateNotice() {
             iconOnly
             variant="ghost"
             size="sm"
-            onPress={dismissUpdateNotice}
+            onPress={() => {
+              // It folds away instead of going at once (`AnimatedSize`).
+              expanding(EXPAND.tile, EASE_POINTS, true);
+              dismissUpdateNotice();
+            }}
           />
         </View>
       </Reveal>

@@ -5,7 +5,7 @@ import {Button, type ButtonSize} from './Button';
 import {Popover} from './Menu';
 import {Pressable} from './Pressable';
 import {rests, tip} from './Tip';
-import {space, type} from './tokens';
+import {smoothWheel, space, type} from './tokens';
 
 /** The emoji offered, by group (lib/ui/emoji_picker.dart `emojiGroups`):
  * the ones people use most in comments and chats, drawn by the system's
@@ -147,7 +147,7 @@ export function EmojiButton(props: {
         offset={4}
         onOpenChange={e => open.set(e.open)}
       >
-        <Scroll style={{width: 340, height: 300}}>
+        <Scroll smoothWheel={smoothWheel()} style={{width: 340, height: 300}}>
           <If when={(props.channel ?? []).length > 0}>
             {heading(tr("Channel's emoji"))}
             <View style={row}>

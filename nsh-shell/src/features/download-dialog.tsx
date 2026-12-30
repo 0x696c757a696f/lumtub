@@ -32,6 +32,7 @@ import {
 import {watchDownloads} from '../app/download-toast';
 import {say} from '../app/say';
 import {
+  smoothWheel,
   dismiss,
   Button,
   Chips,
@@ -254,7 +255,7 @@ function SubtitleSaveDialog(props: {
       }
     >
       <View style={{gap: space.md, flexShrink: 1}}>
-        <Scroll style={{flexShrink: 1}}>
+        <Scroll smoothWheel={smoothWheel()} style={{flexShrink: 1}}>
           <Chips
             items={props.subtitles.map((_, i) => i)}
             label={i => label(props.subtitles[i], i)}

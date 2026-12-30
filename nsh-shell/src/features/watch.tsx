@@ -260,6 +260,7 @@ import {
   VideoSeekBar,
   smoothWheel,
 } from '../ui';
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {
   THEATER_BESIDE,
   sideTab,
@@ -1226,6 +1227,7 @@ function OpeningStill(props: {thumbnail: string; still?: boolean}) {
           accessible={false}
           style={{width: '100%', height: '100%', objectFit: 'contain'}}
         />
+        <PictureWarmth />
       </If>
       <If when={!props.still}>
         <View style={{position: 'absolute', left: 0, right: 0, bottom: 0}}>
@@ -1544,11 +1546,6 @@ function Playing(props: {
   effect(() => {
     volumeBalance();
     untracked(balance);
-  });
-  // Skip silence too, on the video playing.
-  effect(() => {
-    const on = skipSilence();
-    untracked(() => player?.command('silence', {on: on && !props.live}));
   });
   // So do the picture adjustments and the audio delay.
   effect(() => {
@@ -1886,6 +1883,14 @@ function Playing(props: {
     subtitleShownFor = props.playable.source;
     player?.command('subtitle', {source: props.playable.source, index});
     rememberSubtitle(props.playable.subtitles, true, index, language());
+    // A translated second one is made from the first: again from this one.
+    const second = secondShown();
+    if (index >= 0 && second >= 0 && second !== index) {
+      if (props.playable.subtitles[second]?.kind === 'translated') {
+        const source = props.playable.source;
+        player?.command('second', {source, index: second});
+      }
+    }
   }
   /** The subtitles the panel asked for that are not in yet; -1 for none. */
   const loadingTracks = signal({first: -1, second: -1});

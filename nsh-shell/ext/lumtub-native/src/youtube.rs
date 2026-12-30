@@ -799,6 +799,7 @@ impl YouTube {
                     videos.append(&mut plan.spoken_only(&mut list, turn).await);
                 }
                 plan.log_heard(&list);
+                crate::learning_level_language::with_facts(&mut videos, &language);
                 return Ok(explore::ExplorePage {
                     videos: portrait::without_portraits(videos).await,
                     continuation: page.continuation,
@@ -901,7 +902,8 @@ impl YouTube {
                         more = true;
                     }
                 }
-                let videos = plan.spoken_only(&mut heard, turn).await;
+                let mut videos = plan.spoken_only(&mut heard, turn).await;
+                crate::learning_level_language::with_facts(&mut videos, &language);
                 let looking = Instant::now();
                 let videos = portrait::without_portraits(videos).await;
                 heard.spend(looking.elapsed());
@@ -1997,6 +1999,16 @@ pub(crate) async fn quick_start(
     id: &str,
     settings: &lumtub_player::format_policy::Settings,
 ) -> Option<(Playable, stream::Addresses)> {
+    quick_or_taller(id, settings, &mut false).await
+}
+
+/// [quick_start]; [taller] says whether [id] is live with a picture above
+/// 1080p that what was found does not have.
+async fn quick_or_taller(
+    id: &str,
+    settings: &lumtub_player::format_policy::Settings,
+    taller: &mut bool,
+) -> Option<(Playable, stream::Addresses)> {
     let started = Instant::now();
     let off = CUT_UNTIL
         .lock()
@@ -2010,7 +2022,9 @@ pub(crate) async fn quick_start(
     match answer {
         Ok(player) => {
             note_loudness(id, &player);
+            *taller = lumtub_extractor::live_start::above(&player, 1080);
             if let Some(found) = live_start(&player, settings).await {
+                *taller &= found.0.height <= 1080.0;
                 crate::app_info!(
                     "quick start of live {id} in {} ms",
                     started.elapsed().as_millis()
@@ -2081,10 +2095,10 @@ async fn from_youtube(
         }
     }
     let ytdlp_first = matches!(ask, Ask::YtDlp | Ask::Servers);
-    if !ytdlp_first && let Some(found) = quick_start(id, settings).await {
-        if found.1.live.is_some()
-            && let Some(taller) = taller_live(id, settings, proxy).await
-        {
+    // yt-dlp is only waited for a second time where YouTube lists more.
+    let mut more = false;
+    if !ytdlp_first && let Some(found) = quick_or_taller(id, settings, &mut more).await {
+        if more && let Some(taller) = taller_live(id, settings, proxy).await {
             return Ok(taller);
         }
         return Ok(found);
@@ -2098,7 +2112,8 @@ async fn from_youtube(
         Err(error) => return Err(error),
     };
     stream::log_range(id, &info, settings);
-    if info["live_status"] == "is_live"
+    if more
+        && info["live_status"] == "is_live"
         && let Some(taller) = taller_live(id, settings, proxy).await
     {
         return Ok(taller);

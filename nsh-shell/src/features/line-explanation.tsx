@@ -25,6 +25,7 @@ import {say} from '../app/say';
 import {tv} from '../app/tv';
 import {noteDraft} from './video-notes';
 import {
+  smoothWheel,
   Button,
   CARD_CLASS,
   DoneMark,
@@ -553,6 +554,7 @@ function Explained(props: {line: Line; close: () => void}) {
           {e => <ExplanationRail explanation={e()} onPick={goTo} />}
         </If>
         <Scroll
+          smoothWheel={smoothWheel()}
           ref={(view: ScrollRef) => (scroll = view)}
           style={{flex: 1}}
           contentStyle={{

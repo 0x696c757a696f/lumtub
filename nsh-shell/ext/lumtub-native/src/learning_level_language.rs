@@ -12,13 +12,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use lumtub_discover::wander::parse_time;
 use lumtub_extractor::filter::Language;
 use lumtub_extractor::innertube::{Spoken as Read, spoken_language};
 use serde_json::{Map, Value, json};
 use tokio::sync::Semaphore;
 
 use crate::learning_store::{read_object, write_atomic};
-use crate::search::VideoSummary;
+use crate::search::{self, VideoSummary};
 use crate::subtitles::{Kind, Track, from_player};
 use crate::youtube::App;
 
@@ -143,6 +144,8 @@ struct Cache {
     known: HashMap<String, Spoken>,
     order: VecDeque<String>,
     published: HashMap<String, i64>,
+    /// Exact view counts, for this run.
+    views: HashMap<String, i64>,
     unheard: HashMap<String, Spoken>,
     unheard_order: VecDeque<String>,
     /// When the videos told by their texts were asked, in seconds since 1970.
@@ -217,6 +220,7 @@ impl Cache {
 
     fn forget(&mut self, id: &str) {
         self.published.remove(id);
+        self.views.remove(id);
         let language = self.known.remove(id).map(|s| s.language);
         let channel = self.channel_of.remove(id);
         if let (Some(language), Some(channel)) = (language, channel)
@@ -230,6 +234,45 @@ impl Cache {
             if counts.is_empty() {
                 self.channels.remove(&channel);
             }
+        }
+    }
+
+    /// Keeps the views and publish day a `/player` answer of `id` gives, in
+    /// any language it was asked in.
+    fn facts_of(&mut self, id: &str, player: &Value) {
+        if let Some(views) = player
+            .pointer("/videoDetails/viewCount")
+            .and_then(Value::as_str)
+            .and_then(|v| v.parse().ok())
+        {
+            self.views.insert(id.to_owned(), views);
+        }
+        if let Some(at) = player
+            .pointer("/microformat/playerMicroformatRenderer/publishDate")
+            .and_then(Value::as_str)
+            .and_then(parse_time)
+        {
+            self.published.insert(id.to_owned(), at);
+        }
+    }
+
+    /// `video` with the views of its answer, exact where a listing may have
+    /// written them in a way read wrongly, and its publish day where the
+    /// listing lacks it.
+    fn give_facts(&self, video: &mut VideoSummary, language: &str) {
+        if video.live || video.starts.is_some() {
+            return;
+        }
+        if let Some(&views) = self.views.get(&video.id)
+            && video.views != Some(views as f64)
+        {
+            video.views = Some(views as f64);
+            video.count = search::format_count(views as f64, language);
+        }
+        if video.published.is_none()
+            && let Some(&at) = self.published.get(&video.id)
+        {
+            video.published = Some(at as f64);
         }
     }
 
@@ -396,6 +439,15 @@ pub(crate) fn rests() -> bool {
     resting(&cache())
 }
 
+/// Puts on `videos` what their answers said of their views and publish
+/// day, the counts written for `language`.
+pub(crate) fn with_facts(videos: &mut [VideoSummary], language: &str) {
+    let cache = cache();
+    for video in videos {
+        cache.give_facts(video, language);
+    }
+}
+
 /// The language of video `id` of `channel` (empty when the listing gave
 /// none); none when it could not be asked.
 async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
@@ -449,6 +501,9 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
     let mut cache = cache();
     answered(&mut cache, read.is_some());
     let (player, read) = (player?, read?);
+    for answer in others.iter().chain([&player]) {
+        cache.facts_of(id, answer);
+    }
     // An app that lists none may only hold them back.
     let tracks = std::iter::once(&player)
         .chain(&others)
@@ -483,6 +538,8 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
         {
             cache.unheard.remove(&oldest);
             cache.text_at.remove(&oldest);
+            cache.published.remove(&oldest);
+            cache.views.remove(&oldest);
         }
         cache.unheard_order.push_back(id.to_owned());
         cache.unheard.insert(id.to_owned(), found.clone());
@@ -583,6 +640,27 @@ mod tests {
             answered(&mut cache, i % 2 == 0);
         }
         assert!(cache.resting.is_some());
+    }
+
+    #[test]
+    fn a_checked_video_takes_the_views_and_day_of_its_answer() {
+        let mut cache = Cache::default();
+        cache.facts_of(
+            "a",
+            &json!({
+                "videoDetails": {"viewCount": "1200"},
+                "microformat": {"playerMicroformatRenderer": {"publishDate": "1970-01-02T00:00:00Z"}}
+            }),
+        );
+        let mut video = VideoSummary {
+            id: "a".into(),
+            views: Some(1.0),
+            ..VideoSummary::default()
+        };
+        cache.give_facts(&mut video, "en");
+        assert_eq!(video.views, Some(1200.0));
+        assert_eq!(video.count, "1.2K");
+        assert_eq!(video.published, Some(86_400.0));
     }
 
     #[test]

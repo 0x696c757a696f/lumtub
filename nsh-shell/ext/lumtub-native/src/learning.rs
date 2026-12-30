@@ -1234,7 +1234,7 @@ pub(crate) async fn server() -> Option<String> {
         .await
         .ok()?;
     let text = if answer.status().is_success() {
-        answer.text().await.ok()?
+        http::read_text(answer).await?
     } else {
         return None;
     };

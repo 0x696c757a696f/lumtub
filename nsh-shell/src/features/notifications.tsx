@@ -20,6 +20,7 @@ import {
 import {tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
+  smoothWheel,
   dismiss,
   Avatar,
   Button,
@@ -287,6 +288,7 @@ export function NotificationsDialog() {
             }
           >
             <Scroll
+              smoothWheel={smoothWheel()}
               style={{flexShrink: 1}}
               onScroll={e => {
                 if (

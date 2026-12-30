@@ -32,6 +32,7 @@ import {useSkinBackground, useSkinGlass} from '../app/looks';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
 import {
+  smoothWheel,
   drawing,
   forgetDrawing,
   Icon,
@@ -431,6 +432,7 @@ export function SkinsPage() {
       <PageBar title={tr('Skins')} />
       <RowsPane>
         <Scroll
+          smoothWheel={smoothWheel()}
           style={{flex: 1}}
           contentStyle={{paddingTop: space.md, paddingBottom: space.xxl}}
         >

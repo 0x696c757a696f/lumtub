@@ -13,6 +13,7 @@ import {
   subtitleOriginal,
 } from '../app/preferences';
 import {
+  smoothWheel,
   Button,
   Chips,
   Icon,
@@ -338,7 +339,11 @@ export function SubtitlePanel(props: {
           {sideName(which)}
         </Text>
       </If>
-      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.md}}>
+      <Scroll
+        smoothWheel={smoothWheel()}
+        style={{flex: 1}}
+        contentStyle={{paddingBottom: space.md}}
+      >
         <If when={short() && !twoLists()}>
           {search()}
           {tabs()}
@@ -525,7 +530,7 @@ export function SubtitleStylePanel(props: {
       ]}
       onClose={props.onClose}
     >
-      <Scroll style={{flex: 1}}>
+      <Scroll smoothWheel={smoothWheel()} style={{flex: 1}}>
         <View
           style={{
             paddingHorizontal: space.md,

@@ -244,7 +244,16 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
   const style = (): ViewStyle => ({
     ...edgeStyle(edges()),
     ...(see() < 1 ? {backgroundColor: 'transparent'} : {}),
+    ...halo(),
   });
+  // Words on the see-through frame keep a glow of the page colour round
+  // them, so they read whatever lies behind (`GlassPlate`).
+  const halo = (): ViewStyle => {
+    const name = part().split(':')[0];
+    return name !== 'window' && FRAME_PARTS.has(name) && glassShown()
+      ? ({textShadow: `0px 0px 3px ${token('background')}`} as ViewStyle)
+      : {};
+  };
   const line = () => (edges()?.border ? edges() : null);
   const measure = (width: number, height: number) => {
     const next = {width: Math.round(width), height: Math.round(height)};

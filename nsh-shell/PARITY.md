@@ -121,7 +121,7 @@ they are fixed in 0.3.1 except these:
 
 | Open | Why |
 | --- | --- |
-| A theme change cross-fades | NSH gives an app no picture of the current frame |
+| A theme change cross-fades whole | NSH gives an app no picture of the current frame; the page's background fades, words and bars switch |
 | Skin patterns leave when frames run late | NSH reports no frame times; asking for frames would wake an idle app |
 | The picture cache moves with "Cache location" | NSH fixes its folder before the app starts |
 | Blur behind the window on Linux | needs the compositors' own protocols in NSH |

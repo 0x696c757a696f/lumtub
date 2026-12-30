@@ -19,6 +19,7 @@ import {back} from '../app/nav';
 import {grown, isPhone, textGrowth, touchFirst} from '../app/form';
 import {tv} from '../app/tv';
 import {
+  smoothWheel,
   Button,
   display,
   ErrorBanner,
@@ -633,6 +634,7 @@ export function LevelTestPage(props: {language?: string}) {
   const height = signal(0);
   const scrolled = (children: () => JSX.Element, top?: boolean) => (
     <Scroll
+      smoothWheel={smoothWheel()}
       style={{flex: 1}}
       contentStyle={{
         minHeight: height(),

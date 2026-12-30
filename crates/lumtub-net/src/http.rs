@@ -283,6 +283,12 @@ pub async fn read_capped(response: reqwest::Response) -> Option<Vec<u8>> {
     read_capped_to(response, lumtub_ffi::MAX_BODY).await
 }
 
+/// [read_capped] as text.
+pub async fn read_text(response: reqwest::Response) -> Option<String> {
+    let body = read_capped(response).await?;
+    Some(String::from_utf8_lossy(&body).into_owned())
+}
+
 /// [read_capped] with a limit of its own, for an answer known to be small.
 pub async fn read_capped_to(mut response: reqwest::Response, most: usize) -> Option<Vec<u8>> {
     if response.content_length().is_some_and(|n| n > most as u64) {

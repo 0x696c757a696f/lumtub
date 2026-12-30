@@ -39,6 +39,17 @@ pub fn manifest(player: &Value) -> Option<&str> {
         .filter(|url| on_youtube(url))
 }
 
+/// Whether the `/player` answer [player] is about a stream live now that
+/// has a picture taller than [height].
+pub fn above(player: &Value, height: u64) -> bool {
+    let formats = player.pointer("/streamingData/adaptiveFormats");
+    player.pointer("/videoDetails/isLive") == Some(&Value::Bool(true))
+        && formats.and_then(Value::as_array).is_some_and(|formats| {
+            let mut heights = formats.iter().filter_map(|f| f["height"].as_u64());
+            heights.any(|h| h > height)
+        })
+}
+
 /// The attributes of a playlist tag: `A=1,B="x,y"`.
 fn attributes(text: &str) -> HashMap<&str, &str> {
     let mut found = HashMap::new();
@@ -287,6 +298,19 @@ mod tests {
             .iter()
             .map(|f| f["format_id"].as_str().unwrap())
             .collect()
+    }
+
+    #[test]
+    fn a_live_stream_says_whether_it_has_more_than_a_height() {
+        let player = |live: bool| {
+            json!({
+                "videoDetails": {"isLive": live},
+                "streamingData": {"adaptiveFormats": [{"itag": 140}, {"height": 1440}]},
+            })
+        };
+        assert!(above(&player(true), 1080));
+        assert!(!above(&player(true), 1440) && !above(&player(false), 1080));
+        assert!(!above(&json!({}), 1080));
     }
 
     #[test]

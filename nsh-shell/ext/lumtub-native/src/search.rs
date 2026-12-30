@@ -454,12 +454,16 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
     if lumtub_extractor::filter::is_short(&short) {
         crate::filters::note_short(id);
     }
+    let members = entry.get("availability").and_then(Value::as_str) == Some("subscriber_only");
+    if members {
+        crate::account::note_members(id);
+    }
     Some(VideoSummary {
         age: entry
             .get("age")
             .and_then(Value::as_str)
             .map(|age| age.chars().take(MAX_AGE).collect()),
-        members: entry.get("availability").and_then(Value::as_str) == Some("subscriber_only"),
+        members,
         starts: (entry.get("live_status").and_then(Value::as_str) == Some("is_upcoming"))
             .then(|| entry.get("release_timestamp").and_then(Value::as_f64))
             .flatten(),

@@ -23,6 +23,7 @@ import {navigate} from '../app/nav';
 import {scrollKeys} from '../app/page-scroll';
 import {tv} from '../app/tv';
 import {
+  smoothWheel,
   Button,
   Choice,
   Icon,
@@ -944,6 +945,7 @@ export function WanderView(props: {
 
   const wanderPage = () => (
     <Scroll
+      smoothWheel={smoothWheel()}
       style={{flex: 1}}
       contentStyle={{paddingBottom: PAGE_FOOT}}
       {...scrollKeys()}

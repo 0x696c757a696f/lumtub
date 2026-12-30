@@ -61,6 +61,7 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Playlists of an account 账号的播放列表 (`nsh-shell/ext/lumtub-native/src/account_web.rs`) | **50** pages or **5,000** videos 50 页或 5000 个视频 |
 | A list's page 列表的一页 (`nsh-shell/ext/lumtub-native/src/search.rs`) | **200** rows; yt-dlp's stand-in list **60** 200 行；yt-dlp 代读的列表 60 行 |
 | Marks of Shorts Shorts 标记 (`nsh-shell/ext/lumtub-native/src/filters.rs`) | **10,000** in memory, the oldest out first 内存里 1 万个，先进先出 |
+| Marks of members-only videos 会员专属标记 (`nsh-shell/ext/lumtub-native/src/account.rs`) | **500** in memory, the oldest out first 内存里 500 个，先进先出 |
 | Rites told by a description 简介判断出的礼仪 (`nsh-shell/ext/lumtub-native/src/church.rs`) | **2,000** videos 2000 个视频 |
 | Page pictures of the landscapes 皮肤风景画 (`nsh-shell/ext/lumtub-native/src/skin_scene*.rs`) | at most **192 KiB** of drawing each, painted once for a window's size 每张绘制指令最多 192 KiB，每个窗口尺寸只画一次 |
 | Quitting 退出 (`nsh-shell/src/app/sync.ts`) | waits at most **5 s** for what is still being saved 等待保存最多 5 秒 |

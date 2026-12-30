@@ -910,7 +910,7 @@ async fn signature_timestamp() -> Option<u64> {
         if !response.status().is_success() {
             return None;
         }
-        response.text().await.ok()
+        lumtub_net::http::read_text(response).await
     };
     let api = fetch("https://www.youtube.com/iframe_api".into()).await?;
     let player = player_id(&api)?;

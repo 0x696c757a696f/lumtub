@@ -561,6 +561,9 @@ function MenuEntry(props: {item: Item}): JSX.Element {
           disabled={!entry().run}
           checked={entry().checked}
           onSelect={() => {
+            // What it switches may make the menus anew, which would leave
+            // this one open.
+            openMenu.set('');
             peek.set(false);
             entry().run?.();
           }}

@@ -30,6 +30,7 @@ import {unseen} from '../app/page-away';
 import {learningLegend, useSwitch} from '../app/preferences';
 import {tv} from '../app/tv';
 import {
+  smoothWheel,
   Button,
   Icon,
   Meter,
@@ -145,6 +146,7 @@ export function LearningDrawer(props: LearningDrawerProps) {
         <Tabs value={tab()} onChange={show} />
       </View>
       <Scroll
+        smoothWheel={smoothWheel()}
         ref={(view: ScrollRef) => (page = view)}
         style={{flex: 1}}
         contentStyle={{

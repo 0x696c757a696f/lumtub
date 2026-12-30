@@ -223,6 +223,7 @@ export function ChatPanel(props: {
       when={props.live}
       else={
         <List
+          smoothWheel={smoothWheel()}
           each={f.messages()}
           keyExtractor={m => m.id}
           header={top}

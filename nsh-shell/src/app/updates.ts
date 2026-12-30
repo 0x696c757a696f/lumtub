@@ -82,12 +82,18 @@ export const installsOnQuit = () =>
 
 let installing: Promise<unknown> | undefined;
 
+/** The longest a quit waits for the installer to start, in ms. */
+const INSTALL_WAIT = 30_000;
+
 /** Starts the installer, once, before Lumtub quits; it waits for the end and
  * does not start Lumtub again. */
 export async function installOnQuit(): Promise<void> {
   if (platform.os === 'android' || !Updater.status().readyVersion) return;
   installing ??= Updater.install(false).catch(() => false);
-  await installing;
+  await Promise.race([
+    installing,
+    new Promise(done => setTimeout(done, INSTALL_WAIT)),
+  ]);
 }
 
 /** Closes the home page's notice until there is news. */

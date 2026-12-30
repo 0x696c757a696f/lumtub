@@ -49,6 +49,8 @@ import {EASE_IN_CUBIC, EASE_OUT_CUBIC} from '../app/motion';
 import type {Rect} from '../app/stage';
 import {tv, TvLayer} from '../app/tv';
 import {
+  Reveal,
+  smoothWheel,
   AlertDialog,
   Button,
   type ButtonVariant,
@@ -575,7 +577,11 @@ function Brief(props: {brief: BriefMeanings; videos: number}) {
   const all = signal(false);
   const most = () => (all() ? undefined : 2);
   return (
-    <Scroll style={{flexShrink: 1}} contentStyle={{paddingTop: space.xs}}>
+    <Scroll
+      smoothWheel={smoothWheel()}
+      style={{flexShrink: 1}}
+      contentStyle={{paddingTop: space.xs}}
+    >
       <Each of={props.brief.phrases} key="index">
         {phrase => (
           <View style={{flexDirection: 'row', paddingBottom: space.xs}}>
@@ -651,7 +657,11 @@ function Fold(props: {children: () => JSX.Element}) {
   return (
     <If
       when={!open()}
-      else={<Scroll style={{flexShrink: 1}}>{props.children()}</Scroll>}
+      else={
+        <Scroll smoothWheel={smoothWheel()} style={{flexShrink: 1}}>
+          {props.children()}
+        </Scroll>
+      }
     >
       <View
         style={{
@@ -746,14 +756,20 @@ function Head(props: {word: Opened; form: Form}) {
                     />
                   )}
                 </If>
-                <StateChip
-                  label={tr(STATUS[status()] ?? '')}
-                  color={
-                    status() === 'learning'
-                      ? inkOf('learning')
-                      : token('muted-foreground')
-                  }
-                />
+                <Each of={[status()]}>
+                  {() => (
+                    <Reveal>
+                      <StateChip
+                        label={tr(STATUS[status()] ?? '')}
+                        color={
+                          status() === 'learning'
+                            ? inkOf('learning')
+                            : token('muted-foreground')
+                        }
+                      />
+                    </Reveal>
+                  )}
+                </Each>
               </>
             )}
           </If>
@@ -911,21 +927,28 @@ function Deeds(props: {word: Opened; form: Form; onClose: () => void}) {
         }
       >
         <If when={card().canAdd}>
-          <Button
-            label={
-              card().kept
-                ? tr('In vocabulary book')
-                : tr('Add to vocabulary book')
-            }
-            icon={card().kept ? 'check' : 'plus'}
-            size={size()}
-            height={height()}
-            iconSize={tv() ? 20 : 18}
-            variant={small() ? 'even' : 'primary'}
-            disabled={card().kept}
-            focus={focus => !card().kept && setTimeout(focus, 0)}
-            onPress={felt(() => add(props.word))}
-          />
+          {/* Made anew once the word is kept, so that it comes in. */}
+          <Each of={[card().kept]}>
+            {() => (
+              <Reveal>
+                <Button
+                  label={
+                    card().kept
+                      ? tr('In vocabulary book')
+                      : tr('Add to vocabulary book')
+                  }
+                  icon={card().kept ? 'check' : 'plus'}
+                  size={size()}
+                  height={height()}
+                  iconSize={tv() ? 20 : 18}
+                  variant={small() ? 'even' : 'primary'}
+                  disabled={card().kept}
+                  focus={focus => !card().kept && setTimeout(focus, 0)}
+                  onPress={felt(() => add(props.word))}
+                />
+              </Reveal>
+            )}
+          </Each>
         </If>
       </If>
     </>
@@ -1155,7 +1178,10 @@ function InSheet(props: {word: Opened; onClose: () => void}) {
         }}
       >
         <Head word={props.word} form="sheet" />
-        <Scroll style={{flexShrink: 1, marginTop: space.sm}}>
+        <Scroll
+          smoothWheel={smoothWheel()}
+          style={{flexShrink: 1, marginTop: space.sm}}
+        >
           <Everything word={props.word} />
         </Scroll>
         <View

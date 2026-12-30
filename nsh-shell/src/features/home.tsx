@@ -319,8 +319,15 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
           .slice(0, homeFeed() ? 6 : 12)
           .map(e => e.video)
       : [];
-  const watchedAt = () =>
-    new Map(history().map(e => [e.video.id, formatAgo(e.at)]));
+  /** When the shelves' videos were watched. */
+  const watchedAt = computed(() => {
+    const listed = new Set([...unfinished(), ...recent()].map(v => v.id));
+    return new Map(
+      history()
+        .filter(e => listed.has(e.video.id))
+        .map(e => [e.video.id, formatAgo(e.at)]),
+    );
+  });
   const shelves = () => (
     <View>
       <If when={unfinished().length > 0}>

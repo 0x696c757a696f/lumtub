@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   type JSX,
+  List,
   openUrl,
   Scroll,
   type ScrollRef,
@@ -63,6 +64,7 @@ import {
   Pressable,
   SearchField,
   SideRail,
+  smoothWheel,
   space,
   type,
   VideoGrid,
@@ -1133,7 +1135,10 @@ function ChannelStrip(props: {
       }
     >
       <View style={{flex: 1}}>
-        <Scroll style={{flex: 1, paddingTop: space.sm, paddingHorizontal: 6}}>
+        <Scroll
+          smoothWheel={smoothWheel()}
+          style={{flex: 1, paddingTop: space.sm, paddingHorizontal: 6}}
+        >
           {items}
         </Scroll>
         <View
@@ -1176,7 +1181,7 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
         autoFocus
         onChange={v => query.set(v)}
       />
-      <Scroll style={{height: 420}}>
+      <View style={{height: 420}}>
         <If
           when={matches().length > 0}
           else={
@@ -1186,7 +1191,13 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
             />
           }
         >
-          <Each of={matches()} key={(c: ChannelSummary) => c.id}>
+          <List
+            smoothWheel={smoothWheel()}
+            each={matches()}
+            keyExtractor={(c: ChannelSummary) => c.id}
+            estimatedItemSize={52}
+            style={{flex: 1}}
+          >
             {c => (
               <View
                 style={{
@@ -1230,9 +1241,9 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
                 />
               </View>
             )}
-          </Each>
+          </List>
         </If>
-      </Scroll>
+      </View>
     </Modal>
   );
 }

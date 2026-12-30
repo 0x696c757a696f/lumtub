@@ -142,7 +142,7 @@ async fn published_checkout() -> String {
         if !answer.status().is_success() {
             continue;
         }
-        let text = answer.text().await.unwrap_or_default();
+        let text = http::read_text(answer).await.unwrap_or_default();
         if let Ok(url) = reqwest::Url::parse(text.trim())
             && url.scheme() == "https"
             && url
@@ -197,7 +197,7 @@ impl LearningBuy {
         if status == 429 {
             return claimed("busy", "");
         }
-        let text = response.text().await.unwrap_or_default();
+        let text = http::read_text(response).await.unwrap_or_default();
         if status == 403 {
             state().last_refunded = text.contains("refunded");
             return claimed("revoked", "");

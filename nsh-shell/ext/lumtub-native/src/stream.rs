@@ -45,13 +45,13 @@ pub struct Playable {
     /// The heights this video can be played at here, tallest first, for
     /// the quality menu.
     pub qualities: Vec<Quality>,
-    /// The subtitles, in the order the menu lists them; the player's
-    /// `subtitle` command takes a place in this list.
     /// "Most replayed" as an SVG picture to lay above the progress bar
     /// (`_HeatPainter`); empty for a video without one.
     pub heatmap: String,
     /// The frames the seek bar previews; none for a video without them.
     pub storyboard: Option<Storyboard>,
+    /// The subtitles, in the order the menu lists them; the player's
+    /// `subtitle` command takes a place in this list.
     pub subtitles: Vec<Subtitle>,
     /// The language spoken, as far as YouTube's answer tells; empty when it
     /// does not.

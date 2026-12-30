@@ -1538,7 +1538,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           title={tr('All categories')}
           onClose={() => dialog.set(null)}
         >
-          <Scroll style={{maxHeight: 440}}>
+          <Scroll smoothWheel={smoothWheel()} style={{maxHeight: 440}}>
             <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
               <Each of={halfZones()}>
                 {(z, i) => (

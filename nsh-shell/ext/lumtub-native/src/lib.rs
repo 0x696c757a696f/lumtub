@@ -559,7 +559,8 @@ fn native(registry: &mut Registry) {
         .module::<WordCards>()
         .module::<Bench>()
         .module::<FlutterImport>()
-        .module::<LinkedSpans>();
+        .module::<LinkedSpans>()
+        .module::<Licenses>();
 }
 
 /// The player on Windows.

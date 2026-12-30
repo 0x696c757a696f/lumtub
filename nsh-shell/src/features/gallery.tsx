@@ -1,5 +1,6 @@
 import {type JSX, type ScrollRef, Scroll, signal, Text, View} from 'nsh';
 import {
+  smoothWheel,
   Button,
   ButtonRow,
   Chips,
@@ -50,6 +51,7 @@ export function GalleryPage() {
   const items = ['a', 'b', 'c'].map(value => ({value, title: `Item ${value}`}));
   return (
     <Scroll
+      smoothWheel={smoothWheel()}
       ref={r => (scroll = r)}
       style={{flex: 1}}
       contentStyle={{padding: space.xl, gap: space.xl}}

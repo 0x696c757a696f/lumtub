@@ -55,6 +55,9 @@ async function slideTo(app: App, label: string, step: number, steps: number) {
 /** The save dialog answers with the download folder. */
 const saveInDownloads = {'nsh/desktop': {'FileDialog.saveFile': () => ''}};
 
+/** The Learning page has asked for no language's level yet. */
+const unasked = {'learning.picks': JSON.stringify({asked: []})};
+
 /** No level kept for any language, so the Learning page asks for one. */
 function forgetLevels() {
   Learning.start(false);
@@ -421,7 +424,9 @@ test('the rail, the card width and the start page are set and kept', async () =>
   await slideTo(app, 'Minimum video card width', 12, 24);
   await app.press('role:button[OK]');
   await app.waitFor('text:Current: 300 px. Smaller fits more videos per row');
-  const looks = app.storage().looks ?? '{}';
+  const kept = () => app.storage().looks ?? '{}';
+  await app.waitUntil(() => JSON.parse(kept()).cardWidth === 300);
+  const looks = kept();
   expect(JSON.parse(looks)).toMatchObject({
     railIconsOnly: true,
     watchHidesRail: false,
@@ -4149,13 +4154,18 @@ test('a page is built once, and the buttons under the pointer when it comes', as
   }));
   const app = await open('./App.tsx', {
     ...desktop,
-    storage: {history: JSON.stringify(videos)},
+    storage: {
+      history: JSON.stringify(videos),
+      // Home's videos would come from the network, and count here.
+      looks: JSON.stringify({startPage: 'playlists'}),
+    },
   });
   await app.wait(500);
   const built = async (go: () => Promise<void>) => {
     const before = app.workCounts().mountItems;
     await go();
-    await app.wait(1500);
+    // Not longer: views taken off earlier are freed seconds later, and count.
+    await app.wait(500);
     return app.workCounts().mountItems - before;
   };
   const history = await built(async () => {
@@ -4577,7 +4587,7 @@ test('nothing sticks out of a 360-point phone', async () => {
     '',
     0,
   );
-  const app = await open('./App.tsx', phone);
+  const app = await open('./App.tsx', {...phone, storage: unasked});
   const sweep = async (page: string) => {
     // Past the page's way in (320 ms between a phone's tabs).
     await app.wait(500);
@@ -5094,7 +5104,11 @@ test("a TV's remote passes a menu's button, walks its open list and comes back t
   clearReview();
   const app = await open('./App.tsx', {
     ...tvSet,
-    storage: {...onTv, preferences: JSON.stringify({learningMode: true})},
+    storage: {
+      ...onTv,
+      ...unasked,
+      preferences: JSON.stringify({learningMode: true}),
+    },
   });
   const keys = async (...names: string[]) => {
     for (const name of names) {

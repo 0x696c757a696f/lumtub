@@ -10,6 +10,7 @@ import {learningState} from '../app/learning';
 import {reviewToday} from '../app/learning-study';
 import {navigate} from '../app/nav';
 import {
+  Grow,
   Button,
   type ColorRole,
   display,
@@ -453,7 +454,7 @@ function Bars(props: {counts: number[]}) {
                 justifyContent: 'flex-end',
               }}
             >
-              <View
+              <Grow
                 style={{
                   height: `${height(n())}%`,
                   borderTopLeftRadius: 6,

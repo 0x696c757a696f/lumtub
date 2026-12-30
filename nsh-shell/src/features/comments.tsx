@@ -47,6 +47,7 @@ import {
   type,
   smoothWheel,
 } from '../ui';
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {EASE_POINTS, EXPAND} from '../app/motion';
 import {escapeCloses} from '../ui/Modal';
 import {RatingButtons} from './rating-buttons';
@@ -698,12 +699,15 @@ function CommentView(props: {
                   />
                 }
               >
-                <Image
-                  src={heartImage()}
-                  accessible={false}
-                  class="bg-muted rounded-full"
-                  style={{width: HEART_AVATAR, height: HEART_AVATAR}}
-                />
+                <View class="rounded-full" style={{overflow: 'hidden'}}>
+                  <Image
+                    src={heartImage()}
+                    accessible={false}
+                    class="bg-muted rounded-full"
+                    style={{width: HEART_AVATAR, height: HEART_AVATAR}}
+                  />
+                  <PictureWarmth />
+                </View>
               </If>
               <View style={{position: 'absolute', right: 0, bottom: -1}}>
                 <Icon name="heart" fill size={12} tone="destructive" />

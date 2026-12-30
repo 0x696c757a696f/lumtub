@@ -653,9 +653,17 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
                 .clamp(0.0, 32.0)
         });
     out.insert("card-padding".into(), json!(card_padding));
+    let floor = glass_floor(page, &[text, muted_text]);
+    out.insert("glass-floor".into(), json!(floor));
+    // The accent for a see-through window: made to read on the page colour
+    // at its worst, a dark one over white, a light one over black.
+    let worst = page.over(floor, if dark { Color::WHITE } else { Color::BLACK });
+    let toward = if dark { Color::WHITE } else { Color::BLACK };
+    let glass_accent = readable(accent, toward, TEXT_CONTRAST, &[worst]);
+    out.insert("glass-primary".into(), json!(glass_accent.hex()));
     out.insert(
-        "glass-floor".into(),
-        json!(glass_floor(page, &[text, muted_text])),
+        "glass-primary-foreground".into(),
+        json!(extreme(glass_accent).hex()),
     );
     out.insert(
         "veil".into(),
@@ -1518,6 +1526,7 @@ mod tests {
                     ("muted-foreground", "panel", TEXT_CONTRAST),
                     ("muted-foreground", "calm", TEXT_CONTRAST),
                     ("primary-foreground", "primary", TEXT_CONTRAST),
+                    ("glass-primary-foreground", "glass-primary", TEXT_CONTRAST),
                     ("secondary-foreground", "secondary", TEXT_CONTRAST),
                     ("accent-foreground", "accent", TEXT_CONTRAST),
                     ("selected-foreground", "selected", TEXT_CONTRAST),
@@ -1654,6 +1663,8 @@ mod tests {
             "tabs-text-only",
             "tabs-caps",
             "glass-floor",
+            "glass-primary",
+            "glass-primary-foreground",
             "skin-glass",
             "skin-glass-min",
             "button-foreground",

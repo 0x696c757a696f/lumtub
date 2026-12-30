@@ -505,13 +505,13 @@ async fn release_from_pages() -> Result<Value, String> {
             .await
             .and_then(reqwest::Response::error_for_status);
         let published = match feed {
-            Ok(feed) => feed.text().await.ok(),
+            Ok(feed) => http::read_text(feed).await,
             Err(_) => None,
         }
         .and_then(|atom| feed::release_updated(&atom, tag));
         return Ok(release_of_tag(tag, update_package(), published.as_deref()));
     }
-    let atom = answer.text().await.map_err(|e| e.to_string())?;
+    let atom = http::read_text(answer).await.ok_or("No answer")?;
     let Some(tag) = newest_tag_in(&atom) else {
         return Ok(json!({}));
     };

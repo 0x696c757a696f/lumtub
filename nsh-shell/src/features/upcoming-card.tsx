@@ -2,7 +2,7 @@ import {effect, Image, lifecycle, signal, Text, View} from 'nsh';
 import {lowResource} from '../app/looks';
 import {tr} from '../app/l10n';
 import {startOf, startsIn} from '../app/schedule';
-import {Button, display, Icon, space, Spinner, tint, type} from '../ui';
+import {Button, Icon, space, Spinner, tint, type} from '../ui';
 import {PictureWarmth} from '../ui/PictureWarmth';
 
 /** Covers the player while a live stream or premiere has not started: its
@@ -81,34 +81,39 @@ export function UpcomingCard(props: {
             {tr('Upcoming live')}
           </Text>
         </View>
-        <Text
-          role="timer"
-          style={{
-            color: tint('on-video'),
-            fontSize: display.md,
-            fontWeight: '700',
-            fontVariant: ['tabular-nums'],
-          }}
-        >
-          {late() ? tr('Starting soon') : startsIn(left())}
-        </Text>
-        <If when={props.start}>
-          {start => (
-            <Text style={{color: tint('on-video', 0.87), fontSize: type.body}}>
-              {late()
-                ? tr(
-                    'Scheduled for {0}, waiting for the stream to begin',
-                    startOf(start()),
-                  )
-                : tr('Starts {0}', startOf(start()))}
-            </Text>
-          )}
-        </If>
+        <View style={{alignItems: 'center', gap: space.sm}}>
+          <Text
+            role="timer"
+            style={{
+              color: tint('on-video'),
+              fontSize: 30,
+              fontWeight: '700',
+              fontVariant: ['tabular-nums'],
+            }}
+          >
+            {late() ? tr('Starting soon') : startsIn(left())}
+          </Text>
+          <If when={props.start}>
+            {start => (
+              <Text
+                style={{color: tint('on-video', 0.87), fontSize: type.body}}
+              >
+                {late()
+                  ? tr(
+                      'Scheduled for {0}, waiting for the stream to begin',
+                      startOf(start()),
+                    )
+                  : tr('Starts {0}', startOf(start()))}
+              </Text>
+            )}
+          </If>
+        </View>
         <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.sm,
+            marginTop: space.sm,
           }}
         >
           <Spinner size={14} />

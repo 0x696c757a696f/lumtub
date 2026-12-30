@@ -29,6 +29,7 @@ import {
 import {sendToAnki} from '../app/learning-anki';
 import {back} from '../app/nav';
 import {
+  smoothWheel,
   Button,
   display,
   expanding,
@@ -255,7 +256,7 @@ function PlainReview(props: {
       <If when={!props.quiet}>
         <Progress done={props.done} total={props.total} left={props.left} />
       </If>
-      <Scroll style={{flex: 1}}>
+      <Scroll smoothWheel={smoothWheel()} style={{flex: 1}}>
         <Plate>
           {/* On a touch screen the card itself answers. */}
           <If when={touchFirst && !props.shown} else={card()}>

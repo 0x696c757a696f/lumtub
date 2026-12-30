@@ -16,6 +16,7 @@ import {
 } from '../app/preferences';
 import {say} from '../app/say';
 import {
+  smoothWheel,
   dismiss,
   AlertDialog,
   Button,
@@ -356,7 +357,11 @@ function PackRows() {
           />
         }
       >
-        <Scroll style={{flexShrink: 1}} contentStyle={{gap: space.md}}>
+        <Scroll
+          smoothWheel={smoothWheel()}
+          style={{flexShrink: 1}}
+          contentStyle={{gap: space.md}}
+        >
           <If when={learningState().licenseStopped}>
             <View
               role="alert"

@@ -5,6 +5,7 @@ import {tr} from '../app/l10n';
 import {scrollKeys} from '../app/page-scroll';
 import {say} from '../app/say';
 import {
+  smoothWheel,
   Button,
   Icon,
   type IconName,
@@ -331,6 +332,7 @@ export function SupportPage() {
     <View style={{flex: 1}}>
       <PageBar title={tr('Support development')} />
       <Scroll
+        smoothWheel={smoothWheel()}
         style={{flex: 1}}
         contentStyle={{
           paddingHorizontal: space.lg,

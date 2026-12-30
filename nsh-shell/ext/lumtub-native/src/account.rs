@@ -12,7 +12,7 @@
 //! cannot call the page, which polls [Account::state] while a sign-in or a
 //! sync is going on.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
@@ -720,6 +720,27 @@ fn by_account() -> Option<String> {
     })
 }
 
+/// The videos lists marked members-only, the oldest out first.
+static MEMBERS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+const MEMBERS_KEPT: usize = 500;
+
+/// Keeps that a list marked [id] members-only.
+pub(crate) fn note_members(id: &str) {
+    let mut ids = MEMBERS.lock().expect("lock poisoned by a panic");
+    if ids.iter().any(|kept| kept == id) {
+        return;
+    }
+    if ids.len() >= MEMBERS_KEPT {
+        ids.pop_front();
+    }
+    ids.push_back(id.to_owned());
+}
+
+fn members_only(id: &str) -> bool {
+    let ids = MEMBERS.lock().expect("lock poisoned by a panic");
+    ids.iter().any(|kept| kept == id)
+}
+
 /// Video [id] as yt-dlp's JSON answer, and what to tell the user about it.
 /// A members-only video, and a video taken for a bot while "Ask again with
 /// my account when blocked" is on, is asked again with the browser
@@ -732,13 +753,17 @@ pub(crate) async fn info(
 ) -> Result<(Value, Option<String>), String> {
     let ready = || session::status().signed_in;
     let on = SIGN_IN_WHEN_BLOCKED.load(Ordering::Relaxed);
-    let first = on && ready() && {
+    // A video a list marked members-only needs the account from the start.
+    let members = members_only(id) && ready();
+    let first = !members && on && ready() && {
         let mut blocked = blocks();
         blocked.recently_blocked(Instant::now()) && blocked.take(Instant::now())
     };
     // Failed signed in (stale cookies, say): asked again without the account.
-    if first && let Some(Ok(answer)) = signed_info(id, settings, proxy).await {
-        return Ok((answer, by_account()));
+    if (members || first)
+        && let Some(Ok(answer)) = signed_info(id, settings, proxy).await
+    {
+        return Ok((answer, first.then(by_account).flatten()));
     }
     if let Some(answer) = token_info(id, settings, proxy, true, "").await {
         answered();
@@ -2298,6 +2323,16 @@ mod tests {
             "ERROR: [youtube] x: Sign in to confirm you\u{2019}re not a bot"
         ));
         assert!(!refused("ERROR: Video unavailable"));
+    }
+
+    #[test]
+    fn a_members_mark_is_kept_and_capped() {
+        note_members("member00001");
+        assert!(members_only("member00001"));
+        for i in 0..MEMBERS_KEPT {
+            note_members(&format!("m{i:010}"));
+        }
+        assert!(!members_only("member00001"));
     }
 
     #[test]

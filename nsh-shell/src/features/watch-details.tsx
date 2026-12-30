@@ -1348,7 +1348,11 @@ export function WatchPanel(props: {
   return (
     <If
       when={shown() !== undefined}
-      else={<Scroll style={{flex: 1}}>{props.header}</Scroll>}
+      else={
+        <Scroll smoothWheel={smoothWheel()} style={{flex: 1}}>
+          {props.header}
+        </Scroll>
+      }
     >
       <If
         when={fixed()}

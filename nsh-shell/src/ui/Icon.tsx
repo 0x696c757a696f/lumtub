@@ -85,16 +85,20 @@ export function Icon(props: IconProps) {
         textAlign: 'center',
         pointerEvents: 'none',
         color: props.color ?? token(props.tone ?? 'foreground'),
+        // Without a shadow of its own the glyph takes the one round it (the
+        // glow of a see-through frame).
         textShadow: plainSkin()
           ? 'none'
-          : [
-              {
-                x: Number(token('icon-shadow-x')),
-                y: Number(token('icon-shadow-y')),
-                blur: Number(token('icon-shadow-blur')),
-                color: token('icon-shadow'),
-              },
-            ],
+          : /^#\w{6}00$/.test(token('icon-shadow'))
+            ? undefined
+            : [
+                {
+                  x: Number(token('icon-shadow-x')),
+                  y: Number(token('icon-shadow-y')),
+                  blur: Number(token('icon-shadow-blur')),
+                  color: token('icon-shadow'),
+                },
+              ],
       }}
     >
       {String.fromCodePoint(code())}

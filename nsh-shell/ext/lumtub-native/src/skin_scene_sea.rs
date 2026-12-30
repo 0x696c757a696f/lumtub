@@ -792,8 +792,9 @@ mod tests {
                 let side = json!({"window": {"decorations": [
                     {"type": "scene", "scene": scene, "night": night}
                 ]}});
-                // A phone's window and a desktop's, drawn at their pixels.
-                for (w, h, scale) in [(430.0, 932.0, 3.0), (2194.0, 1234.0, 1.75)] {
+                // A phone's window and a desktop's. Drawn small: a test
+                // build takes seconds for a whole window's pixels.
+                for (w, h, scale) in [(430.0, 932.0, 0.5), (2194.0, 1234.0, 0.25)] {
                     let svg = super::super::decorations(&side, w, h, false, 0.0).expect(scene);
                     assert!(svg.len() < 192 * 1024, "{scene}: {} bytes", svg.len());
                     let drawn = nsh_core::svg::rasterize_scaled(svg.as_bytes(), scale);

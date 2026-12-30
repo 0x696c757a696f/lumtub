@@ -41,6 +41,7 @@ import {
   useSubtitleListMode,
 } from '../app/preferences';
 import {
+  smoothWheel,
   Button,
   Choice,
   control,
@@ -445,6 +446,7 @@ export function SubtitleLines(props: {
             >
               <LineMenu items={menu}>
                 <List
+                  smoothWheel={smoothWheel()}
                   ref={(r: ListRef) => (list = r)}
                   each={shown()}
                   keyExtractor={i => String(i)}

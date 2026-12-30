@@ -31,6 +31,7 @@ import {
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
 import {
+  smoothWheel,
   Button,
   dismiss,
   type IconName,
@@ -1005,6 +1006,7 @@ function NeverTranslateRow() {
       >
         <View style={{height: 360}}>
           <List
+            smoothWheel={smoothWheel()}
             each={TRANSLATION_LANGUAGES.map((l, i) => ({
               code: l.code,
               name: languageLabels()[i],

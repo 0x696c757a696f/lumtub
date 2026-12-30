@@ -23,6 +23,7 @@ import {
   SubtitleStyle,
   WarmLight,
 } from 'lumtub-native';
+import {glassOn, glassState} from './glass';
 import {language, tr} from './l10n';
 import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
 import {m3Scheme} from './m3';
@@ -408,6 +409,15 @@ export async function startAppearance(): Promise<void> {
       const theme = JSON.parse(
         Skins.theme(id, font(), language(), pureBlack()),
       );
+      // Through a see-through window the accent's words need more contrast.
+      if (glassOn() && glassState().shown)
+        for (const side of Object.values<Record<string, string>>(
+          theme.cssVars,
+        )) {
+          if (!side['glass-primary']) continue;
+          side.primary = side['glass-primary'];
+          side['primary-foreground'] = side['glass-primary-foreground'];
+        }
       setTheme(theme);
       if (platform.os === 'windows') {
         const side = colorScheme() === 'dark' ? 'dark' : 'light';

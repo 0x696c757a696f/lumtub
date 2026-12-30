@@ -5,6 +5,7 @@
 import './src/fonts';
 import {
   cleanup,
+  computed,
   effect,
   keymap,
   lifecycle,
@@ -150,6 +151,8 @@ import {openVideo} from './src/app/queue';
 import {notePress} from './src/app/tap-origin';
 import {VideoMenuItems} from './src/features/video-menu';
 import {
+  expanding,
+  moving,
   Dark,
   glassThinning,
   Guarded,
@@ -157,6 +160,7 @@ import {
   Surface,
   videoMenu,
 } from './src/ui';
+import {EASE_POINTS} from './src/app/motion';
 import {bindShortcuts, recordingKey} from './src/app/shortcuts';
 import {followTitleSettings} from './src/app/titles';
 import {
@@ -491,6 +495,20 @@ function App() {
    * frame around it. */
   const filling = () =>
     is('watch') && (playerLayout() === 'fill' || playerLayout() === 'pip');
+  /** The frame round the watch page. When the video takes its room or gives
+   * it back, the bars fade and the page moves over 300 ms
+   * (`AnimatedVisibility`); a change of page does not. */
+  let framed = '';
+  const frame = computed(() => {
+    const bars = !filling();
+    const rail =
+      bars &&
+      !(is('watch') && (playerLayout() === 'theater' || watchHidesRail()));
+    const now = is('watch') ? `${bars}|${rail}` : '';
+    if (now && framed && now !== framed) expanding(300, EASE_POINTS, true);
+    framed = now;
+    return {bars, rail};
+  });
   /** Theater mode gives the video the top bar's room too, where a mouse
    * can bring it back at the window's top edge (`peekTopBar`). */
   const peeks = () =>
@@ -565,9 +583,11 @@ function App() {
     navigationStyle() === 'rail' ||
     (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
   /** A skin's tabs under the top bar take the bottom bar's place. */
+  /** A change of theme or skin fades the page's colours (`ThemeCrossFade`). */
+  const fade = () => moving('transition-colors duration-250');
   const tabsOnTop = () => !railed() && !tv() && token('tabs-top') === 1;
   const tabsUnder = () =>
-    !railed() && !tv() && !filling() && !watchingOnPhone() && !tabsOnTop();
+    !railed() && !tv() && frame().bars && !watchingOnPhone() && !tabsOnTop();
   /** The bottom bar's height with the gesture bar under it. */
   const tabsHeight = signal(0);
   effect(() => {
@@ -603,7 +623,7 @@ function App() {
       <EdgeSwipe follows={() => playing() === undefined}>
         <Surface
           part="window"
-          class="bg-background"
+          class={`bg-background ${fade()}`}
           style={{
             flex: 1,
             // Below the status bar and the camera's cutout; the sides and
@@ -638,11 +658,14 @@ function App() {
                 else={
                   <Surface
                     part="window"
-                    class="bg-background"
+                    class={`bg-background ${fade()}`}
                     style={{flex: 1}}
                   >
                     <SkinDecorations above={false} />
-                    <View style={{flex: 1, backgroundColor: veiled()}} />
+                    <View
+                      class={fade()}
+                      style={{flex: 1, backgroundColor: veiled()}}
+                    />
                   </Surface>
                 }
               >
@@ -656,7 +679,7 @@ function App() {
             )}
             shell={pages => (
               <>
-                <If when={!filling() && !watchingOnPhone() && !tv()}>
+                <If when={frame().bars && !watchingOnPhone() && !tv()}>
                   <View style={{zIndex: peeks() ? 1 : 0}}>
                     <PeekingBar peeks={peeks()}>
                       <TopBar />
@@ -672,14 +695,7 @@ function App() {
                 <View style={{flex: 1, flexDirection: 'row'}}>
                   <If
                     when={
-                      railed() &&
-                      !tv() &&
-                      !filling() &&
-                      !watchingOnPhone() &&
-                      !(
-                        is('watch') &&
-                        (playerLayout() === 'theater' || watchHidesRail())
-                      )
+                      frame().rail && railed() && !tv() && !watchingOnPhone()
                     }
                   >
                     <View>
@@ -690,6 +706,7 @@ function App() {
                     </View>
                   </If>
                   <View
+                    class={fade()}
                     onLayout={e =>
                       layPageArea(e.bounds.size.width, e.bounds.size.height)
                     }
@@ -729,7 +746,7 @@ function App() {
                     <TvNav onSearch={openTvSearch} />
                   </If>
                 </View>
-                <If when={!filling() && showStatusBar() && !touchFirst}>
+                <If when={frame().bars && showStatusBar() && !touchFirst}>
                   <View>
                     <StatusBar />
                     <If when={is('watch')}>

@@ -3,7 +3,7 @@
 // the chips over the subscriptions, the dialog that adds, renames, orders
 // and removes groups and picks each one's channels, and a channel's own
 // ticks.
-import {Scroll, signal, Text, View} from 'nsh';
+import {List, Scroll, signal, Text, View} from 'nsh';
 import type {ChannelSummary} from 'lumtub-native';
 import {DURATIONS} from '../app/durations';
 import {feedRank} from '../app/feed';
@@ -38,6 +38,7 @@ import {
   Prompt,
   ReorderList,
   SearchField,
+  smoothWheel,
   SortMenu,
   space,
   TextMenu,
@@ -155,19 +156,24 @@ function GroupChannels(props: {id: number; onClose: () => void}) {
         placeholder={tr('Filter channels')}
         onChange={filter.set}
       />
-      <Scroll style={{...LIST, marginTop: space.sm}}>
-        <Each of={shown()} key={(c: ChannelSummary) => c.id}>
-          {channel => (
-            <PlainTick
-              look="dense"
-              pad={BARE}
-              title={channel().name || channel().id}
-              checked={group()?.channels.includes(channel().id) ?? false}
-              onChange={on => setInGroup(props.id, channel().id, on)}
-            />
-          )}
-        </Each>
-      </Scroll>
+      {/* Only the rows on screen are built: imports bring thousands. */}
+      <List
+        smoothWheel={smoothWheel()}
+        each={shown()}
+        keyExtractor={(c: ChannelSummary) => c.id}
+        estimatedItemSize={48}
+        style={{...LIST, marginTop: space.sm}}
+      >
+        {channel => (
+          <PlainTick
+            look="dense"
+            pad={BARE}
+            title={channel().name || channel().id}
+            checked={group()?.channels.includes(channel().id) ?? false}
+            onChange={on => setInGroup(props.id, channel().id, on)}
+          />
+        )}
+      </List>
     </Modal>
   );
 }
@@ -310,7 +316,7 @@ export function ChannelGroups(props: {
         />
       }
     >
-      <Scroll style={{flexShrink: 1}}>
+      <Scroll smoothWheel={smoothWheel()} style={{flexShrink: 1}}>
         <Each of={orderedGroups()} key={(g: Group) => g.id}>
           {group => (
             <PlainTick

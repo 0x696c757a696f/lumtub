@@ -12,9 +12,16 @@ With the argument "daily" only the iOS and Windows libmpv are looked at:
 lumtub-media-builds builds the iOS one once a day from main's recipe and
 releases a Windows one most days, and upstream.yml
 pins them the same day instead of at the next weekly run, so every release
-ships the newest Windows libmpv.
+ships the newest Windows libmpv. With "apple" only what the Apple packages are
+linked from is (MPVKit, Python for iOS): it is built anew for hours, and a
+failure there must not keep the other systems' updates back.
+
+Whatever was moved is checked before anything is pushed: a pinned checksum
+that is not the one GitHub lists for its file ends the run. "stuck" writes to
+upstream-stuck.md what has waited too long to reach a release or a pin.
 """
 
+import datetime
 import glob
 import hashlib
 import json
@@ -425,66 +432,153 @@ def ios_python(changes, notes):
     rewrite(IOS_PYTHON_LOCK, update)
 
 
-def daily():
-    changes = []
+# Each release pin, its checksums and the files they are of.
+FILES = {
+    "MPV_RELEASE": {
+        f"MPV_SHA256_{key}": f"libmpv-linux-{flavor}-{{}}.tar.gz"
+        for key, flavor in LINUX_MPV.items()
+    },
+    "MACOS_MPV_RELEASE": {"MACOS_MPV_SHA256": "libmpv-macos-universal-{}.tar.gz"},
+    "WINDOWS_MPV_RELEASE": {
+        f"WINDOWS_MPV_SHA256_{key}": f"libmpv-windows-{flavor}-{{}}.7z"
+        for key, flavor in LINUX_MPV.items()
+    },
+    "ANDROID_MPV_RELEASE": {
+        "ANDROID_MPV_SHA256_ARM64_V8A": "libmpv-android-arm64-v8a-{}.jar",
+        "ANDROID_MPV_SHA256_ARMEABI_V7A": "libmpv-android-armeabi-v7a-{}.jar",
+        "ANDROID_MPV_SHA256_X86_64": "libmpv-android-x86_64-{}.jar",
+    },
+    "IOS_LIBMPV_RELEASE": {"IOS_LIBMPV_SHA256": "{}.tar.gz"},
+}
+
+
+def wrong_pins(text):
+    """The checksums of [text] that are not those of the files its releases have."""
+    pins = dict(re.findall(r"^(\w+)=(\S+)$", text, re.M))
+    releases, wrong = {}, []
+    for release, files in FILES.items():
+        tag = pins.get(release, "none")
+        if tag == "none":
+            continue
+        if tag not in releases:
+            releases[tag] = {
+                asset["name"]: asset
+                for asset in get(
+                    f"https://api.github.com/repos/{MEDIA_BUILDS}/releases/tags/{tag}"
+                )["assets"]
+            }
+        for key, file in files.items():
+            asset = releases[tag].get(file.format(tag))
+            if asset is None or pins.get(key) != sha256(asset):
+                wrong.append(f"{key} is not the checksum of {file.format(tag)}")
+    return wrong
+
+
+# A week between two weekly runs and a few days for its build; mpv is
+# released once a day.
+PIN_DAYS = 10
+RELEASE_DAYS = 3
+
+
+def stuck(now):
+    """What has waited too long, as list items: libmpv releases that no pin
+    has taken, and mpv commits that no release has."""
+    lines = []
+    releases = [
+        release
+        for release in get(f"https://api.github.com/repos/{MEDIA_BUILDS}/releases?per_page=30")
+        if re.fullmatch(r"libmpv-\d{8}-[0-9a-f]+", release["tag_name"])
+        and not release["draft"]
+        and not release["prerelease"]
+    ]
+    if not releases:
+        return [f"- {MEDIA_BUILDS} has no libmpv release."]
+
+    def age(release):
+        made = datetime.datetime.fromisoformat(release["published_at"])
+        return (now - made).days
+
+    with open(BUILD, encoding="utf-8") as f:
+        pins = dict(re.findall(r"^(\w+_RELEASE)=(\S+)$", "\n" + f.read(), re.M))
+    for pin in ("MPV_RELEASE", "MACOS_MPV_RELEASE", "WINDOWS_MPV_RELEASE", "ANDROID_MPV_RELEASE"):
+        waiting = []
+        for release in releases:
+            if release["tag_name"] == pins.get(pin):
+                break
+            waiting.append(release)
+        if waiting and age(waiting[-1]) > PIN_DAYS:
+            lines.append(
+                f"- `{pin}` is still {pins.get(pin)}; {waiting[-1]['tag_name']} has waited "
+                f"{age(waiting[-1])} days. See the last Build of `deps/upstream`."
+            )
+
+    built = releases[0]["tag_name"].rsplit("-", 1)[1]
+    until = (now - datetime.timedelta(days=RELEASE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    mpv = "https://api.github.com/repos/mpv-player/mpv"
+    due = get(f"{mpv}/commits?per_page=1&until={until}")[0]["sha"]
+    if get(f"{mpv}/compare/{built}...{due}")["ahead_by"] > 0:
+        lines.append(
+            f"- {MEDIA_BUILDS} has released nothing newer than mpv {built}, and mpv has had "
+            f"commits for more than {RELEASE_DAYS} days. See its last libmpv run."
+        )
+    return lines
+
+
+def attempt(check, *args):
+    """[check]'s answer; none when it failed, which must not stop the others."""
+    try:
+        return check(*args)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::{check.__name__}: {e}")
+        return None
+
+
+def move(checks, changes):
+    """Runs [checks] over pins.env and writes what they moved."""
     with open(BUILD, encoding="utf-8") as f:
         text = f.read()
-    try:
-        updated = windows_mpv(text, changes)
-    except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
-        print(f"::warning::windows_mpv: {e}")
-        updated = text
+    updated = text
+    for check in checks:
+        updated = attempt(check, updated, changes) or updated
     if updated != text:
         with open(BUILD, "w", encoding="utf-8") as f:
             f.write(updated)
-    try:
-        ios_libmpv(changes)
-    except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
-        print(f"::warning::ios_libmpv: {e}")
-    if changes:
-        with open(os.path.join(TEMP, "upstream-commit.txt"), "w", encoding="utf-8") as f:
-            f.write("Upstream updates: " + "; ".join(changes) + "\n")
-    print("\n".join(changes) or "The iOS and Windows libmpv are current.")
 
 
-def main():
-    with open(BUILD, encoding="utf-8") as f:
-        text = f.read()
+def write(name, text):
+    with open(os.path.join(TEMP, name), "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def main(mode):
+    if mode == "stuck":
+        lines = stuck(datetime.datetime.now(datetime.UTC))
+        write("upstream-stuck.md", "".join(f"{line}\n" for line in lines))
+        print("\n".join(lines) or "Nothing is stuck.")
+        return 0
     changes, notes = [], []
-    for check in (
-        mpv_prebuilt,
-        macos_mpv,
-        android_libmpv,
-        windows_mpv,
-        appimagetool,
-        ytdlp,
-    ):
-        try:
-            text = check(text, changes)
-        except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
-            print(f"::warning::{check.__name__}: {e}")
+    if mode == "apple":
+        attempt(mpvkit, changes)
+        attempt(ios_python, changes, notes)
+        write("upstream-notes.md", "".join(f"{note}\n" for note in notes))
+    elif mode == "daily":
+        move([windows_mpv], changes)
+    else:
+        move(
+            [mpv_prebuilt, macos_mpv, android_libmpv, windows_mpv, appimagetool, ytdlp],
+            changes,
+        )
+    attempt(ios_libmpv, changes)
     if changes:
-        with open(BUILD, "w", encoding="utf-8") as f:
-            f.write(text)
-    for check in (mpvkit, ios_libmpv):
-        try:
-            check(changes)
-        except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
-            print(f"::warning::{check.__name__}: {e}")
-    try:
-        ios_python(changes, notes)
-    except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
-        print(f"::warning::ios_python: {e}")
-    if changes:
-        with open(os.path.join(TEMP, "upstream-commit.txt"), "w", encoding="utf-8") as f:
-            f.write("Upstream updates: " + "; ".join(changes) + "\n")
-    with open(os.path.join(TEMP, "upstream-notes.md"), "w", encoding="utf-8") as f:
-        f.write("\n".join(notes) + ("\n" if notes else ""))
-    print("\n".join(changes + notes) or "Everything is current.")
+        with open(BUILD, encoding="utf-8") as f:
+            wrong = wrong_pins(f.read())
+        if wrong:
+            print("\n".join(f"::error::{line}" for line in wrong))
+            return 1
+        write("upstream-commit.txt", "Upstream updates: " + "; ".join(changes) + "\n")
+    print("\n".join(changes + notes) or "Everything looked at is current.")
+    return 0
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["daily"]:
-        daily()
-    else:
-        main()
+    sys.exit(main(sys.argv[1] if sys.argv[1:] else "pins"))

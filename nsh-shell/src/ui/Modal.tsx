@@ -6,6 +6,7 @@ import {
   cleanup,
   keyboardFrame,
   keymap,
+  safeArea,
   Scroll,
   signal,
   Text,
@@ -369,9 +370,14 @@ function DialogModal(props: ModalProps) {
     gone = true;
     clearTimeout(closing);
   });
-  /** The height the on-screen keyboard leaves: the dialog's middle is its
-   * middle. */
-  const room = () => windowSize().height - keyboardFrame().height;
+  /** What the system covers of the window's ends: the status bar, and the
+   * on-screen keyboard or else the home indicator. */
+  const covered = () => ({
+    top: safeArea().top,
+    bottom: Math.max(keyboardFrame().height, safeArea().bottom),
+  });
+  /** The height they leave: the dialog's middle is its middle. */
+  const room = () => windowSize().height - covered().top - covered().bottom;
   /** The dialog is in place: grow about the press from here on. */
   const placed = () => {
     if (!press || shift.x || shift.y || motionReduced()) return;
@@ -379,7 +385,9 @@ function DialogModal(props: ModalProps) {
     const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), max);
     shift = {
       x: (1 - from) * (clamp(press.x, window.width) - window.width / 2),
-      y: (1 - from) * (clamp(press.y, window.height) - room() / 2),
+      y:
+        (1 - from) *
+        (clamp(press.y, window.height) - covered().top - room() / 2),
     };
     move(true);
   };
@@ -399,7 +407,7 @@ function DialogModal(props: ModalProps) {
       }
       style={{
         margin: 'auto',
-        top: -keyboardFrame().height / 2,
+        top: (covered().top - covered().bottom) / 2,
         ...(props.rows
           ? {
               minWidth: ROWS.least,

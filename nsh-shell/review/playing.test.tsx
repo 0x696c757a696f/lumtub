@@ -1,7 +1,8 @@
 // Pictures of the watch page while a video plays, written to shots/
 // (git-ignored): the picture alone, then with the controls over it. Needs a
-// real window and LUMTUB_NSH_BENCH_VIDEO naming a video file (the
-// screenshots hold NSH's drawing; the picture shows on the screen):
+// real window and LUMTUB_NSH_BENCH_VIDEO naming a video file, with
+// LUMTUB_NSH_BENCH_AUDIO naming its sound when that is a file of its own
+// (the screenshots hold NSH's drawing; the picture shows on the screen):
 // `nsh test review/playing.test.tsx --target linux` (or windows).
 import {expect, open, test} from 'nsh/test';
 
@@ -15,5 +16,6 @@ test('pictures of a playing video', async () => {
   await app.hover('id:picture');
   await app.wait(400);
   expect(app.shows('label:Pause (Space)')).toBe(true);
+  expect(app.shows('text:/Playback failed/')).toBe(false);
   await app.screenshot('shots/playing-controls.png');
 });

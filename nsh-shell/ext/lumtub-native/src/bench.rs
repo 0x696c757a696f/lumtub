@@ -2,8 +2,10 @@
 //! naming a local video file, the shell opens it in the player at start,
 //! so its memory while playing can be compared with the Flutter app's
 //! smoke check playing the same file (`.github/workflows/build.yml`).
-//! `LUMTUB_NSH_BENCH_MPV` (`name=value;name=value`) adds libmpv options to
-//! that run only, so one build can be measured with other video settings.
+//! `LUMTUB_NSH_BENCH_AUDIO` names the file with its sound, when that is one
+//! of its own as YouTube's is. `LUMTUB_NSH_BENCH_MPV`
+//! (`name=value;name=value`) adds libmpv options to that run only, so one
+//! build can be measured with other video settings.
 
 use nsh_core::prelude::*;
 
@@ -24,14 +26,11 @@ impl Bench {
     /// The local video to play at start, when the build machine asked for
     /// one; none in normal use.
     pub fn video() -> Option<Playable> {
-        let path = std::env::var("LUMTUB_NSH_BENCH_VIDEO").ok()?;
-        if path.is_empty() || path.len() > MAX_PATH || !std::path::Path::new(&path).is_file() {
-            return None;
-        }
+        let path = file("LUMTUB_NSH_BENCH_VIDEO")?;
         let source = stream::keep(Addresses {
             id: String::new(),
             video: path,
-            audio: None,
+            audio: file("LUMTUB_NSH_BENCH_AUDIO"),
             user_agent: String::new(),
             proxy: None,
             subtitles: Vec::new(),
@@ -58,6 +57,12 @@ impl Bench {
             software: false,
         })
     }
+}
+
+/// The file the environment's [name] names, when there is one.
+fn file(name: &str) -> Option<String> {
+    let path = std::env::var(name).ok()?;
+    (path.len() <= MAX_PATH && std::path::Path::new(&path).is_file()).then_some(path)
 }
 
 /// The extra libmpv options of a measured run; none in normal use (without

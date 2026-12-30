@@ -915,11 +915,10 @@ fn spawn(mut command: Command) -> Result<(Child, Tree), String> {
     let child = command
         .spawn()
         .map_err(|_| message("Component installation ran into a problem", &[]))?;
-    let tree = Tree(
-        child
-            .id()
-            .map_or(0, |pid| process_tree::lumtub_tree_adopt(pid)),
-    );
+    let tree = Tree(match child.id() {
+        Some(pid) => process_tree::lumtub_tree_adopt(pid),
+        None => 0,
+    });
     Ok((child, tree))
 }
 

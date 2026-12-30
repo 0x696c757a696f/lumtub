@@ -59,6 +59,7 @@ import {
   display,
   Icon,
   LineMenuItem,
+  LIST,
   Modal,
   Notice,
   Pressable,
@@ -1171,6 +1172,7 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
     <Modal
       open
       width={520}
+      filled
       title={tr('Show all {0}', props.channels.length)}
       onClose={props.onClose}
     >
@@ -1181,7 +1183,7 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
         autoFocus
         onChange={v => query.set(v)}
       />
-      <View style={{height: 420}}>
+      <View style={LIST}>
         <If
           when={matches().length > 0}
           else={

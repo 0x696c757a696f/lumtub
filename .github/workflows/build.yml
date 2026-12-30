@@ -107,31 +107,39 @@ jobs:
           cache-targets: false
           cache-directories: ~/.cargo/targets
 
-      # lumtub-native links NSH's GTK 4 backend on Linux (its player).
-      - name: GTK 4
+      # lumtub-native links NSH's GTK 4 backend on Linux (its player). The
+      # tests that play something do so with Ubuntu's libmpv.
+      - name: GTK 4 and libmpv
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-4-dev
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libmpv2
 
       - name: Tests (lumtub-native)
         working-directory: nsh-shell/ext/lumtub-native
+        env:
+          LUMTUB_TESTS_PLAY: '1'
         run: cargo test --locked
 
       - name: Components from GitHub (lumtub-native)
         working-directory: nsh-shell/ext/lumtub-native
         run: cargo test --locked installs_ytdlp_and_deno_from_github -- --ignored
 
-      # 1080p30 H.264 with sound, made with Ubuntu's own ffmpeg.
+      # 1080p30 H.264 with sound, made with Ubuntu's own ffmpeg; and the same
+      # as YouTube gives a video, its picture and its sound each in a file.
       - name: Test video
         run: |
           sudo apt-get install -y --no-install-recommends ffmpeg
+          mkdir "$RUNNER_TEMP/video"
+          cd "$RUNNER_TEMP/video"
           ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -f lavfi -i sine=frequency=440 \
-            -t 75 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -shortest "$RUNNER_TEMP/test.mp4"
+            -t 75 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -shortest test.mp4
+          ffmpeg -hide_banner -loglevel error -y -i test.mp4 -an -c copy picture.mp4
+          ffmpeg -hide_banner -loglevel error -y -i test.mp4 -vn -c copy sound.m4a
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nsh-test-video
-          path: ${{ runner.temp }}/test.mp4
+          path: ${{ runner.temp }}/video
           retention-days: 3
 
   linux:
@@ -243,7 +251,10 @@ jobs:
         run: |
           export PATH="$PWD/.nsh-src/target/release:$PATH"
           mkdir -p shots
-          LD_LIBRARY_PATH="$RUNNER_TEMP/libmpv" LUMTUB_NSH_BENCH_VIDEO="$RUNNER_TEMP/test.mp4" \
+          # The picture and the sound from two files, as a video of YouTube
+          # is played: one file with both does not go that way.
+          LD_LIBRARY_PATH="$RUNNER_TEMP/libmpv" LUMTUB_NSH_BENCH_VIDEO="$RUNNER_TEMP/picture.mp4" \
+            LUMTUB_NSH_BENCH_AUDIO="$RUNNER_TEMP/sound.m4a" \
             LUMTUB_NSH_BENCH_MPV="log-file=$RUNNER_TEMP/mpv.log" \
             xvfb-run -a -s "-screen 0 1600x1000x24" nsh test review/playing.test.tsx --target linux
           grep -m1 'cplayer\] mpv' "$RUNNER_TEMP/mpv.log"

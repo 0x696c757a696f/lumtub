@@ -446,8 +446,10 @@ impl<'a> Parts<'a> {
                     (&mut self.secondary, "videoSecondaryInfoRenderer"),
                     (&mut self.like, "likeCountEntity"),
                 ] {
+                    // The button's own entry only names the count.
                     if slot.is_none()
                         && let Some(Value::Object(found)) = map.get(key)
+                        && (key != "likeCountEntity" || found.contains_key(LIKES))
                     {
                         *slot = Some(found);
                     }
@@ -493,12 +495,29 @@ impl<'a> Parts<'a> {
             || self.viewer.wants_more()
     }
 
+    /// The number YouTube gives beside the page, else the one the like
+    /// button says to screen readers, which is whole ("576,816 other
+    /// people"), else the short one on it ("576K").
     fn likes(&self) -> Option<i64> {
-        match self.like?.get("likeCountIfIndifferentNumber")? {
+        let told = self.like.and_then(|like| match like.get(LIKES)? {
             Value::Number(n) => n.as_f64().map(|n| n as i64),
             Value::String(s) => s.parse().ok(),
             _ => None,
-        }
+        });
+        told.or_else(|| {
+            let button = self
+                .primary?
+                .get("videoActions")?
+                .pointer("/menuRenderer/topLevelButtons")?
+                .as_array()?
+                .iter()
+                .find_map(|button| button.pointer(LIKE_BUTTON))?;
+            let text = |key: &str| button.get(key).and_then(Value::as_str);
+            text("accessibilityText")
+                .and_then(crate::counts::count)
+                .or_else(|| text("title").and_then(crate::counts::count))
+                .and_then(|likes| i64::try_from(likes).ok())
+        })
     }
 
     fn facts(&self, now: u64) -> Facts {
@@ -522,7 +541,9 @@ impl<'a> Parts<'a> {
                 Value::Number(n) => n.as_u64(),
                 _ => None,
             })
-            .or_else(|| count(&text_of(counter.and_then(|c| c.get("viewCount")))));
+            // Only a livestream says it there: any other video says 0.
+            .filter(|views| *views > 0)
+            .or_else(|| crate::counts::count(&text_of(counter.and_then(|c| c.get("viewCount")))));
         let published = english_date(&text_of(primary.get("dateText")), now)
             .or_else(|| english_date(&text_of(primary.get("relativeDateText")), now));
         Facts {
@@ -634,6 +655,11 @@ pub fn facts(data: &Value, now: u64) -> Facts {
 pub fn related(data: &Value) -> Vec<Video> {
     Parts::of(data).related
 }
+
+/// The likes without the viewer's own, in a `likeCountEntity`.
+const LIKES: &str = "likeCountIfIndifferentNumber";
+/// The like button as it looks before it is pressed.
+const LIKE_BUTTON: &str = "/segmentedLikeDislikeButtonViewModel/likeButtonViewModel/likeButtonViewModel/toggleButtonViewModel/toggleButtonViewModel/defaultButtonViewModel/buttonViewModel";
 
 /// A video's title and description in the interface language, and its likes.
 #[derive(Serialize, Debug, PartialEq)]
@@ -1790,6 +1816,40 @@ mod tests {
             })
         );
         assert_eq!(localized(&json!({})), None);
+    }
+
+    #[test]
+    fn a_page_without_the_like_count_beside_it_is_read_from_its_button() {
+        let page = |title: &str, said: &str| {
+            json!({"videoPrimaryInfoRenderer": {
+                "title": {"simpleText": "A"},
+                "viewCount": {"videoViewCountRenderer": {"viewCount": {"simpleText": "25,961,364次观看"}, "originalViewCount": "0"}},
+                "videoActions": {"menuRenderer": {"topLevelButtons": [{"segmentedLikeDislikeButtonViewModel": {
+                    "likeCountEntity": {"key": "unset_like_count_entity_key"},
+                    "likeButtonViewModel": {"likeButtonViewModel": {"toggleButtonViewModel": {"toggleButtonViewModel": {
+                        "defaultButtonViewModel": {"buttonViewModel": {"title": title, "accessibilityText": said}}
+                    }}}}
+                }}]}}
+            }})
+        };
+        assert_eq!(
+            likes(&page("57万", "与另外 576,816 人一起顶此视频")),
+            Some(576_816)
+        );
+        assert_eq!(
+            likes(&page("576K", "like this video along with others")),
+            Some(576_000)
+        );
+        assert_eq!(
+            likes(&page(
+                "57 Tsd.",
+                "Mit 576.816 anderen Personen positiv bewerten"
+            )),
+            Some(576_816)
+        );
+        // The likes are hidden.
+        assert_eq!(likes(&page("Like", "Like")), None);
+        assert_eq!(facts(&page("", ""), 0).views, Some(25_961_364));
     }
 
     #[test]

@@ -362,6 +362,7 @@ pub unsafe extern "C" fn lumtub_channel_lengths(json: *const u8, len: usize) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
 
     fn item(id: &str, seconds: Option<u64>) -> Box<RawValue> {
         let body = match seconds {
@@ -382,21 +383,18 @@ mod tests {
             .collect()
     }
 
+    /// A folder no other test has: the clock of Windows gives two tests that
+    /// start together the same time.
     fn temp() -> PathBuf {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
         let dir = std::env::temp_dir().join(format!(
             "lumtub-lengths-{}-{}",
             std::process::id(),
-            rand_suffix()
+            NEXT.fetch_add(1, Ordering::Relaxed)
         ));
+        let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
-    }
-
-    fn rand_suffix() -> u128 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
     }
 
     fn ask(json: &str) -> Option<String> {

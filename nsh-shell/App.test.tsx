@@ -2234,7 +2234,7 @@ test('the watch history says when each video was watched, deletes the ones ticke
   expect(app.texts()).toContain('Daily average');
 });
 
-test('a stream watched live no longer shows as live in the history once it is over', async () => {
+test('a stream watched live no longer shows as live in the history once it is over, and stays under Live', async () => {
   const video = (id: string, title: string) => ({
     id,
     title,
@@ -2260,6 +2260,10 @@ test('a stream watched live no longer shows as live in the history once it is ov
       history: JSON.stringify([
         {video: video('stillonair1', 'Still on air'), at: 2},
         {video: video('endedlong01', 'Ended long ago'), at: 1},
+        {
+          video: {...video('plainvideo1', 'Never a stream'), live: false},
+          at: 0,
+        },
       ]),
     },
   });
@@ -2270,11 +2274,22 @@ test('a stream watched live no longer shows as live in the history once it is ov
       video: {id: string; live: boolean; count: string};
     }[];
     return (
-      kept.length === 2 &&
+      kept.length === 3 &&
       kept.every(e => e.video.live === (e.video.id === 'stillonair1')) &&
       kept[1].video.count === ''
     );
   });
+  // It stays a stream for the history's filter.
+  await app.press('role:button[Live]');
+  await app.waitUntil(() => !app.shows('text:Never a stream'));
+  expect(app.shows('text:Still on air')).toBe(true);
+  expect(app.shows('text:Ended long ago')).toBe(true);
+  await app.press('role:button[Videos]');
+  await app.waitFor('text:Never a stream');
+  expect(app.shows('text:Still on air')).toBe(false);
+  expect(app.shows('text:Ended long ago')).toBe(false);
+  await app.press('role:button[All]');
+  await app.waitFor('text:Ended long ago');
 });
 
 test('the AI summary button opens a dialog that says to set up the AI interface first', async () => {
@@ -2691,6 +2706,57 @@ test('following says so at the foot of the page and leaves the channel its name'
   await app.press('role:button[Follow]');
   await app.waitFor('text:Followed. New videos will appear in "Subscriptions"');
   expect(room() >= before - 60).toBe(true);
+});
+
+test('a video made by several channels shows each, and one whose details name none keeps its own', async () => {
+  const id = (letter: string) => `UC${letter.repeat(22)}`;
+  const video = {
+    id: 'aaaaaaaaaaa',
+    title: 'Talk',
+    channel: 'First',
+    channelId: id('x'),
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const details = (together: boolean) => ({
+    title: together ? 'Made together' : 'Made alone',
+    channel: together
+      ? {id: video.channelId, name: 'First', avatar: '', subscribers: '2.6K'}
+      : null,
+    collaborators: together
+      ? [{id: id('y'), name: 'Second', avatar: '', subscribers: ''}]
+      : [],
+    description: '',
+    date: null,
+    published: null,
+    views: '',
+    likes: null,
+    chapters: [],
+    related: [],
+    chat: false,
+  });
+  for (const together of [true, false]) {
+    const app = await open('./App.tsx', {
+      ...phone,
+      storage: {history: JSON.stringify([{video, at: Date.now()}])},
+      modules: {
+        'lumtub-native': {
+          'YouTube.resolve': () => Promise.reject(new Error('No stream')),
+          'YouTube.details': () => details(together),
+        },
+      },
+    });
+    await app.press('role:tab[Library]');
+    await app.press('text:Talk');
+    await app.waitFor(`text:Made ${together ? 'together' : 'alone'}`);
+    await app.waitFor('role:button[Follow]');
+    expect(app.shows('role:button[First]')).toBe(true);
+    expect(app.shows('role:button[Second]')).toBe(together);
+  }
 });
 
 test("a post's poll takes a vote and gives it back", async () => {

@@ -18,6 +18,7 @@ import {
   windowSize,
 } from 'nsh';
 import {
+  type ChannelSummary,
   Church,
   type Playable,
   type VideoSummary,
@@ -131,12 +132,12 @@ function cameOut(details: WatchDetails | undefined): string {
  * "View channel" follows the name and Follow sits at the right edge. */
 function ChannelRow(props: {
   channel: string;
-  details?: WatchDetails;
+  known?: ChannelSummary;
   wide?: boolean;
 }) {
   return (
     <If
-      when={props.details?.channel}
+      when={props.known}
       else={
         <Text
           class="text-foreground"
@@ -218,6 +219,56 @@ function ChannelRow(props: {
         </View>
       )}
     </If>
+  );
+}
+
+/** The video's channels, a row each: its own (the one its details name,
+ * else the one it came with, `playingChannel`), then those that made it
+ * together with it. */
+function ChannelRows(props: {of: DetailsProps; wide?: boolean}) {
+  const own = (): ChannelSummary | undefined => {
+    const video = props.of.video;
+    return (
+      props.of.details?.channel ??
+      (video?.channelId
+        ? {
+            id: video.channelId,
+            name: video.channel,
+            avatar: '',
+            subscribers: '',
+          }
+        : undefined)
+    );
+  };
+  const row = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: props.wide ? undefined : 48,
+  } as const;
+  return (
+    <>
+      <View style={row}>
+        <ChannelRow
+          channel={props.of.channel}
+          known={own()}
+          wide={props.wide}
+        />
+      </View>
+      <Each
+        of={props.of.details?.collaborators ?? []}
+        key={(other: ChannelSummary) => other.id}
+      >
+        {other => (
+          <View style={row}>
+            <ChannelRow
+              channel={other().name}
+              known={other()}
+              wide={props.wide}
+            />
+          </View>
+        )}
+      </Each>
+    </>
   );
 }
 
@@ -464,9 +515,7 @@ function DesktopDetails(props: DetailsProps) {
           </Text>
         )}
       />
-      <View style={{flexDirection: 'row', alignItems: 'center'}}>
-        <ChannelRow channel={props.channel} details={props.details} wide />
-      </View>
+      <ChannelRows of={props} wide />
       <If when={props.loading && !props.details}>
         <DescriptionSkeleton />
       </If>
@@ -549,9 +598,7 @@ function PhoneDetails(props: DetailsProps) {
         gap: space.sm,
       }}
     >
-      <View style={{flexDirection: 'row', alignItems: 'center', minHeight: 48}}>
-        <ChannelRow channel={props.channel} details={props.details} />
-      </View>
+      <ChannelRows of={props} />
       <Pressable
         look="row"
         accessibilityLabel={open() ? tr('Collapse') : tr('Expand')}

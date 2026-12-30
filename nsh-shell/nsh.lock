@@ -3,7 +3,7 @@
   "packages": [
     {
       "name": "lumtub-native",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "path": "ext/lumtub-native",
       "module": "lumtub-native"
     },

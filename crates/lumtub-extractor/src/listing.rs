@@ -469,18 +469,27 @@ fn channel_link(text: &Value) -> Option<&Value> {
         .then_some(command)
 }
 
-/// The first channel a video made by several channels credits.
-struct Collaborator {
-    name: String,
-    id: String,
-    handle: Option<String>,
+/// A channel that a video made by several channels credits.
+pub struct Collaborator {
+    pub name: String,
+    pub id: String,
+    pub handle: Option<String>,
+    /// Its picture's address, as YouTube gave it.
+    pub avatar: Option<String>,
+    /// Its followers as its row says them ("2.88万位订阅者").
+    pub followers: Option<String>,
 }
 
-/// The first channel in the list that [dialog], the `showDialogCommand` of
-/// a video made by several channels, opens. The channel's address is on
-/// the row or, in older answers, on its name; its handle may be only in
-/// the row's subtitle ("@handle • 2.88万位订阅者").
+/// The first channel in the list that [dialog] opens: the uploader.
 fn first_collaborator(dialog: &Value) -> Option<Collaborator> {
+    collaborators(dialog).next()
+}
+
+/// The channels in the list that [dialog], the `showDialogCommand` of a
+/// video made by several channels, opens, the uploader first. A channel's
+/// address is on its row or, in older answers, on its name; its handle may
+/// be only in the row's subtitle ("@handle • 2.88万位订阅者").
+pub fn collaborators(dialog: &Value) -> impl Iterator<Item = Collaborator> {
     at(
         dialog,
         &[
@@ -491,11 +500,12 @@ fn first_collaborator(dialog: &Value) -> Option<Collaborator> {
             "listViewModel",
             "listItems",
         ],
-    )?
-    .as_array()?
-    .iter()
+    )
+    .and_then(Value::as_array)
+    .into_iter()
+    .flatten()
     .filter_map(|item| item.get("listItemViewModel"))
-    .find_map(|row| {
+    .filter_map(|row| {
         let title = row.get("title")?;
         let name = title.get("content")?.as_str()?.trim();
         let command = channel_link(title).or_else(|| {
@@ -526,10 +536,30 @@ fn first_collaborator(dialog: &Value) -> Option<Collaborator> {
                     .trim_matches(|c: char| !(c.is_alphanumeric() || "@._-".contains(c)));
                 handle_from_url(&format!("/{word}"))
             });
+        let avatar = at(
+            row,
+            &["leadingAccessory", "avatarViewModel", "image", "sources"],
+        )
+        .and_then(Value::as_array)
+        .and_then(|sources| sources.last()?.get("url")?.as_str())
+        .map(str::to_owned);
+        // After the handle, which may hold digits of its own.
+        let followers = at(row, &["subtitle", "content"])
+            .and_then(Value::as_str)
+            .and_then(|subtitle| subtitle.rsplit_once('•'))
+            .map(|(_, said)| {
+                said.trim_matches(|c: char| {
+                    c.is_whitespace() || ('\u{2066}'..='\u{2069}').contains(&c)
+                })
+                .to_owned()
+            })
+            .filter(|said| !said.is_empty());
         (!name.is_empty()).then(|| Collaborator {
             name: name.to_owned(),
             id: id.to_owned(),
             handle,
+            avatar,
+            followers,
         })
     })
 }

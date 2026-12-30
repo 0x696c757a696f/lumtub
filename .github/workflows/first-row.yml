@@ -1,0 +1,61 @@
+# Temporary: pictures of the Subscriptions page on Windows with a made-up feed.
+name: First row
+on:
+  push:
+    branches: ['claude/first-row-*']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Cargo fork
+        shell: bash
+        run: nsh-shell/ci/cargo-fork.sh
+      - name: NSH source
+        shell: bash
+        run: nsh-shell/fetch-nsh.sh
+      - name: Restore the nsh CLI
+        id: cli
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh.exe
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        shell: bash
+        run: nsh-shell/fetch-nsh.sh --cli
+      - name: Put the CLI on the path
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\nsh-shell\.nsh-src\target\release"
+      - name: Pictures
+        working-directory: nsh-shell/review
+        env:
+          LUMTUB_NSH_NO_HARDWARE: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        shell: bash
+        run: |
+          mkdir -p shots
+          nsh test first-row.test.tsx --target windows 2>&1 | grep -v 'signal was' | cut -c1-400
+      - name: Pictures into the log
+        if: ${{ !cancelled() }}
+        working-directory: nsh-shell/review/shots
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $with = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $with.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 55L
+          foreach ($file in Get-ChildItem *.png | Sort-Object Name) {
+            $from = [System.Drawing.Image]::FromFile($file.FullName)
+            $small = New-Object System.Drawing.Bitmap $from, 600, ([int](600 * $from.Height / $from.Width))
+            $out = New-Object System.IO.MemoryStream
+            $small.Save($out, $jpeg, $with)
+            Write-Output "PICTURE $($file.BaseName) $([Convert]::ToBase64String($out.ToArray()))"
+          }

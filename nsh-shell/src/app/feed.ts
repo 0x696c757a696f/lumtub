@@ -4,7 +4,7 @@
 // YouTube again. Its first videos are kept for the next launch, which shows
 // them while it reads.
 import {computed, signal, Storage, untracked} from 'nsh';
-import {ListOrder, VideoFacts, type VideoSummary, YouTube} from 'lumtub-native';
+import {ListOrder, VideoFacts, type VideoSummary} from 'lumtub-native';
 import {fillPictures, follows} from './follows';
 import {language} from './l10n';
 import {lowResource} from './looks';
@@ -108,9 +108,7 @@ async function lookForLive(serial: number): Promise<void> {
   if (lowResource()) return;
   const ids = VideoFacts.toLook(read(), [...liveNow()]);
   for (let i = 0; i < ids.length; i += LOOKS) {
-    const {live, over, upcoming} = await VideoFacts.live(
-      ids.slice(i, i + LOOKS),
-    );
+    const {live, over, upcoming} = await madeLive(ids.slice(i, i + LOOKS));
     if (serial !== reading) return;
     if (upcoming?.length) {
       startsAt.set(
@@ -143,7 +141,7 @@ export async function refreshFeed(): Promise<void> {
   try {
     const {videos, failed} =
       ids.length > 0
-        ? await YouTube.subscriptions(ids, language())
+        ? await madeUp(ids)
         : {videos: [], failed: []};
     if (serial !== reading) return;
     read.set(videos);
@@ -173,4 +171,40 @@ export async function openFeed(): Promise<void> {
   if (readAt === 0 && read().length === 0) await restore();
   const stale = Date.now() - readAt > feedRefreshMinutes() * 60_000;
   if (readFor !== wanted() || (feedAutoRefresh() && stale)) await refreshFeed();
+}
+
+let round = 0;
+const base = 1798600000;
+export function madeVideos(of: number): VideoSummary[] {
+  const newer = of * 7;
+  return Array.from({length: 180 + newer}, (_, i) => {
+    const n = 180 + newer - i;
+    const c = n % 30;
+    return {
+      id: `vid${n}`.padEnd(11, 'x'),
+      kind: 'video', members: false, playlist: '', title: `V${n} channel ${c}`,
+      channel: `Channel ${c}`,
+      channelId: `UC${String(c).padStart(22, '0')}`,
+      seconds: 100 + n,
+      views: n,
+      live: false,
+      length: '1:40',
+      count: `${n} views`,
+      thumbnail: '',
+      published: base + n * 60,
+    } as unknown as VideoSummary;
+  });
+}
+async function madeUp(ids: string[]) {
+  round += 1;
+  await new Promise(r => setTimeout(r, 1500));
+  return {videos: madeVideos(round), failed: round % 2 ? ids.slice(0, 2) : []};
+}
+async function madeLive(ids: string[]) {
+  await new Promise(r => setTimeout(r, 250));
+  return {
+    live: ids.filter((_, i) => i % 9 === 4),
+    over: [] as string[],
+    upcoming: [] as {id: string; starts: number}[],
+  };
 }

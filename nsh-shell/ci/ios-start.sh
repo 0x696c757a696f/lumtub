@@ -33,6 +33,7 @@ lines() {
     --predicate "subsystem == \"$id\"" 2> /dev/null || true
 }
 
+# shellcheck disable=SC2329 # the trap calls it.
 finish() {
   lines > "$out/log.txt"
   xcrun simctl io booted screenshot "$out/start.png" > /dev/null 2>&1 || true

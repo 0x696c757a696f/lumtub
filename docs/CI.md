@@ -45,6 +45,14 @@ Rules:
 - The tools the jobs download (`rustup-init`, `appimagetool`) are pinned in
   `pins.env` too and checked by SHA-256. The daily upstream run moves the
   Windows libmpv, so every release ships the newest one.
+- The upstream run compares every pinned checksum with the one GitHub lists
+  for the file before it pushes, so a wrong pin ends there and not in a
+  build. MPVKit and Python for iOS move on a day of their own: when their
+  build fails, the other systems still get their updates.
+- An update must not wait unseen. The issue "Updates that are stuck" is open
+  while a libmpv release has waited more than 10 days for a pin, or mpv
+  commits more than 3 days for a release, and a bot's branch whose build
+  fails has an issue of its own (`alarm.yml`).
 
 ## yt-dlp on phones
 

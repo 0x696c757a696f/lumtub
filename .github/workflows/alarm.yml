@@ -43,6 +43,9 @@ jobs:
         run: |
           set -euo pipefail
           title="Automatic check failing: $WORKFLOW"
+          # A bot's branch has an issue of its own: main passing would close
+          # it while its updates still fail.
+          case "$BRANCH" in deps/*) title="$title on $BRANCH" ;; esac
           issue=$(gh issue list --state open --label automation --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
           case "$CONCLUSION" in
             success)

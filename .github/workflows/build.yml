@@ -520,6 +520,16 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: cargo test --locked -p nsh-platform-windows --lib a_width_less_its_last_bits
 
+      # Views that wait to be made are made after their list was elsewhere:
+      # app tests, with every view made at once, do not reach this
+      # (ci/nsh-paced-views.patch).
+      - name: Views that wait are not forgotten
+        if: matrix.package_arch == 'x64-v3'
+        working-directory: nsh-shell/.nsh-src
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: cargo test --locked -p nsh-core --lib views_waiting_in_a_list_taken_out
+
       - name: Zip and installer
         shell: pwsh
         run: |

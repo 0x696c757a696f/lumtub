@@ -1,0 +1,177 @@
+diff --git a/crates/nsh-core/src/core/commit.rs b/crates/nsh-core/src/core/commit.rs
+index 3466467ab..a809c2025 100644
+--- a/crates/nsh-core/src/core/commit.rs
++++ b/crates/nsh-core/src/core/commit.rs
+@@ -417,6 +417,7 @@ impl<M: TextEngine> Core<M> {
+         self.lap(Phase::Cull);
+         // Views that waited for the budget, once lists placed their cells
+         // (`pace.rs`).
++        self.rejoin_paced();
+         if !self.pace.waiting.is_empty() {
+             self.sync_paced();
+         }
+diff --git a/crates/nsh-core/src/core/mount.rs b/crates/nsh-core/src/core/mount.rs
+index 006e80362..d5f12c0b1 100644
+--- a/crates/nsh-core/src/core/mount.rs
++++ b/crates/nsh-core/src/core/mount.rs
+@@ -75,6 +75,7 @@ impl<M: TextEngine> Core<M> {
+         if node.created || node.layout.is_none() {
+             // Put back, or moved: maybe to another window.
+             self.smooth_stale |= self.smooth_windows;
++            self.pace.put_back |= node.created;
+             return node.created;
+         }
+         let has_attachments = self.attachment_blocks.contains(&key);
+diff --git a/crates/nsh-core/src/core/pace.rs b/crates/nsh-core/src/core/pace.rs
+index c9da90ac2..01caa6135 100644
+--- a/crates/nsh-core/src/core/pace.rs
++++ b/crates/nsh-core/src/core/pace.rs
+@@ -102,6 +102,12 @@ pub(super) struct Pace {
+     /// Waiting views whose parent is made (by key; their ids tell a slot
+     /// taken by another node).
+     pub(super) waiting: Vec<(Key, crate::NodeId)>,
++    /// Views that waited in a made parent when a view around it was taken
++    /// out of the tree (a page kept to be shown elsewhere): they wait again
++    /// once it is put back ([`Core::rejoin_paced`]).
++    apart: Vec<(Key, crate::NodeId)>,
++    /// A made view was put in the tree, maybe with some of `apart` in it.
++    pub(super) put_back: bool,
+     /// Content culling left views it would have made for the budget.
+     pub(super) culled_waiting: bool,
+ }
+@@ -117,6 +123,8 @@ impl Default for Pace {
+             in_turn: false,
+             holding: false,
+             waiting: Vec::new(),
++            apart: Vec::new(),
++            put_back: false,
+             culled_waiting: false,
+         }
+     }
+@@ -328,6 +336,51 @@ impl<M: TextEngine> Core<M> {
+         far
+     }
+ 
++    /// Whether view `key` (still `id`'s) waits to be made in a made parent.
++    fn waits(&self, key: Key, id: crate::NodeId) -> bool {
++        self.nodes.get(key as usize).is_some_and(|node| {
++            node.id == id
++                && !node.created
++                && node.culled
++                && node.layout.is_some()
++                && self
++                    .nodes
++                    .get(node.parent as usize)
++                    .is_some_and(|parent| parent.created)
++        })
++    }
++
++    /// The views that waited when a view around them left the tree wait
++    /// again once it is back in it: nothing else would make them, as their
++    /// own parents were not made anew.
++    pub(super) fn rejoin_paced(&mut self) {
++        if !std::mem::take(&mut self.pace.put_back) || self.pace.apart.is_empty() {
++            return;
++        }
++        for (key, id) in std::mem::take(&mut self.pace.apart) {
++            if !self.waits(key, id) {
++                continue;
++            }
++            if self.in_tree(key) {
++                self.pace.waiting.push((key, id));
++            } else {
++                self.pace.apart.push((key, id));
++            }
++        }
++    }
++
++    /// Keeps `key`, which waits in a part of the tree that was taken out,
++    /// for [`Core::rejoin_paced`]. Those gone since leave as the list would
++    /// grow.
++    fn wait_apart(&mut self, key: Key, id: crate::NodeId) {
++        if self.pace.apart.len() == self.pace.apart.capacity() {
++            let mut apart = std::mem::take(&mut self.pace.apart);
++            apart.retain(|&(key, id)| self.waits(key, id));
++            self.pace.apart = apart;
++        }
++        self.pace.apart.push((key, id));
++    }
++
+     /// Makes the waiting views that show, down to their leaves, then as
+     /// many of the others as the budget allows, nearest first; whether it
+     /// made any (their styles, texts and images go out in another round).
+@@ -341,23 +394,15 @@ impl<M: TextEngine> Core<M> {
+             }
+             ranked.clear();
+             for (key, id) in waiting {
+-                let Some(node) = self.nodes.get(key as usize) else {
+-                    continue;
+-                };
+                 // Made by now, gone, or its parent given up (its parent
+                 // holds it back again when it is made). Taken out of its
+                 // parent, or its parent released, it has none: it waits
+                 // again when it is inserted somewhere.
+-                if node.id != id
+-                    || node.created
+-                    || !node.culled
+-                    || node.layout.is_none()
+-                    || !self
+-                        .nodes
+-                        .get(node.parent as usize)
+-                        .is_some_and(|parent| parent.created)
+-                    || !self.in_tree(key)
+-                {
++                if !self.waits(key, id) {
++                    continue;
++                }
++                if !self.in_tree(key) {
++                    self.wait_apart(key, id);
+                     continue;
+                 }
+                 let far = if self.culls_content {
+diff --git a/crates/nsh-core/src/core/tests/tree_2.rs b/crates/nsh-core/src/core/tests/tree_2.rs
+index 6878ae8cd..7737a50c7 100644
+--- a/crates/nsh-core/src/core/tests/tree_2.rs
++++ b/crates/nsh-core/src/core/tests/tree_2.rs
+@@ -540,6 +540,41 @@ fn a_waiting_view_taken_out_of_its_parent_is_not_made() {
+     assert!(made);
+ }
+ 
++#[test]
++fn views_waiting_in_a_list_taken_out_are_made_once_it_is_put_back() {
++    // A page kept while it is shown elsewhere: its list is taken out as
++    // some of its rows' views wait. Their parents, made already, are not
++    // made anew as the list comes back, so only the wait can make them.
++    let (mut c, view, _) = paced_cells();
++    let waiting = c.pace.waiting.clone();
++    apply(
++        &mut c,
++        vec![Op::Remove {
++            parent: ROOT_ID,
++            child: 2,
++        }],
++    );
++    drain_paced_without(&mut c, view);
++    apply(
++        &mut c,
++        vec![Op::Insert {
++            parent: ROOT_ID,
++            child: 2,
++            before: None,
++        }],
++    );
++    for _ in 0..200 {
++        c.commit();
++        if !c.has_paced_mounts() {
++            break;
++        }
++    }
++    let unmade = (waiting.iter())
++        .filter(|&&(key, _)| !c.nodes[key as usize].created)
++        .count();
++    assert_eq!(unmade, 0, "of {}", waiting.len());
++}
++
+ #[test]
+ fn a_waiting_view_whose_parent_is_released_is_not_made() {
+     // Its parent goes, released before it: the view is an orphan until its

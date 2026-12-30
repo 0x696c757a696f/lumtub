@@ -96,6 +96,10 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-picture-transport.patch"
 # Services into an app menu by itself.
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-android-channel-keys.patch"
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-macos-bring-to-front.patch"
+# A list row whose views waited for the next frame was never made when the
+# page around it was put elsewhere meanwhile: the first cards of
+# Subscriptions stayed blank (ci/nsh-paced-views.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-paced-views.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

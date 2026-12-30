@@ -390,6 +390,15 @@ and goes when NSH has what it adds.
   shortcuts.
 - `ci/nsh-macos-bring-to-front.patch`: the menu role `bringAllToFront`.
   NSH puts the Services menu into an app menu by itself.
+- `ci/nsh-paced-views.patch`: views that wait to be made are still made
+  when a view around them is taken out of the tree and put back. NSH makes
+  some 64 views a turn and lets the rest of a list's rows wait for the next
+  frames; it forgot those that were out of the tree at that moment, and
+  their rows, made already themselves, stayed empty for good. Subscriptions
+  puts its list elsewhere once it knows its width, so its first row could
+  be blank (2026-12-30). `nsh test` makes every view at once, so no app test
+  can show this; the patch brings a test of the core, which runs in the
+  Windows x64-v3 job.
 
 ## NSH rules
 

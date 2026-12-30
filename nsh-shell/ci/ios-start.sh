@@ -41,11 +41,7 @@ finish() {
   lines > "$out/log.txt"
   xcrun simctl io booted screenshot "$out/start.png" > /dev/null 2>&1 || true
   find "$reports" -newer "$marker" -name 'Lumtub*' -exec cp {} "$out/" \; 2> /dev/null || true
-  tail -120 "$out/log.txt" || true
-  for shot in running start; do
-    sips -Z 700 -s format jpeg -s formatOptions 45 "$out/$shot.png" --out "$out/$shot.jpg" > /dev/null 2>&1 || true
-    echo "SHOT $shot $(base64 < "$out/$shot.jpg" | tr -d '\n')"
-  done
+  tail -60 "$out/log.txt" || true
 }
 trap finish EXIT
 

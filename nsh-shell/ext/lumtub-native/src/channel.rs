@@ -405,19 +405,40 @@ pub(crate) fn page(answer: &Value, id: &str, tab: &str, language: &str) -> Chann
     }
 }
 
-/// The channel of the video in `/next` answer [answer], none when the
-/// answer names none.
-pub(crate) fn owner(answer: &Value, language: &str) -> Option<ChannelSummary> {
-    let contents = answer
-        .pointer("/contents/twoColumnWatchNextResults/results/results/contents")?
-        .as_array()?;
-    let renderer = contents
-        .iter()
-        .find_map(|c| c.pointer("/videoSecondaryInfoRenderer/owner/videoOwnerRenderer"))?;
-    let id = renderer
+/// The most channels of one video that are read.
+const MAX_OWNERS: usize = 8;
+
+/// The channels of the video in `/next` answer [answer], the uploader
+/// first: one, or those that made it together (at most [MAX_OWNERS]), which
+/// the answer lists instead of linking to one. Empty when it names none.
+pub(crate) fn owners(answer: &Value, language: &str) -> Vec<ChannelSummary> {
+    let renderer = answer
+        .pointer("/contents/twoColumnWatchNextResults/results/results/contents")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|c| c.pointer("/videoSecondaryInfoRenderer/owner/videoOwnerRenderer"));
+    let Some(renderer) = renderer else {
+        return Vec::new();
+    };
+    let linked = renderer
         .pointer("/navigationEndpoint/browseEndpoint/browseId")
         .and_then(Value::as_str)
-        .filter(|id| is_channel_id(id))?;
+        .filter(|id| is_channel_id(id));
+    let Some(id) = linked else {
+        return renderer
+            .pointer("/navigationEndpoint/showDialogCommand")
+            .into_iter()
+            .flat_map(listing::collaborators)
+            .take(MAX_OWNERS)
+            .map(|c| ChannelSummary {
+                id: c.id,
+                name: cut(&c.name),
+                avatar: picture(Some(&json!([{"url": c.avatar.unwrap_or_default()}]))),
+                subscribers: subscribers(c.followers, language),
+            })
+            .collect();
+    };
     let name: String = renderer
         .pointer("/title/runs")
         .and_then(Value::as_array)
@@ -429,12 +450,12 @@ pub(crate) fn owner(answer: &Value, language: &str) -> Option<ChannelSummary> {
         .pointer("/subscriberCountText/simpleText")
         .and_then(Value::as_str)
         .map(str::to_owned);
-    Some(ChannelSummary {
+    vec![ChannelSummary {
         id: id.to_owned(),
         name: cut(&name),
         avatar: picture(renderer.pointer("/thumbnail/thumbnails")),
         subscribers: subscribers(followers, language),
-    })
+    }]
 }
 
 /// The latest videos of a channel read from its page, where its feed gave
@@ -620,12 +641,44 @@ mod tests {
                 "subscriberCountText": {"simpleText": "4.2M subscribers"}
             }}}}
         ]}}}}});
-        let channel = owner(&answer, "en").expect("an owner");
-        assert_eq!(channel.id, ID);
-        assert_eq!(channel.name, "Rick Astley");
-        assert_eq!(channel.avatar, "https://yt3.example/a");
-        assert_eq!(channel.subscribers, "4.2M");
-        assert!(owner(&json!({}), "en").is_none());
+        let channels = owners(&answer, "en");
+        assert_eq!(channels.len(), 1);
+        assert_eq!(channels[0].id, ID);
+        assert_eq!(channels[0].name, "Rick Astley");
+        assert_eq!(channels[0].avatar, "https://yt3.example/a");
+        assert_eq!(channels[0].subscribers, "4.2M");
+        assert!(owners(&json!({}), "en").is_empty());
+    }
+
+    #[test]
+    fn the_watch_page_names_the_channels_of_a_video_made_together() {
+        let row = |name: &str, handle: &str, id: &str| {
+            json!({"listItemViewModel": {
+                "title": {"content": name, "commandRuns": [{"onTap": {"innertubeCommand": {
+                    "browseEndpoint": {"browseId": id}}}}]},
+                "subtitle": {"content": format!("\u{200e}\u{2068}{handle}\u{2069} • \u{2068}2.61K subscribers\u{2069}")},
+                "leadingAccessory": {"avatarViewModel": {"image": {"sources": [
+                    {"url": format!("https://yt3.example/{handle}")}]}}}
+            }})
+        };
+        let answer = json!({"contents": {"twoColumnWatchNextResults": {"results": {"results": {"contents": [
+            {"videoSecondaryInfoRenderer": {"owner": {"videoOwnerRenderer": {
+                "attributedTitle": {"content": "First 24 and Second"},
+                "navigationEndpoint": {"showDialogCommand": {"panelLoadingStrategy": {"inlineContent": {
+                    "dialogViewModel": {"customContent": {"listViewModel": {"listItems": [
+                        row("First 24", "@first24", ID),
+                        row("Second", "@second", "UCeImxGuqQATmTCdr_NwACJA")
+                    ]}}}}}}}
+            }}}}
+        ]}}}}});
+        let channels = owners(&answer, "en");
+        assert_eq!(channels.len(), 2);
+        assert_eq!(channels[0].id, ID);
+        assert_eq!(channels[0].name, "First 24");
+        assert_eq!(channels[0].avatar, "https://yt3.example/@first24");
+        assert_eq!(channels[0].subscribers, "2.6K");
+        assert_eq!(channels[1].id, "UCeImxGuqQATmTCdr_NwACJA");
+        assert_eq!(channels[1].name, "Second");
     }
 
     #[test]

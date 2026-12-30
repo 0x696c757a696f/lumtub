@@ -331,11 +331,10 @@ impl Tail {
         self.offset += piece.len() as u64;
         let mut rest = piece.as_slice();
         if self.skipping {
-            match rest.iter().position(|b| *b == b'\n') {
-                Some(end) => rest = &rest[end + 1..],
-                None => rest = &[],
-            }
-            self.skipping = rest.is_empty();
+            let end = rest.iter().position(|b| *b == b'\n');
+            rest = end.map_or(&[], |end| &rest[end + 1..]);
+            // An end that is the last thing read ends the line all the same.
+            self.skipping &= read && end.is_none();
         }
         self.pending.extend_from_slice(rest);
         let end = if all && !read {
@@ -864,6 +863,16 @@ mod tests {
         std::fs::write(&path, "one\ntwo").unwrap();
         assert_eq!(tail.read(&path, false), (String::new(), true));
         assert_eq!(tail.read(&path, true), ("two".to_owned(), false));
+        // The end of a line too long to keep may be the last thing read:
+        // the line after it is whole.
+        let mut tail = Tail {
+            skipping: true,
+            ..Tail::default()
+        };
+        for (written, lines) in [("x", ""), ("xx\n", ""), ("xx\nnext\n", "next\n")] {
+            std::fs::write(&path, written).unwrap();
+            assert_eq!(tail.read(&path, false), (lines.to_owned(), true));
+        }
         let _ = std::fs::remove_file(&path);
     }
 }

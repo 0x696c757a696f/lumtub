@@ -66,25 +66,30 @@ pub(crate) enum Fix {
     Reopen,
 }
 
+/// How far the sound goes on at least in that time, in seconds of the
+/// video: a video that waits for data stops both.
+const HEARD: f64 = 5.0;
+
 /// A picture that stopped while the sound plays on (`_watchPicture`).
 #[derive(Default)]
 pub(crate) struct Frozen {
-    seen: Option<(f64, Instant)>,
+    seen: Option<(f64, f64, Instant)>,
     fixed: Option<Instant>,
     restarted: bool,
 }
 
 impl Frozen {
-    /// The picture shown is the one of time `pts`, while the video plays on
-    /// screen; none when that cannot be told now.
-    pub(crate) fn look(&mut self, pts: Option<f64>, now: Instant) -> Option<Fix> {
-        let Some(pts) = pts else {
+    /// The times of the picture shown and of the sound heard (`times`),
+    /// while the video plays on screen; none when they cannot be told now.
+    pub(crate) fn look(&mut self, times: Option<(f64, f64)>, now: Instant) -> Option<Fix> {
+        let Some((picture, sound)) = times else {
             self.seen = None;
             return None;
         };
         match self.seen {
-            Some((last, since)) if last == pts => {
+            Some((last, heard, since)) if last == picture => {
                 if now.duration_since(since) < FROZEN
+                    || sound - heard < HEARD
                     || self
                         .fixed
                         .is_some_and(|at| now.duration_since(at) < FIX_EVERY)
@@ -104,7 +109,7 @@ impl Frozen {
                 if self.seen.is_some() {
                     self.restarted = false;
                 }
-                self.seen = Some((pts, now));
+                self.seen = Some((picture, sound, now));
                 None
             }
         }
@@ -182,11 +187,27 @@ mod tests {
         let mut frozen = Frozen::default();
         let start = Instant::now();
         let at = |s: u64| start + Duration::from_secs(s);
-        assert_eq!(frozen.look(Some(1.0), at(0)), None);
-        assert_eq!(frozen.look(Some(1.0), at(11)), Some(Fix::RestartDecoder));
-        assert_eq!(frozen.look(Some(1.0), at(12)), None);
-        assert_eq!(frozen.look(Some(1.0), at(30)), None);
-        assert_eq!(frozen.look(Some(1.0), at(72)), Some(Fix::Reopen));
+        // The sound is heard as far as the clock goes.
+        let mut look = |s: u64| frozen.look(Some((1.0, s as f64)), at(s));
+        assert_eq!(look(0), None);
+        assert_eq!(look(11), Some(Fix::RestartDecoder));
+        assert_eq!(look(12), None);
+        assert_eq!(look(30), None);
+        assert_eq!(look(72), Some(Fix::Reopen));
         assert_eq!(frozen.look(None, at(80)), None);
+    }
+
+    #[test]
+    fn a_picture_that_waits_with_its_sound_is_left_alone() {
+        let mut frozen = Frozen::default();
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        // Both stand still: the video waits for data.
+        assert_eq!(frozen.look(Some((1.0, 1.0)), at(0)), None);
+        assert_eq!(frozen.look(Some((1.0, 1.0)), at(11)), None);
+        assert_eq!(frozen.look(Some((1.0, 1.2)), at(90)), None);
+        // Both go on.
+        assert_eq!(frozen.look(Some((2.0, 2.0)), at(91)), None);
+        assert_eq!(frozen.look(Some((13.0, 13.0)), at(102)), None);
     }
 }

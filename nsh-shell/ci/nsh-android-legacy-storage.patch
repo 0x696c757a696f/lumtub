@@ -1,6 +1,8 @@
+diff --git a/crates/nsh-cli/src/android.rs b/crates/nsh-cli/src/android.rs
+index c480bfbb9..5ca1bc8df 100644
 --- a/crates/nsh-cli/src/android.rs
 +++ b/crates/nsh-cli/src/android.rs
-@@ -1499,6 +1499,7 @@
+@@ -1572,6 +1572,7 @@ fn manifest_xml(
      </queries>
      <application android:label="{label}"{icon}{cleartext}{backup}
          android:extractNativeLibs="{extract}"{back}

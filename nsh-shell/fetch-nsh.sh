@@ -41,11 +41,8 @@ case "$(uname -s)" in
     done
     ;;
 esac
-# The app's binaries are taken from where Cargo reports it built them, not
-# from CARGO_TARGET_DIR, which the Cargo fork the shell builds with ignores
-# (ci/nsh-cargo-target-dir.patch; DESIGN.md "Cargo"). Applied everywhere:
-# --ignore-whitespace lets it match Windows' CRLF line ends.
-git -C "$src" apply --ignore-whitespace "$here/ci/nsh-cargo-target-dir.patch"
+# The rest is applied everywhere: --ignore-whitespace lets a patch match
+# Windows' CRLF line ends.
 # `activity::start_for_result`'s future borrows nothing it was given, but
 # under the 2024 edition its `impl Future` captures the arguments'
 # lifetimes, so no caller could keep it past the JNI call
@@ -99,6 +96,10 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-picture-transport.patch"
 # Services into an app menu by itself.
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-android-channel-keys.patch"
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-macos-bring-to-front.patch"
+# A list row whose views waited for the next frame was never made when the
+# page around it was put elsewhere meanwhile: the first cards of
+# Subscriptions stayed blank (ci/nsh-paced-views.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-paced-views.patch"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
 # Windows runners name it python.
 python="$(command -v python3 || command -v python)"

@@ -229,6 +229,13 @@ fn listed(list: &[serde_json::Value], kind: &str) -> Vec<serde_json::Value> {
         .collect()
 }
 
+/// The times of the picture shown and of the sound heard, in seconds. While
+/// a picture plays, libmpv's `time-pos` is its last frame's, so it stands
+/// still with the picture while `audio-pts` goes on. None without either.
+fn picture_time(mpv: &Mpv) -> Option<(f64, f64)> {
+    Some((mpv.double("time-pos")?, mpv.double("audio-pts")?))
+}
+
 /// Whether the sound of the file open now, which comes from an address of
 /// its own, is missing: the picture alone would play on in silence.
 fn silent(mpv: &Mpv) -> bool {
@@ -1409,6 +1416,12 @@ impl Seen {
             _ => "playing",
         }
     }
+
+    /// Whether the video is left paused. The pause itself, not the state:
+    /// letting the cache go seeks, which is no return of the viewer.
+    fn rests(&self) -> bool {
+        self.loaded && self.paused && !self.ended
+    }
 }
 
 /// Whether the scaling may still be lightened, and when to look next.
@@ -1828,7 +1841,7 @@ fn events(
         let playing = seen.last_state == "playing";
         light.check(mpv, playing);
         memory.check(mpv, playing);
-        let idle = unseen.load(Ordering::Relaxed) && seen.last_state == "paused";
+        let idle = unseen.load(Ordering::Relaxed) && seen.rests();
         parking.check(mpv, idle);
         told(mpv, Moment::Passing { playing });
         let current = seen.generation == generation.load(Ordering::SeqCst);
@@ -1860,15 +1873,7 @@ fn events(
             && mpv
                 .string("current-tracks/video/image", 8)
                 .is_none_or(|image| image != "yes");
-        let pts = match mpv.double("video-pts") {
-            Some(pts) => Some(pts),
-            // A picture stream of its own that never opened.
-            None => mpv
-                .string("options/audio-files", MAX_AUDIO_FILES)
-                .is_some_and(|files| !files.is_empty())
-                .then_some(-1.0),
-        };
-        match frozen.look(pts.filter(|_| watched), Instant::now()) {
+        match frozen.look(picture_time(mpv).filter(|_| watched), Instant::now()) {
             Some(Fix::RestartDecoder) => {
                 crate::app_warn!("player: the picture stopped; restarting the decoder");
                 mpv.command(&["seek", "0", "relative+exact"]);
@@ -2145,6 +2150,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_paused_video_that_seeks_still_rests() {
+        let mut seen = Seen {
+            loaded: true,
+            paused: true,
+            seeking: true,
+            ..Seen::default()
+        };
+        assert_eq!((seen.state(), seen.rests()), ("seeking", true));
+        seen.paused = false;
+        assert!(!seen.rests());
+    }
+
+    #[test]
     fn the_cache_state_gives_its_sizes() {
         let state = r#"{"cache-end":63.2,"reader-pts":3.1,"total-bytes":81788928,"fw-bytes": 67108864,"seekable-ranges":[{"start":0.0,"end":63.2}]}"#;
         assert_eq!(cache_bytes(state, "total-bytes"), Some(81_788_928));
@@ -2182,6 +2200,54 @@ mod tests {
             assert_eq!(tracks(&mpv)["audio"][0]["selected"] == true, !missing);
             mpv.destroy();
         }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_video_of_two_addresses_that_plays_is_not_taken_for_stopped() {
+        let Some(mpv) = Mpv::new() else {
+            // The build machine has a libmpv, so that this is run there.
+            assert!(std::env::var_os("LUMTUB_TESTS_PLAY").is_none(), "no libmpv");
+            return;
+        };
+        let folder = std::env::temp_dir().join(format!("lumtub-plays-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        // Five seconds of silence: 8 kHz, one channel, 8 bits.
+        let mut wav = b"RIFF\x64\x9c\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x40\x9c\0\0".to_vec();
+        wav.resize(44 + 40_000, 0x80);
+        let sound = folder.join("sound.wav");
+        std::fs::write(&sound, wav).unwrap();
+        for (name, value) in [("vo", "null"), ("ao", "null"), ("idle", "yes")] {
+            mpv.option(name, value);
+        }
+        mpv.option("audio-files", &sound.to_string_lossy());
+        assert!(mpv.initialize());
+        assert!(mpv.command(&["loadfile", "av://lavfi:testsrc2=rate=10:duration=5"]));
+        // What the watch reads, twice with a second of playing between.
+        let mut read = Vec::new();
+        let asked = Instant::now();
+        while read.len() < 2 {
+            assert!(asked.elapsed() < Duration::from_secs(20), "not playing");
+            mpv.wait(0.2);
+            let Some(times) = picture_time(&mpv).filter(|(picture, _)| *picture > 0.3) else {
+                continue;
+            };
+            if read
+                .last()
+                .is_none_or(|(picture, _): &(f64, f64)| times.0 - picture > 1.0)
+            {
+                read.push(times);
+            }
+        }
+        assert!(read[1].1 > read[0].1, "the sound went on: {read:?}");
+        let mut frozen = crate::picture_health::Frozen::default();
+        let start = Instant::now();
+        assert_eq!(frozen.look(Some(read[0]), start), None);
+        assert_eq!(
+            frozen.look(Some(read[1]), start + Duration::from_secs(11)),
+            None
+        );
+        mpv.destroy();
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

@@ -19,6 +19,15 @@ export interface Watched {
   video: VideoSummary;
   /** When it was opened, in milliseconds since 1970. */
   at: number;
+  /** It was live or yet to start when it was watched, whatever it is now. */
+  stream?: boolean;
+}
+
+/** Whether [entry] was watched as a livestream. */
+export function wasStream(entry: Watched): boolean {
+  return (
+    entry.stream === true || entry.video.live || entry.video.starts != null
+  );
 }
 
 export const history = signal<Watched[]>([]);
@@ -90,6 +99,7 @@ export async function lookAtStreams(): Promise<void> {
       changes(e.video, live, over)
         ? {
             ...e,
+            stream: true,
             // The count was of the people watching it then.
             video: {
               ...e.video,
@@ -118,8 +128,11 @@ function changes(
 export function remember(video: VideoSummary): void {
   // Incognito mode, or Settings' "Save watch history" off.
   if (incognito() || !recordHistory()) return;
-  const rest = history().filter(e => e.video.id !== video.id);
-  history.set([{video, at: Date.now()}, ...rest].slice(0, HISTORY_LIMIT));
+  const before = history().find(e => e.video.id === video.id);
+  const rest = history().filter(e => e !== before);
+  const entry: Watched = {video, at: Date.now()};
+  if (wasStream({...entry, stream: before?.stream})) entry.stream = true;
+  history.set([entry, ...rest].slice(0, HISTORY_LIMIT));
   write();
 }
 

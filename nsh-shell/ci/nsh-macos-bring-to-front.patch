@@ -1,3 +1,5 @@
+diff --git a/crates/gpui/nsh-platform-gpui/src/chrome.rs b/crates/gpui/nsh-platform-gpui/src/chrome.rs
+index e7b50f483..9ed74c8a3 100644
 --- a/crates/gpui/nsh-platform-gpui/src/chrome.rs
 +++ b/crates/gpui/nsh-platform-gpui/src/chrome.rs
 @@ -571,7 +571,13 @@ fn edit(surface: &Rc<Surface>, role: MenuRole) {
@@ -15,6 +17,8 @@
      )
  }
  
+diff --git a/crates/nsh-core/src/desktop.rs b/crates/nsh-core/src/desktop.rs
+index 4a13ee4e5..8a06e8c5c 100644
 --- a/crates/nsh-core/src/desktop.rs
 +++ b/crates/nsh-core/src/desktop.rs
 @@ -565,6 +565,9 @@ pub enum MenuRole {
@@ -52,7 +56,7 @@
              MenuRole::Hide if mac => primary('h'),
              MenuRole::HideOthers if mac => Shortcut {
                  alt: true,
-@@ -1200,6 +1205,7 @@ pub fn menu_bar(items: &[MenuItem], mac: bool) -> Vec<MenuItem> {
+@@ -1203,6 +1208,7 @@ pub fn menu_bar(items: &[MenuItem], mac: bool) -> Vec<MenuItem> {
          // Quit alone does not make an app menu: a cross-platform File
          // menu ends with it.
          const MAC_ONLY: &[MenuRole] = &[R::About, R::Hide, R::HideOthers, R::ShowAll];
@@ -60,7 +64,7 @@
          let leads =
              matches!(out.first(), Some(MenuItem::Submenu { items, .. }) if has(items, MAC_ONLY));
          if !leads {
-@@ -1291,6 +1297,7 @@ impl MenuRole {
+@@ -1294,6 +1300,7 @@ impl MenuRole {
              "hide" => Self::Hide,
              "hideOthers" => Self::HideOthers,
              "showAll" => Self::ShowAll,
@@ -68,9 +72,11 @@
              "quit" => Self::Quit,
              "undo" => Self::Undo,
              "redo" => Self::Redo,
+diff --git a/crates/nsh-js/src/desktop.rs b/crates/nsh-js/src/desktop.rs
+index 2f5ab5b19..650a8b8e0 100644
 --- a/crates/nsh-js/src/desktop.rs
 +++ b/crates/nsh-js/src/desktop.rs
-@@ -1774,13 +1774,15 @@ export interface TitleBarArea {
+@@ -1766,13 +1766,15 @@ export interface TitleBarArea {
  /** A standard menu item: the platform carries it out, and labels it when the
   * item has no label (macOS adds the app's name to `about`, `hide` and
   * `quit`). The editing roles act on the focused text field and keep its own
@@ -87,12 +93,14 @@
    | "quit"
    | "undo"
    | "redo"
+diff --git a/crates/nsh-platform-linux/src/chrome.rs b/crates/nsh-platform-linux/src/chrome.rs
+index b3e74a08c..cc36c9ab8 100644
 --- a/crates/nsh-platform-linux/src/chrome.rs
 +++ b/crates/nsh-platform-linux/src/chrome.rs
-@@ -640,7 +640,10 @@ pub(crate) fn begin_move(surface: &Surface, event: &gdk::Event) {
+@@ -678,7 +678,10 @@ pub(crate) fn begin_move(surface: &Surface, event: &gdk::Event) {
  /// so the app knows why. `About` stays (the app hears it, and shows its own
  /// panel) and `Hide` minimizes the window.
- fn unsupported(role: Option<MenuRole>) -> bool {
+ pub(crate) fn unsupported(role: Option<MenuRole>) -> bool {
 -    let skip = matches!(role, Some(MenuRole::HideOthers | MenuRole::ShowAll));
 +    let skip = matches!(
 +        role,
@@ -101,9 +109,11 @@
      // Once per role: menus are rebuilt and searched for shortcuts often.
      static WARNED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
      let bit = if role == Some(MenuRole::ShowAll) {
+diff --git a/crates/nsh-platform-macos/src/chrome.rs b/crates/nsh-platform-macos/src/chrome.rs
+index 1711e0eeb..3b462d523 100644
 --- a/crates/nsh-platform-macos/src/chrome.rs
 +++ b/crates/nsh-platform-macos/src/chrome.rs
-@@ -1599,6 +1599,7 @@ fn role_action(role: MenuRole) -> Sel {
+@@ -1718,6 +1718,7 @@ fn role_action(role: MenuRole) -> Sel {
          MenuRole::Hide => sel!(hide:),
          MenuRole::HideOthers => sel!(hideOtherApplications:),
          MenuRole::ShowAll => sel!(unhideAllApplications:),
@@ -111,6 +121,8 @@
          MenuRole::Quit => sel!(terminate:),
          MenuRole::Undo => sel!(undo:),
          MenuRole::Redo => sel!(redo:),
+diff --git a/crates/nsh-platform-tui/src/menu.rs b/crates/nsh-platform-tui/src/menu.rs
+index 7b2b60899..08c92817c 100644
 --- a/crates/nsh-platform-tui/src/menu.rs
 +++ b/crates/nsh-platform-tui/src/menu.rs
 @@ -292,6 +292,7 @@ fn left_out(role: Option<MenuRole>) -> bool {
@@ -121,9 +133,11 @@
                  | MenuRole::Minimize
                  | MenuRole::Zoom
                  | MenuRole::ToggleFullScreen
+diff --git a/crates/nsh-platform-windows/src/chrome.rs b/crates/nsh-platform-windows/src/chrome.rs
+index b4846b3de..82c127e0a 100644
 --- a/crates/nsh-platform-windows/src/chrome.rs
 +++ b/crates/nsh-platform-windows/src/chrome.rs
-@@ -2523,7 +2523,10 @@ fn item_text(action: &MenuAction, labels: &MenuLabels) -> Vec<u16> {
+@@ -2543,7 +2543,10 @@ fn item_text(action: &MenuAction, labels: &MenuLabels) -> Vec<u16> {
  /// so the app knows why. `About` stays (the app hears it, and shows its own
  /// panel) and `Hide` minimizes the window.
  fn unsupported(role: Option<MenuRole>) -> bool {

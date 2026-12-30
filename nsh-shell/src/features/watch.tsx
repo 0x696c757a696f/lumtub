@@ -139,6 +139,7 @@ import {
   skipSilence,
   strategy,
   disabledCodecs,
+  dubbedAudio,
   audioQuality,
   hdr,
   volumeBalance,
@@ -547,9 +548,11 @@ export function WatchPage(props: {
   /** The video [playable] holds the answer of: the one before while another
    * is asked for. */
   let answered = '';
+  let lastAsked = 0;
   const playable = resource(
     () => [props.target, maxHeight(), audioPick()] as const,
     async ([target, height, pick]): Promise<Playable> => {
+      const asking = ++lastAsked;
       if ('playable' in target) {
         answered = '';
         return target.playable;
@@ -561,6 +564,9 @@ export function WatchPage(props: {
         pick?.id === target.video.id ? pick.code : null,
         !target.video.live,
       );
+      // Another video was asked for meanwhile: its answer is the one that
+      // counts, also when this one comes after it.
+      if (asking !== lastAsked) return resolved;
       tellOnce(target.video.id, resolved.note);
       if (resolved.software && height === 0) void noteSoftwareQuality();
       useSavedSpeech(target.video.id, resolved);
@@ -569,20 +575,26 @@ export function WatchPage(props: {
     },
   );
   const id = () => ('video' in props.target ? props.target.video.id : '');
-  // Another strategy, codec, sound quality or HDR choice opens the playing
-  // video again where it is.
+  // Another strategy, codec, sound quality, dub or HDR choice opens the
+  // playing video again where it is.
   const formats = computed(() =>
-    [strategy(), disabledCodecs(), audioQuality(), hdr()].join(),
+    [strategy(), disabledCodecs(), audioQuality(), dubbedAudio(), hdr()].join(),
   );
+  let dubbedWith = untracked(dubbedAudio);
   let openedWith = untracked(formats);
   effect(() => {
     const now = formats();
     if (now === openedWith) return;
     openedWith = now;
     untracked(() => {
+      const dubbed = dubbedAudio() !== dubbedWith;
+      dubbedWith = dubbedAudio();
       if (!id()) return;
       resume.set(playingAt());
-      void playable.refetch();
+      // The later choice wins over a track picked for this video; without
+      // the pick the video is asked for anew.
+      if (dubbed && audioPick()?.id === id()) audioPick.set(undefined);
+      else void playable.refetch();
     });
   });
   // The video before plays on while the next one's answer is on its way,
@@ -636,7 +648,9 @@ export function WatchPage(props: {
   const chooseQuality = (height: number, at: number) => {
     if (height === 0) droppedCap.set(0);
     resume.set(at);
-    maxHeight.set(height);
+    // The same height again is "Reload video".
+    if (height === maxHeight()) void playable.refetch();
+    else maxHeight.set(height);
   };
   const chooseAudio = (code: string, at: number) => {
     resume.set(at);
@@ -1575,6 +1589,12 @@ function Playing(props: {
   function loadSkips() {
     const of = props.id;
     if (!of) return;
+    const known = marked();
+    if (known.of === of) {
+      if (known.parts.length > 0)
+        player?.command('skips', {segments: known.parts});
+      return;
+    }
     void Extras.skipSegments(of, sponsorCategories()).then(segments => {
       if (of !== props.id || !sponsorBlock()) return;
       marked.set({of, parts: segments});
@@ -2199,7 +2219,6 @@ function Playing(props: {
     openSubtitleList: () => (closePanel(), showList()),
     copySubtitle: () => (closePanel(), copySubtitle()),
     reload: () => (closePanel(), props.onQuality(props.maxHeight, position())),
-    apply: () => props.onQuality(props.maxHeight, position()),
     openShortcuts: () => shortcutHelpOpen.set(true),
     close: closePanel,
   };
@@ -2855,11 +2874,13 @@ function Playing(props: {
     playerLayout.set('pip');
   }
   // Settings' "Subtitles in picture in picture" and "… in the mini player".
+  // A small window's buttons take the place of its subtitles, which leave it
+  // no room, while they show.
   const subtitlesShown = () =>
     pip() || systemPip()
-      ? pipSubtitles()
+      ? pipSubtitles() && !(pip() && shown())
       : props.mini
-        ? miniPlayerSubtitles()
+        ? miniPlayerSubtitles() && !shown()
         : true;
   // Learning mode: with a dictionary, the words of the first subtitle line
   // can be pressed.
@@ -3269,10 +3290,9 @@ function Playing(props: {
                 e.state === 'ended'
               )
                 pictureFor.set(props.playable.source);
-              if (
-                e.state === 'playing' &&
-                startedFor() !== props.playable.source
-              ) {
+              const anew =
+                e.state === 'playing' && startedFor() !== props.playable.source;
+              if (anew) {
                 startedFor.set(props.playable.source);
                 openedAt = Date.now();
                 PictureHealth.reset();
@@ -3303,7 +3323,6 @@ function Playing(props: {
                 );
                 if (!atOnce) player?.command('toggle');
                 if (!tv() && autoFullscreen() && !fullscreenNow()) fullScreen();
-                if (sponsorBlock()) loadSkips();
                 if (another || speed() !== 1)
                   player?.command('speed', {value: speed()});
                 // Said once, so a speed that came back on its own is not a
@@ -3318,9 +3337,6 @@ function Playing(props: {
                       `${chosen.rate}`,
                     ),
                   );
-                // Settings' Skip silence, never for a livestream.
-                if (skipSilence() && !props.live)
-                  player?.command('silence', {on: true});
                 if (volumeBalance() > 0) balance();
                 if (another || volume() !== 100)
                   player?.command('volume', {value: volume()});
@@ -3361,6 +3377,14 @@ function Playing(props: {
                     atOnce && !props.live && lifecycle() !== 'background';
                   if (index >= 0) setSubtitle(index, waits);
                 }
+              }
+              // The player drops both with every source, also when the same
+              // video is opened again (another quality, a lost connection).
+              if (anew) {
+                if (sponsorBlock()) loadSkips();
+                // Never for a livestream.
+                if (skipSilence() && !props.live)
+                  player?.command('silence', {on: true});
               }
               if (
                 e.state === 'playing' &&
@@ -3944,14 +3968,6 @@ function MiniControls(props: {
   length: number;
   onSeek: (seconds: number) => void;
 }) {
-  /** The dark disc behind each button, seen on a bright picture too. */
-  const backed = (button: JSX.Element) => (
-    <View
-      style={{backgroundColor: tint('video', 0.7), borderRadius: space.xxl}}
-    >
-      {button}
-    </View>
-  );
   return (
     <View
       class={moving('transition-opacity duration-200')}
@@ -3971,6 +3987,7 @@ function MiniControls(props: {
           flexDirection: 'row',
           alignItems: 'center',
           padding: space.xs,
+          paddingLeft: space.sm,
           gap: space.xs,
           backgroundImage: `linear-gradient(to bottom, ${tint('video', 0.7)}, transparent)`,
         }}
@@ -3986,28 +4003,26 @@ function MiniControls(props: {
         >
           {props.title}
         </Text>
-        {backed(
-          <Button
-            label={tr('Back to the watch page')}
-            icon="arrowsOutSimple"
-            iconOnly
-            variant="video"
-            width={32}
-            iconSize={18}
-            onPress={props.onExpand}
-          />,
-        )}
-        {backed(
-          <Button
-            label={tr('Close the mini player and stop playback')}
-            icon="x"
-            iconOnly
-            variant="video"
-            width={32}
-            iconSize={18}
-            onPress={props.onClose}
-          />,
-        )}
+        <Button
+          label={tr('Back to the watch page')}
+          icon="arrowsOutSimple"
+          iconOnly
+          variant="disc"
+          width={32}
+          height={32}
+          iconSize={18}
+          onPress={props.onExpand}
+        />
+        <Button
+          label={tr('Close the mini player and stop playback')}
+          icon="x"
+          iconOnly
+          variant="disc"
+          width={32}
+          height={32}
+          iconSize={18}
+          onPress={props.onClose}
+        />
       </View>
       <View
         style={{
@@ -4017,18 +4032,16 @@ function MiniControls(props: {
           pointerEvents: 'box-none',
         }}
       >
-        {backed(
-          <Button
-            label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
-            icon={props.playing ? 'pauseCircle' : 'playCircle'}
-            iconOnly
-            fill={!props.playing}
-            variant="video"
-            width={52}
-            iconSize={40}
-            onPress={props.onToggle}
-          />,
-        )}
+        <Button
+          label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
+          icon={props.playing ? 'pauseFill' : 'playFill'}
+          iconOnly
+          variant="disc"
+          width={52}
+          height={52}
+          iconSize={26}
+          onPress={props.onToggle}
+        />
       </View>
       <View
         style={{

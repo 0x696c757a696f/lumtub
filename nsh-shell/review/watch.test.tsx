@@ -199,6 +199,30 @@ test('the mini player is dragged to another corner, and a short pull leaves it i
   expect(app.layout('id:mini-player')!.x).toBe(moved.x);
 });
 
+test('the buttons of a small window take the place of its subtitles', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fill the window (W)');
+  const shown = () => {
+    const asked = app
+      .nativeCommands('label:Test video >> nth=0')
+      ?.filter(c => c.name === 'subtitlesShown');
+    return (asked?.at(-1)?.args as {on?: boolean} | undefined)?.on;
+  };
+  // Over the watch page's own picture they stay, above the bar.
+  await app.hover('id:picture');
+  expect(shown()).toBe(true);
+  await app.press('role:tab[Home]');
+  await app.waitFor('id:mini-player');
+  await app.hover('id:mini-player');
+  await app.waitUntil(() => shown() === false);
+  // Playing, they come back when the buttons go; a paused video keeps those.
+  await app.nativeEvent('label:Test video >> nth=0', 'state', {
+    state: 'playing',
+  });
+  await app.hover('role:tab[Explore]');
+  await app.waitUntil(() => shown() === true, {timeout: 8000});
+});
+
 test('with the mini player off, leaving the watch page stops the video', async () => {
   const storage = {preferences: JSON.stringify({miniPlayer: false})};
   const app = await open('../App.tsx', {...desktop, storage});
@@ -297,6 +321,10 @@ test('the subtitle list is one of the tabs beside the video, and its button clos
   await app.press('role:tab[Up next]');
   await app.press('label:More settings');
   await app.press('label:Subtitles >> nth=0');
+  // "Off" is chosen, and there is nothing to wait for.
+  await app.waitFor('text:Original: Italian (auto-generated) >> nth=0');
+  expect(app.shows('label:Off >> label:Loading…')).toBe(false);
+  expect(app.shows('label:Off')).toBe(true);
   await app.press('text:Original: Italian (auto-generated) >> nth=0');
   await app.keyboard.press('escape');
   const list = 'role:button[Subtitle list]';

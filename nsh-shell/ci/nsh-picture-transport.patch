@@ -1,3 +1,5 @@
+diff --git a/crates/nsh-core/src/image/loader.rs b/crates/nsh-core/src/image/loader.rs
+index 8a9eb627b..baa21900e 100644
 --- a/crates/nsh-core/src/image/loader.rs
 +++ b/crates/nsh-core/src/image/loader.rs
 @@ -221,6 +221,19 @@ pub fn set_transport(transport: Arc<dyn Transport>) {
@@ -20,7 +22,7 @@
  /// The next hop of a redirect from `url` to `location` (relative or
  /// absolute): granted by `access`, and never from `https` down to `http`.
  pub fn redirect(access: &Access, url: &str, location: &str) -> Result<String, String> {
-@@ -1645,7 +1658,11 @@ fn download(
+@@ -1720,7 +1733,11 @@ fn download(
      cancelled: &AtomicBool,
      progress: &mut dyn FnMut(u64, u64),
  ) -> Result<super::Fetched, String> {
@@ -33,9 +35,11 @@
      let fetched = match transport {
          Some(transport) => transport.get(Get {
              url,
+diff --git a/crates/nsh-platform-android/java/com/longbridge/nsh/Images.java b/crates/nsh-platform-android/java/com/longbridge/nsh/Images.java
+index 12949b553..69037e5ac 100644
 --- a/crates/nsh-platform-android/java/com/longbridge/nsh/Images.java
 +++ b/crates/nsh-platform-android/java/com/longbridge/nsh/Images.java
-@@ -912,6 +912,19 @@ final class Images {
+@@ -891,6 +891,19 @@ final class Images {
              if (bytes == null) throw new java.io.FileNotFoundException(uri);
              return bytes;
          }
@@ -55,9 +59,11 @@
          if (uri.startsWith("http://") || uri.startsWith("https://")) {
              // Through the disk cache: a fresh copy is all it takes, a stale
              // one is revalidated (its conditions sent).
+diff --git a/crates/nsh-platform-android/java/com/longbridge/nsh/Native.java b/crates/nsh-platform-android/java/com/longbridge/nsh/Native.java
+index 946eaa5e9..597e0782f 100644
 --- a/crates/nsh-platform-android/java/com/longbridge/nsh/Native.java
 +++ b/crates/nsh-platform-android/java/com/longbridge/nsh/Native.java
-@@ -208,6 +208,20 @@ final class Native {
+@@ -209,6 +209,20 @@ final class Native {
      static native byte[] imageCacheComplete(
              long handle, String url, int status, String[] headers, byte[] body, String[] redirects);
  
@@ -78,9 +84,11 @@
      /**
       * The embedding app's theme overrides (a shadcn/ui theme file, null: the
       * app's own theme). Returns why the file does not parse, or null.
+diff --git a/crates/nsh-platform-android/src/host.rs b/crates/nsh-platform-android/src/host.rs
+index 2a5cb22fd..069aea686 100644
 --- a/crates/nsh-platform-android/src/host.rs
 +++ b/crates/nsh-platform-android/src/host.rs
-@@ -1125,6 +1125,107 @@ extern "system" fn Java_com_longbridge_nsh_Native_imageCacheComplete<'local>(
+@@ -1208,6 +1208,107 @@ extern "system" fn Java_com_longbridge_nsh_Native_imageCacheComplete<'local>(
      }
  }
  
@@ -188,21 +196,23 @@
  /// The embedding app's theme overrides: a theme file of shadcn/ui's
  /// (`cssVars`, as `nsh.json`'s `"theme"`), whose tokens win over the app's
  /// of the same names (null: the app's own theme again). Applies at once and
+diff --git a/crates/nsh-platform-ios/src/image.rs b/crates/nsh-platform-ios/src/image.rs
+index 99c498dfd..0cc7ef68d 100644
 --- a/crates/nsh-platform-ios/src/image.rs
 +++ b/crates/nsh-platform-ios/src/image.rs
 @@ -19,7 +19,10 @@ use dispatch2::{DispatchQueue, DispatchQueueGlobalPriority, GlobalQueueIdentifie
  use nsh_core::{
      ImageData, ImageSource, NodeId, ResizeMode,
      geometry::{Points, Size},
--    image::{CacheHeaders, DiskCache, Fetched, Lookup},
+-    image::{CacheHeaders, DiskCache, Fetched, Lookup, loader},
 +    image::{
 +        CacheHeaders, DiskCache, Fetched, Lookup,
-+        loader::{Context, Location, Priority, Progress, Ticket},
++        loader::{self, Context, Location, Priority, Progress, Ticket},
 +    },
  };
- use nsh_platform_apple::image_source::{self, source_size};
- use objc2::{
-@@ -193,6 +196,9 @@ enum Want {
+ use nsh_platform_apple::{
+     http_store,
+@@ -216,6 +219,9 @@ enum Want {
  struct Download {
      id: u64,
      task: Option<Retained<NSURLSessionDataTask>>,
@@ -212,7 +222,7 @@
      wants: Vec<Want>,
  }
  
-@@ -558,6 +564,7 @@ impl ImageLoader {
+@@ -609,6 +615,7 @@ impl ImageLoader {
              Download {
                  id,
                  task,
@@ -220,7 +230,7 @@
                  wants: vec![want],
              },
          );
-@@ -570,10 +577,23 @@ impl ImageLoader {
+@@ -621,10 +628,23 @@ impl ImageLoader {
          if self
              .downloads
              .get(uri)
@@ -245,7 +255,7 @@
          let Some(url) = url(uri) else {
              self.bytes_ready(id, uri, Err(format!("bad URL {uri}")));
              return;
-@@ -594,6 +614,47 @@ impl ImageLoader {
+@@ -646,6 +666,47 @@ impl ImageLoader {
          }
      }
  
@@ -293,14 +303,16 @@
      /// The bytes of a download arrived (main thread).
      pub(crate) fn bytes_ready(
          &mut self,
+diff --git a/crates/nsh-platform-macos/src/image.rs b/crates/nsh-platform-macos/src/image.rs
+index cb72acd64..b9c09fc8e 100644
 --- a/crates/nsh-platform-macos/src/image.rs
 +++ b/crates/nsh-platform-macos/src/image.rs
-@@ -160,7 +160,7 @@ fn context(surface: &Surface, uri: &str) -> Context {
+@@ -163,7 +163,7 @@ fn context(surface: &Surface, uri: &str) -> Context {
  /// Has the core loader download with `NSURLSession` ([`UrlSession`]), for
  /// every load of the process (the engine's `svg()` too).
  pub(crate) fn install_transport() {
--    nsh_core::image::loader::set_transport(Arc::new(UrlSession));
-+    nsh_core::image::loader::set_fallback_transport(Arc::new(UrlSession));
+-    nsh_core::image::loader::set_transport(transport(
++    nsh_core::image::loader::set_fallback_transport(transport(
+         nsh_platform_apple::http_store::shared_session,
+     ));
  }
- 
- /// What a download's delegate hears (on the session's queue).

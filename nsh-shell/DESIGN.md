@@ -115,7 +115,9 @@ neutral with the colour taken out (`m3.ts`). A snack bar's swipe away
 
 nsh-m3 0.1.0 came in on the day it was published (2026-12-20), skipping
 the 7-day dependency cooldown (docs/REQUIREMENTS.md) by the owner's
-choice; its version and checksum are pinned in `nsh.lock`.
+choice; its version and checksum are pinned in `nsh.lock`. NSH 0.12.0 and
+the nsh-m3 made for it (0.4.3) came in the same way on 2026-12-30, the day
+both were published.
 
 ## Icons
 
@@ -214,10 +216,9 @@ the workspace's own `target`, its intermediate files in
 - nsh builds the app's workspace with `CARGO_TARGET_DIR=<app>/target` and
   took the binary from there; with the fork it is in `.nsh/rust/target`,
   and a binary an earlier Cargo left in `target/` would have been taken
-  for the new one. `ci/nsh-cargo-target-dir.patch` (applied by
-  `fetch-nsh.sh`, on Windows too) has nsh ask `cargo metadata`, given the
-  same `CARGO_TARGET_DIR`, where the build goes. `nsh-shell/target` is no
-  longer written to.
+  for the new one. Since 0.12 nsh asks `cargo metadata`, given the same
+  `CARGO_TARGET_DIR`, where the build went when both hold one. `nsh-shell/target` is
+  no longer written to.
 - CI caches `~/.cargo/targets` (the Rust tests' job through rust-cache,
   the Android build) in place of the target directories.
 
@@ -339,7 +340,6 @@ and goes when NSH has what it adds.
 - `ci/nsh-launcher-entries.patch`: the Android launcher lists the entries of
   `nsh.json` (one for each app icon, `HomeIcon.java`) and not the activity
   beside them.
-- `ci/nsh-cargo-target-dir.patch`: see "Cargo".
 - `ci/nsh-activity-result.patch`: a lifetime no caller could keep.
 - `ci/nsh-heap-release.patch`: hidden, a Windows app gives freed memory
   back by compacting its own heap and leaving the others to Windows. NSH
@@ -390,6 +390,15 @@ and goes when NSH has what it adds.
   shortcuts.
 - `ci/nsh-macos-bring-to-front.patch`: the menu role `bringAllToFront`.
   NSH puts the Services menu into an app menu by itself.
+- `ci/nsh-paced-views.patch`: views that wait to be made are still made
+  when a view around them is taken out of the tree and put back. NSH makes
+  some 64 views a turn and lets the rest of a list's rows wait for the next
+  frames; it forgot those that were out of the tree at that moment, and
+  their rows, made already themselves, stayed empty for good. Subscriptions
+  puts its list elsewhere once it knows its width, so its first row could
+  be blank (2026-12-30). `nsh test` makes every view at once, so no app test
+  can show this; the patch brings a test of the core, which runs in the
+  Windows x64-v3 job.
 
 ## NSH rules
 

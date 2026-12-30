@@ -5,6 +5,11 @@
 # by ../fetch-nsh.sh --cli.
 set -euo pipefail
 out="${1:?usage: package.sh <output folder>}"
+# Named from where the caller stands, before the script moves.
+case "$out" in
+  /*) ;;
+  *) out="$PWD/$out" ;;
+esac
 here="$(cd "$(dirname "$0")" && pwd)"
 skins="$here/../../skins"
 cd "$here"

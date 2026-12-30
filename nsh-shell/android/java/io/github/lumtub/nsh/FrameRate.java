@@ -5,6 +5,7 @@ import android.os.Build;
 import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
+import java.lang.ref.WeakReference;
 
 /**
  * 匹配帧率, as the Flutter app's MainActivity {@code fitFrameRate} does it: a screen that offers several refresh rates
@@ -19,6 +20,9 @@ public final class FrameRate {
     /** The rate asked for with no video to fit; 0 leaves it to the system. */
     private static float restRate;
 
+    /** The activity whose screen is fitted to a video. */
+    private static WeakReference<Activity> fitted = new WeakReference<>(null);
+
     private FrameRate() {}
 
     /** Shows {@code activity} at the screen's highest rate where {@code on}, else at the system's choice. */
@@ -30,11 +34,10 @@ public final class FrameRate {
         for (Display.Mode mode : display.getSupportedModes()) {
             if (sameSize(mode, own)) highest = Math.max(highest, mode.getRefreshRate());
         }
-        WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
-        // A screen fitted to a video stays so until the video lets it go.
-        boolean resting = attributes.preferredDisplayModeId == 0 && attributes.preferredRefreshRate == restRate;
         restRate = on ? highest : 0;
-        if (resting) ask(activity, 0, restRate);
+        // A screen fitted to a video stays so until the video lets it go. An activity made anew has asked for nothing
+        // yet, whatever the one before it had.
+        if (fitted.get() != activity) ask(activity, 0, restRate);
     }
 
     /** Fits the screen of the activity {@code view} is in to {@code fps}; 0 ends the fit. */
@@ -43,6 +46,7 @@ public final class FrameRate {
         if (activity == null) return;
         Display display = displayOf(activity);
         if (display == null) return;
+        fitted = new WeakReference<>(fps < 1 ? null : activity);
         if (fps < 1) {
             ask(activity, 0, restRate);
             return;

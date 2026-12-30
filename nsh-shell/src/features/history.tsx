@@ -12,6 +12,7 @@ import {
   history,
   HISTORY_LIMIT,
   nameLinked,
+  wasStream,
 } from '../app/history';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
@@ -45,6 +46,10 @@ const PICTURE = 152;
 const query = signal('');
 /** Showing the account's history on YouTube instead of this computer's. */
 const youtube = signal(false);
+/** Which of this computer's history shows: all of it, the videos or what
+ * was watched as a livestream. */
+const KINDS = ['all', 'video', 'live'] as const;
+const kind = signal<(typeof KINDS)[number]>('all');
 
 /** The two places the history is read from, when the browser sign-in can read YouTube's. */
 function Sources() {
@@ -157,7 +162,9 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
   const selected = signal<ReadonlySet<string>>(new Set());
   const shown = computed(() => {
     const q = query().trim().toLowerCase();
-    const all = history().map(e => e.video);
+    const all = history()
+      .filter(e => kind() === 'all' || wasStream(e) === (kind() === 'live'))
+      .map(e => e.video);
     if (!q) return all;
     return all.filter(
       v =>
@@ -281,6 +288,14 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
           onChange={v => query.set(v)}
         />
       </View>
+      <Chips
+        items={[...KINDS]}
+        label={k =>
+          ({all: tr('All'), video: tr('Videos'), live: tr('Live')})[k]
+        }
+        selected={k => k === kind()}
+        onPick={k => kind.set(k)}
+      />
     </View>
   );
   const nothingFound = (

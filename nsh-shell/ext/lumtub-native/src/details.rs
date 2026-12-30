@@ -52,6 +52,8 @@ pub struct WatchDetails {
     pub related: Vec<VideoSummary>,
     /// The video's channel; none when the answer names none.
     pub channel: Option<ChannelSummary>,
+    /// The other channels that made the video with it, in YouTube's order.
+    pub collaborators: Vec<ChannelSummary>,
     /// The chapters in order of their starts; none unless there are two.
     pub chapters: Vec<Chapter>,
     /// The video has a public chat or chat replay.
@@ -220,6 +222,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
     let (title, description, likes) = next.text.map_or_else(Default::default, |text| {
         (text.title, text.description, text.likes)
     });
+    let mut owners = channel::owners(answer, language).into_iter();
     WatchDetails {
         title: cut(&title, MAX_TEXT),
         description: cut(&description, MAX_DESCRIPTION),
@@ -235,7 +238,8 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
             .filter(|_| next.facts.published.is_none())
             .map(|date| cut(&date, MAX_DATE)),
         related,
-        channel: channel::owner(answer, language),
+        channel: owners.next(),
+        collaborators: owners.collect(),
         chapters: chapters(answer),
         chat: lumtub_extractor::live_chat::answer(answer).start.is_some(),
     }
@@ -263,6 +267,7 @@ pub(crate) fn saved(info: &Map<String, Value>, language: &str) -> WatchDetails {
             avatar: String::new(),
             subscribers: String::new(),
         }),
+        collaborators: Vec::new(),
         chapters: Vec::new(),
         chat: false,
     }

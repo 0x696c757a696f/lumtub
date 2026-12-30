@@ -1,6 +1,8 @@
+diff --git a/crates/nsh-engine/src/lib.rs b/crates/nsh-engine/src/lib.rs
+index e9c5f03dd..c42cbf41c 100644
 --- a/crates/nsh-engine/src/lib.rs
 +++ b/crates/nsh-engine/src/lib.rs
-@@ -2091,6 +2091,28 @@
+@@ -2283,6 +2283,28 @@ impl EngineConfig {
          let storage = app_storage(self)?;
          options.kept_placement(&*storage, displays)
      }
@@ -29,9 +31,11 @@
  }
  
  /// The data directory of the app `config` runs: [`EngineConfig::data_dir`],
+diff --git a/crates/nsh-platform-windows/src/app.rs b/crates/nsh-platform-windows/src/app.rs
+index 58a9f84fc..0c3be5625 100644
 --- a/crates/nsh-platform-windows/src/app.rs
 +++ b/crates/nsh-platform-windows/src/app.rs
-@@ -823,6 +823,16 @@
+@@ -887,6 +887,16 @@ fn wait_for_replaced_process() {
      }
  }
  
@@ -48,7 +52,7 @@
  /// [`run_app`] on the calling thread.
  fn run_on_this_thread(source: AppSource, options: AppOptions) -> std::process::ExitCode {
      STANDALONE.set(true);
-@@ -849,6 +859,26 @@
+@@ -913,6 +923,26 @@ fn run_on_this_thread(source: AppSource, options: AppOptions) -> std::process::E
      ) {
          return std::process::ExitCode::SUCCESS;
      }
@@ -75,7 +79,7 @@
      // The app to run, when it is known now (a dev server's comes later).
      let dev_host = source.is_dev_server();
      let app = match &source {
-@@ -871,6 +901,7 @@
+@@ -935,6 +965,7 @@ fn run_on_this_thread(source: AppSource, options: AppOptions) -> std::process::E
      if launch.attributes.transparent == Some(true) {
          options.transparent = true;
      }
@@ -83,16 +87,18 @@
      // A backdrop shows through a window without a redirection bitmap,
      // which only a window being made can drop. The app's `<Window
      // id="main" backdrop>` comes after the window is made (a development
+diff --git a/crates/nsh-platform-windows/src/lib.rs b/crates/nsh-platform-windows/src/lib.rs
+index ba12f67e1..3f0fd6077 100644
 --- a/crates/nsh-platform-windows/src/lib.rs
 +++ b/crates/nsh-platform-windows/src/lib.rs
-@@ -99,8 +99,8 @@
+@@ -101,8 +101,8 @@ pub use crate::app::host_profile;
  pub use crate::app::set_root;
  pub use crate::{
      app::{
--        AppOptions, AppSource, AppView, debug_output, fatal_error, run_app, set_components,
--        set_ui_sets,
-+        AppOptions, AppSource, AppView, debug_output, fatal_error, main_window_transparent,
-+        run_app, set_components, set_ui_sets,
+-        AppOptions, AppSource, AppView, WindowDisplay, debug_output, fatal_error, run_app,
+-        set_components, set_ui_sets,
++        AppOptions, AppSource, AppView, WindowDisplay, debug_output, fatal_error,
++        main_window_transparent, run_app, set_components, set_ui_sets,
      },
      compose::Placement,
      image::AssetBase,

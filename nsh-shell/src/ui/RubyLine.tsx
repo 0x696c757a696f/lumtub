@@ -112,10 +112,12 @@ export function RubyLine(props: RubyLineProps) {
     held = true;
     props.onPicking?.(true);
     drag.set({from: i, to: i});
-    boxes = [];
+    // Its own list: the finger may be gone before every box is read.
+    const found: [number, Rect][] = [];
+    boxes = found;
     for (const [at, view] of places) {
       const box = await rectOf(view).catch(() => undefined);
-      if (box) boxes.push([at, box]);
+      if (box) found.push([at, box]);
     }
   };
   const moved = (e: {pageX: number; pageY: number}) => {

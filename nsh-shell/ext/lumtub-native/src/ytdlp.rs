@@ -799,7 +799,12 @@ mod standby {
         // The program too: a newer yt-dlp ends the one waiting.
         let program = program.display();
         let proxy = proxy.unwrap_or("-");
-        key.push(format!("{program}|{proxy}|{}", family.unwrap_or("")));
+        // It read the certificate and post-quantum settings as it started.
+        let tls = lumtub_net::tls::current();
+        key.push(format!(
+            "{program}|{proxy}|{}|{tls:?}",
+            family.unwrap_or("")
+        ));
         key
     }
 

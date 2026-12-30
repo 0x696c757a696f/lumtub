@@ -20,20 +20,20 @@ fn follows_mode(skin: &Value) -> bool {
 fn at<'a>(root: &'a Value, keys: &[&str]) -> Option<&'a Value> {
     keys.iter()
         .try_fold(root, |value, key| value.as_object()?.get(*key))
-        .filter(|value| !value.is_null())
 }
 
-/// What [skin] says at [path] on the side looked at.
+/// What [skin] says at [path] on the side looked at. A null of the dark
+/// side takes out what the light one says.
 pub(crate) fn get<'a>(skin: &'a Value, path: &str, dark: bool) -> Option<&'a Value> {
     let keys = keys(path)?;
     if dark && follows_mode(skin) {
         let mut over = vec!["overrides", "dark"];
         over.extend(&keys);
         if let Some(value) = at(skin, &over) {
-            return Some(value);
+            return Some(value).filter(|value| !value.is_null());
         }
     }
-    at(skin, &keys)
+    at(skin, &keys).filter(|value| !value.is_null())
 }
 
 /// [skin] with [path] set to [value]; null takes it out. A bare paint
@@ -61,6 +61,20 @@ pub(crate) fn set(skin: &Value, path: &str, value: Value, dark: bool) -> Option<
         map.remove(*last);
     } else {
         map.insert((*last).to_owned(), value);
+    }
+    Some(copy)
+}
+
+/// [skin] without [path] on the side looked at. The dark side says null
+/// where the light one has it: left out, the light one's would show.
+pub(crate) fn take_out(skin: &Value, path: &str, dark: bool) -> Option<Value> {
+    let mut copy = set(skin, path, Value::Null, dark)?;
+    if get(&copy, path, dark).is_some() {
+        let (parent, last) = path.rsplit_once('.')?;
+        let parent = format!("/overrides/dark/{}", parent.replace('.', "/"));
+        copy.pointer_mut(&parent)?
+            .as_object_mut()?
+            .insert(last.to_owned(), Value::Null);
     }
     Some(copy)
 }

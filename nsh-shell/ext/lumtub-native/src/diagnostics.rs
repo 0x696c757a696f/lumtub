@@ -96,8 +96,9 @@ fn player_client(proxy: Option<&str>) -> Option<reqwest::Client> {
     let builder = reqwest::Client::builder().connect_timeout(Duration::from_secs(8));
     let builder = match proxy {
         Some(address) if !address.is_empty() => builder.proxy(reqwest::Proxy::all(address).ok()?),
-        Some(_) => builder.no_proxy(),
-        None => builder,
+        // None is direct as well: a client left alone would take the
+        // system's proxy or the variables'.
+        _ => builder.no_proxy(),
     };
     lumtub_net::tls::apply(builder, lumtub_net::tls::current())
         .build()

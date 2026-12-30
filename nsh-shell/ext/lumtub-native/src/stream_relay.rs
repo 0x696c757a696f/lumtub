@@ -66,7 +66,7 @@ pub(crate) fn open(addresses: &Addresses, use_relay: bool, use_split: bool) -> O
         if let Some(found) = playback_relay::open_live(relay, live, proxy, use_split, &pair) {
             return Opening {
                 video: found.url,
-                audio: None,
+                audio: found.sound,
                 user_agent: found.user_agent,
                 proxy: addresses.proxy.clone().filter(|_| !found.relayed),
                 relayed: found.relayed,

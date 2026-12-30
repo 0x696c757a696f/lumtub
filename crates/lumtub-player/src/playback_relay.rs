@@ -125,9 +125,25 @@ pub struct Live {
     /// Picture above 1080p and its sound, as separate growing streams.
     pub split: Option<(String, String)>,
     pub split_agent: String,
-    /// One HLS stream with picture and sound together.
+    /// One HLS stream with picture and sound together, or the picture alone
+    /// with its sound in [Live::hls_sound].
     pub hls: Option<String>,
+    pub hls_sound: Option<String>,
     pub hls_agent: String,
+}
+
+/// The picture and the sound [info] asks for when they are two HLS streams.
+fn hls_pair(info: &Value) -> Option<(&Value, &Value)> {
+    let asked = info.get("requested_formats")?.as_array()?;
+    let alone = |without: &str| {
+        asked.iter().find(|f| {
+            f.get(without).and_then(Value::as_str) == Some("none")
+                && f.get("protocol")
+                    .and_then(Value::as_str)
+                    .is_some_and(|p| p.starts_with("m3u8"))
+        })
+    };
+    Some((alone("acodec")?, alone("vcodec")?))
 }
 
 /// The live streams of yt-dlp's answer [info]; none when it is not live or
@@ -159,8 +175,13 @@ pub fn live(info: &Value, settings: &Settings) -> Option<Live> {
         live.split = Some((p, s));
         live.split_agent = agent(picture);
     }
+    let tall = |f: &Value| f.get("height").and_then(Value::as_u64).unwrap_or(0);
+    let mut together = 0;
     let chosen = match stream_pick::live_hls(info, settings) {
-        Some(Hls::Format(i)) => at(i).map(|f| (url(f), agent(f))),
+        Some(Hls::Format(i)) => at(i).map(|f| {
+            together = tall(f);
+            (url(f), agent(f))
+        }),
         Some(Hls::Info) => Some((url(info), agent(info))),
         Some(Hls::Manifest(m)) => {
             Some((Some(m).filter(|u| u.starts_with("https://")), agent(info)))
@@ -171,6 +192,15 @@ pub fn live(info: &Value, settings: &Settings) -> Option<Live> {
         live.hls = found;
         live.hls_agent = agent;
     }
+    // A quick start's picture and sound come as two HLS streams.
+    if let Some((picture, sound)) = hls_pair(info)
+        && (live.hls.is_none() || tall(picture) > together)
+        && let (Some(p), Some(s)) = (url(picture), url(sound))
+    {
+        live.hls = Some(p);
+        live.hls_sound = Some(s);
+        live.hls_agent = agent(picture);
+    }
     (live.split.is_some() || live.hls.is_some()).then_some(live)
 }
 
@@ -178,6 +208,8 @@ pub fn live(info: &Value, settings: &Settings) -> Option<Live> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Opened {
     pub url: String,
+    /// The sound, when it is a stream of its own.
+    pub sound: Option<String>,
     pub user_agent: String,
     pub relayed: bool,
     pub split: bool,
@@ -206,6 +238,7 @@ pub fn open_live(
         if let (Some(picture), Some(sound)) = (serve(picture), serve(sound)) {
             return Some(Opened {
                 url: edl(&[Track::Whole(picture), Track::Whole(sound)]),
+                sound: None,
                 user_agent: live.split_agent.clone(),
                 relayed: true,
                 split: true,
@@ -213,15 +246,26 @@ pub fn open_live(
         }
     }
     let hls = live.hls.as_ref()?;
-    let served = relay.and_then(|relay| {
-        let mut target = target(hls, 0, &via(&live.hls_agent));
-        target.hls = relay_hls::Hls::Playlist;
-        relay.register(target)
-    });
+    let playlists = |relay: &Relay| {
+        let serve = |url: &str| {
+            let mut target = target(url, 0, &via(&live.hls_agent));
+            target.hls = relay_hls::Hls::Playlist;
+            relay.register(target)
+        };
+        let picture = serve(hls)?;
+        Some(match &live.hls_sound {
+            Some(sound) => (picture, Some(serve(sound)?)),
+            None => (picture, None),
+        })
+    };
+    let served = relay.and_then(playlists);
+    let relayed = served.is_some();
+    let (url, sound) = served.unwrap_or_else(|| (hls.clone(), live.hls_sound.clone()));
     Some(Opened {
-        relayed: served.is_some(),
-        url: served.unwrap_or_else(|| hls.clone()),
+        url,
+        sound,
         user_agent: live.hls_agent.clone(),
+        relayed,
         split: false,
     })
 }
@@ -401,6 +445,34 @@ mod tests {
         let direct = open_live(None, &found, None, true, "v-3").expect("direct");
         assert!(!direct.relayed && direct.url.ends_with("x.m3u8"));
         assert_eq!(live(&json!({"formats": []}), &Settings::default()), None);
+    }
+
+    #[test]
+    fn a_live_quick_start_goes_through_the_relay_with_its_sound_apart() {
+        let part = |itag: u32, vcodec: &str, acodec: &str, height: u32| {
+            json!({"format_id": itag.to_string(), "vcodec": vcodec, "acodec": acodec,
+                "height": height, "protocol": "m3u8_native",
+                "http_headers": {"User-Agent": "A"},
+                "url": format!("https://manifest.googlevideo.com/{itag}.m3u8")})
+        };
+        let picture = part(312, "avc1.64002a", "none", 1080);
+        let sound = part(234, "none", "mp4a.40.2", 0);
+        let mut info = json!({"live_status": "is_live", "formats": [picture],
+            "requested_formats": [picture, sound]});
+        let found = live(&info, &Settings::default()).expect("live");
+        let relay = Relay::start(Arc::new(Upstream)).expect("a relay");
+        let opened = open_live(Some(&relay), &found, None, true, "v-1").expect("opened");
+        assert!(opened.relayed && !opened.split && opened.user_agent == "A");
+        for address in [Some(&opened.url), opened.sound.as_ref()] {
+            assert!(address.is_some_and(|a| a.starts_with("http://127.0.0.1:")));
+        }
+        let direct = open_live(None, &found, None, true, "v-2").expect("direct");
+        assert!(direct.url.ends_with("312.m3u8"));
+        assert!(direct.sound.is_some_and(|s| s.ends_with("234.m3u8")));
+        // One stream that holds both, as tall, is simpler.
+        info["formats"] = json!([picture, part(96, "avc1.640028", "mp4a.40.2", 1080)]);
+        let found = live(&info, &Settings::default()).expect("live");
+        assert!(found.hls_sound.is_none() && found.hls.is_some_and(|h| h.ends_with("96.m3u8")));
     }
 
     #[test]

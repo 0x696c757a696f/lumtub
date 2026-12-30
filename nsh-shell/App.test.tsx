@@ -1176,6 +1176,58 @@ test('subscriptions list the channels down the left and narrow the videos to one
   await app.waitFor('text:New from One');
 });
 
+test('every row of a feed is drawn under the header, also when the page grows wide after it was built', async () => {
+  const channel = {
+    id: 'UCaaaaaaaaaaaaaaaaaaaaaa',
+    name: 'One',
+    avatar: '',
+    subscribers: '',
+  };
+  const videos = Array.from({length: 24}, (_, i) => ({
+    id: `feedvideo${`${i}`.padStart(2, '0')}`,
+    title: `Fed ${i}`,
+    channel: 'One',
+    channelId: channel.id,
+    seconds: 600,
+    views: 1,
+    live: false,
+    length: '10:00',
+    count: '1',
+    thumbnail: '',
+    kind: 'video',
+    members: false,
+    published: 1_700_000_000 - i,
+  }));
+  const app = await open('./App.tsx', {
+    ...desktop,
+    width: 1500,
+    height: 900,
+    modules: {
+      'lumtub-native': {
+        'YouTube.subscriptions': () => Promise.resolve({videos, failed: []}),
+      },
+    },
+    storage: {follows: JSON.stringify([channel])},
+  });
+  const near = () => {
+    const chips = app.layout('text:Any duration')!;
+    const first = app.layout('text:Fed 0')!;
+    // A card's picture is about 220 points tall: no row stands between.
+    return first.y - chips.y < 400;
+  };
+  await app.press('role:tab[Subscriptions]');
+  await app.waitFor('text:Fed 0');
+  expect(near()).toBe(true);
+  // Opened again, its grid's width is known before the page's.
+  await app.press('role:tab[Home]');
+  await app.press('role:tab[Subscriptions]');
+  await app.waitFor('text:Fed 0');
+  expect(near()).toBe(true);
+  await app.press('role:button[One]');
+  await app.waitFor('text:New from One');
+  expect(app.shows('text:Fed 0')).toBe(true);
+});
+
 test('a YouTube playlist is turned last to first and the choice is kept', async () => {
   const app = await open('./App.tsx', desktop);
   await app.type(
@@ -2234,7 +2286,7 @@ test('the watch history says when each video was watched, deletes the ones ticke
   expect(app.texts()).toContain('Daily average');
 });
 
-test('a stream watched live no longer shows as live in the history once it is over', async () => {
+test('a stream watched live no longer shows as live in the history once it is over, and stays under Live', async () => {
   const video = (id: string, title: string) => ({
     id,
     title,
@@ -2260,6 +2312,10 @@ test('a stream watched live no longer shows as live in the history once it is ov
       history: JSON.stringify([
         {video: video('stillonair1', 'Still on air'), at: 2},
         {video: video('endedlong01', 'Ended long ago'), at: 1},
+        {
+          video: {...video('plainvideo1', 'Never a stream'), live: false},
+          at: 0,
+        },
       ]),
     },
   });
@@ -2270,11 +2326,22 @@ test('a stream watched live no longer shows as live in the history once it is ov
       video: {id: string; live: boolean; count: string};
     }[];
     return (
-      kept.length === 2 &&
+      kept.length === 3 &&
       kept.every(e => e.video.live === (e.video.id === 'stillonair1')) &&
       kept[1].video.count === ''
     );
   });
+  // It stays a stream for the history's filter.
+  await app.press('role:button[Live]');
+  await app.waitUntil(() => !app.shows('text:Never a stream'));
+  expect(app.shows('text:Still on air')).toBe(true);
+  expect(app.shows('text:Ended long ago')).toBe(true);
+  await app.press('role:button[Videos]');
+  await app.waitFor('text:Never a stream');
+  expect(app.shows('text:Still on air')).toBe(false);
+  expect(app.shows('text:Ended long ago')).toBe(false);
+  await app.press('role:button[All]');
+  await app.waitFor('text:Ended long ago');
 });
 
 test('the AI summary button opens a dialog that says to set up the AI interface first', async () => {
@@ -2693,6 +2760,57 @@ test('following says so at the foot of the page and leaves the channel its name'
   expect(room() >= before - 60).toBe(true);
 });
 
+test('a video made by several channels shows each, and one whose details name none keeps its own', async () => {
+  const id = (letter: string) => `UC${letter.repeat(22)}`;
+  const video = {
+    id: 'aaaaaaaaaaa',
+    title: 'Talk',
+    channel: 'First',
+    channelId: id('x'),
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const details = (together: boolean) => ({
+    title: together ? 'Made together' : 'Made alone',
+    channel: together
+      ? {id: video.channelId, name: 'First', avatar: '', subscribers: '2.6K'}
+      : null,
+    collaborators: together
+      ? [{id: id('y'), name: 'Second', avatar: '', subscribers: ''}]
+      : [],
+    description: '',
+    date: null,
+    published: null,
+    views: '',
+    likes: null,
+    chapters: [],
+    related: [],
+    chat: false,
+  });
+  for (const together of [true, false]) {
+    const app = await open('./App.tsx', {
+      ...phone,
+      storage: {history: JSON.stringify([{video, at: Date.now()}])},
+      modules: {
+        'lumtub-native': {
+          'YouTube.resolve': () => Promise.reject(new Error('No stream')),
+          'YouTube.details': () => details(together),
+        },
+      },
+    });
+    await app.press('role:tab[Library]');
+    await app.press('text:Talk');
+    await app.waitFor(`text:Made ${together ? 'together' : 'alone'}`);
+    await app.waitFor('role:button[Follow]');
+    expect(app.shows('role:button[First]')).toBe(true);
+    expect(app.shows('role:button[Second]')).toBe(together);
+  }
+});
+
 test("a post's poll takes a vote and gives it back", async () => {
   const id = `UC${'x'.repeat(22)}`;
   const choice = (text: string, ratio: number) => ({
@@ -2920,6 +3038,114 @@ test('a video opened over another stops it once its answer is slow, and keeps no
   await app.press('label:Close the mini player and stop playback');
   await app.waitFor('text:Recently watched');
   expect(app.shows('text:Continue watching')).toBe(false);
+});
+
+test('a video opened again keeps SponsorBlock and Skip silence, and Reload video and a dub ask anew', async () => {
+  let asked = 0;
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([
+        {
+          video: {
+            ...{id: 'aqz-KE-bpKQ', title: 'The first', channel: 'Channel'},
+            ...{channelId: '', live: false, count: '', thumbnail: ''},
+            length: '10:00',
+          },
+          at: Date.now(),
+        },
+      ]),
+      looks: JSON.stringify({layout: 'text'}),
+      preferences: JSON.stringify({sponsorBlock: true, skipSilence: true}),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': async () => ({...SAVED, source: ++asked}),
+        'Extras.skipSegments': async () => [
+          {start: 10, end: 20, category: 'sponsor'},
+        ],
+      },
+    },
+  });
+  const player = 'label:The first >> nth=0';
+  const source = () =>
+    (app.nativeProps(player)?.props as {source?: number} | undefined)?.source;
+  /** How often the player was told what it drops with each source. */
+  const told = (name: string) =>
+    (app.nativeCommands(player) ?? []).filter(
+      c =>
+        c.name === name &&
+        (name === 'silence'
+          ? (c.args as {on: boolean}).on
+          : (c.args as {segments: unknown[]}).segments.length > 0),
+    ).length;
+  const plays = async (times: number) => {
+    await app.waitUntil(() => source() === times);
+    await app.nativeEvent(player, 'state', {state: 'playing'});
+    await app.waitUntil(() => told('silence') === times);
+    await app.waitUntil(() => told('skips') === times);
+  };
+  await app.press('role:tab[History]');
+  await app.press('text:The first');
+  await app.waitFor('id:picture');
+  await plays(1);
+  await app.press('label:More settings');
+  await app.press('role:button[Reload video]');
+  await plays(2);
+  await app.press('label:More settings');
+  await app.press('role:group[Dubbed audio] >> role:button[Show all 2]');
+  await app.press('label:Dub in my language, if any');
+  await plays(3);
+});
+
+test("an answer that comes after the next video's changes nothing of that one", async () => {
+  const video = (id: string, title: string) => ({
+    ...{id, title, channel: 'Channel', length: '10:00'},
+    ...{channelId: '', live: false, count: '', thumbnail: ''},
+  });
+  const [first, second] = [
+    video('aqz-KE-bpKQ', 'The first'),
+    video('aqz-KE-bpKR', 'The second'),
+  ];
+  let late: (playable: object) => void = () => {};
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify(
+        [first, second].map(video => ({video, at: Date.now()})),
+      ),
+      looks: JSON.stringify({layout: 'text'}),
+      preferences: JSON.stringify(HOME_ROWS),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': (id: unknown) =>
+          id === second.id
+            ? {...SAVED, source: 2}
+            : new Promise(done => (late = done)),
+      },
+    },
+  });
+  const player = 'label:The second >> nth=0';
+  const source = () =>
+    (app.nativeProps(player)?.props as {source?: number} | undefined)?.source;
+  await app.press('role:tab[History]');
+  await app.press('text:The first');
+  await app.waitFor('id:picture');
+  await app.press('label:Back >> nth=0');
+  await app.press('text:The second');
+  await app.waitUntil(() => source() === 2);
+  late({...SAVED, source: 1});
+  await app.wait(300);
+  expect(source()).toBe(2);
+  await app.nativeEvent(player, 'state', {state: 'playing'});
+  await app.nativeEvent(player, 'progress', {
+    ...{position: 321, duration: 600, buffered: 0},
+    ...{time: '5:21', length: '10:00'},
+  });
+  await app.press('role:tab[Home]');
+  await app.press('label:Close the mini player and stop playback');
+  await app.waitFor('text:Continue watching');
 });
 
 test('a download in a codec the rules disable streams, and says so', async () => {
@@ -5273,10 +5499,11 @@ test("a swipe across a phone's watch page turns to the next tab and back", async
   await app.waitUntil(() => selected('Comments') === true);
   expect(app.shows('id:tab-underline')).toBe(true);
   // An up and down drag stays with the page's list.
-  await app.drag('id:swipe-pager', {x: -20, y: -250});
+  const empty = 'text:/^No comments yet/';
+  await app.drag(empty, {x: -20, y: -250});
   await app.wait(500);
   expect(selected('Comments')).toBe(true);
-  await app.drag('id:swipe-pager', {x: 250, y: 0});
+  await app.drag(empty, {x: 250, y: 0});
   await app.waitUntil(() => selected('Overview') === true);
   // A tapped tab goes there too.
   await app.press('role:tab[Comments]');

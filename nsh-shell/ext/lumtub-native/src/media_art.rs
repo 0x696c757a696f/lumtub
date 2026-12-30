@@ -37,7 +37,9 @@ pub(crate) fn fetch(url: &str, done: impl FnOnce(PathBuf) + Send + 'static) {
             return;
         };
         let _ = tokio::task::spawn_blocking(move || {
-            let Some(folder) = nsh_core::data_dir().map(|d| d.join("media-art")) else {
+            // Not `nsh_core::data_dir`, which only the engine's thread has.
+            let Some(folder) = crate::ytdlp::app_root().map(|d| d.join("cache/temp/media-art"))
+            else {
                 return;
             };
             let _ = std::fs::remove_dir_all(&folder);

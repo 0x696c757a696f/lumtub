@@ -964,11 +964,7 @@ async fn run(
     let mut child = command
         .spawn()
         .map_err(|_| message("Component installation ran into a problem", &[]))?;
-    let _tree = ytdlp::Tree(
-        child
-            .id()
-            .map_or(0, |pid| process_tree::lumtub_tree_adopt(pid)),
-    );
+    let _tree = ytdlp::Tree(child.id().map_or(0, process_tree::lumtub_tree_adopt));
     if let Some(pid) = child.id() {
         process_tree::lumtub_tree_background(_tree.0, pid);
     }

@@ -689,7 +689,7 @@ impl Store {
     pub fn channel_fit(&self, language: &str, channel: &str) -> Option<f64> {
         let key = format!("{language}|{channel}");
         let (_, (read, fit)) = self.channels.iter().find(|(k, _)| *k == key)?;
-        (*read > 0).then(|| *fit as f64 / *read as f64)
+        (*read > 0).then_some(*fit as f64 / *read as f64)
     }
 
     /// Whether a channel has this many of its videos read, none of them

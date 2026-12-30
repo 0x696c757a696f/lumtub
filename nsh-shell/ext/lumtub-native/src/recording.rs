@@ -178,7 +178,7 @@ pub(crate) async fn run(
             let state = recording.state();
             let bytes = state.get("bytes").and_then(Value::as_f64).unwrap_or(0.0);
             let seconds = last.1.elapsed().as_secs_f64();
-            progress(bytes, (seconds > 0.0).then(|| (bytes - last.0) / seconds));
+            progress(bytes, (seconds > 0.0).then_some((bytes - last.0) / seconds));
             last = (bytes, Instant::now());
             for line in state
                 .get("log")

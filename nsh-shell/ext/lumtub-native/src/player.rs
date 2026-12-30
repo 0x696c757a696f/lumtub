@@ -191,9 +191,10 @@ const MAX_TRACKS: usize = 32;
 /// The zoom levels and turns the picture takes (lib/picture_transform.dart).
 const MAX_ZOOM: f64 = 4.0;
 
-/// The audio tracks, and the subtitles the file itself holds (those added
-/// beside it are the page's own list), of mpv's track list: id, title,
-/// language and whether it plays.
+/// The audio tracks, a sound of its own address among them, and the
+/// subtitles the file itself holds (those added beside it are the page's
+/// own list), of mpv's track list: id, title, language and whether it
+/// plays.
 fn tracks(mpv: &Mpv) -> serde_json::Value {
     let list = mpv
         .string("track-list", MAX_TRACK_LIST)
@@ -205,7 +206,9 @@ fn tracks(mpv: &Mpv) -> serde_json::Value {
 fn listed(list: &[serde_json::Value], kind: &str) -> Vec<serde_json::Value> {
     list.iter()
         .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some(kind))
-        .filter(|t| t.get("external").and_then(serde_json::Value::as_bool) != Some(true))
+        .filter(|t| {
+            kind != "sub" || t.get("external").and_then(serde_json::Value::as_bool) != Some(true)
+        })
         .take(MAX_TRACKS)
         .map(|t| {
             let text = |key: &str| {
@@ -224,6 +227,16 @@ fn listed(list: &[serde_json::Value], kind: &str) -> Vec<serde_json::Value> {
             })
         })
         .collect()
+}
+
+/// Whether the sound of the file open now, which comes from an address of
+/// its own, is missing: the picture alone would play on in silence.
+fn silent(mpv: &Mpv) -> bool {
+    mpv.string("options/audio-files", MAX_AUDIO_FILES)
+        .is_some_and(|files| !files.is_empty())
+        && tracks(mpv)["audio"]
+            .as_array()
+            .is_none_or(|audio| audio.is_empty())
 }
 
 /// Sends one of the component's events (any thread).
@@ -1923,15 +1936,7 @@ fn events(
                     );
                     emit("notice", json!({"text": text}));
                 }
-                // Its sound comes from an address of its own, which was
-                // refused: the picture alone would play on in silence.
-                let silent = mpv
-                    .string("options/audio-files", MAX_AUDIO_FILES)
-                    .is_some_and(|files| !files.is_empty())
-                    && tracks(mpv)["audio"]
-                        .as_array()
-                        .is_none_or(|audio| audio.is_empty());
-                if !seen.watch.loaded(silent, emit) {
+                if !seen.watch.loaded(silent(mpv), emit) {
                     stopped(seen.watch.was_refused(), &said, emit);
                     seen.last_state = "error";
                     mpv.command(&["stop"]);
@@ -2146,6 +2151,38 @@ mod tests {
         assert_eq!(cache_bytes(state, "fw-bytes"), Some(67_108_864));
         assert_eq!(cache_bytes(state, "file-cache-bytes"), None);
         assert_eq!(cache_bytes("", "fw-bytes"), None);
+    }
+
+    #[test]
+    fn a_sound_of_its_own_address_is_not_missing() {
+        let folder = std::env::temp_dir().join(format!("lumtub-sound-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        // A second of silence: 8 kHz, one channel, 8 bits.
+        let mut wav = b"RIFF\x64\x1f\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x40\x1f\0\0".to_vec();
+        wav.resize(44 + 8000, 0x80);
+        let sound = folder.join("sound.wav");
+        std::fs::write(&sound, wav).unwrap();
+        for (file, missing) in [(sound, false), (folder.join("none.wav"), true)] {
+            let Some(mpv) = Mpv::new() else {
+                // The build machine has a libmpv, so that this is run there.
+                assert!(std::env::var_os("LUMTUB_TESTS_PLAY").is_none(), "no libmpv");
+                return;
+            };
+            for (name, value) in [("vo", "null"), ("ao", "null"), ("idle", "yes")] {
+                mpv.option(name, value);
+            }
+            mpv.option("audio-files", &file.to_string_lossy());
+            assert!(mpv.initialize());
+            assert!(mpv.command(&["loadfile", "av://lavfi:testsrc2=rate=10:duration=2"]));
+            let asked = Instant::now();
+            while mpv.wait(0.2).map(|e| e.event_id) != Some(mpv::EVENT_FILE_LOADED) {
+                assert!(asked.elapsed() < Duration::from_secs(10), "not loaded");
+            }
+            assert_eq!(silent(&mpv), missing);
+            assert_eq!(tracks(&mpv)["audio"][0]["selected"] == true, !missing);
+            mpv.destroy();
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

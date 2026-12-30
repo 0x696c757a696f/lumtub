@@ -5577,13 +5577,20 @@ test('with reduced motion a pushed page just takes its place', async () => {
   expect(app.shows('id:page-behind')).toBe(false);
 });
 
-test('a dialog stands in the middle of what the keyboard leaves', async () => {
-  for (const keyboardHeight of [0, 300]) {
+test('a dialog stands in the middle of what the keyboard and the status bar leave', async () => {
+  const safeArea = {top: 59, bottom: 34};
+  for (const [keyboardHeight, safe] of [
+    [0, undefined],
+    [300, undefined],
+    [0, safeArea],
+    [420, safeArea],
+  ] as const) {
     const app = await open('./App.tsx', {
       platform: 'ios',
       width: 402,
       height: 874,
       keyboardHeight,
+      safeArea: safe,
     });
     await app.press('label:Settings');
     await app.press('role:tab[Subtitles & translation]');
@@ -5594,8 +5601,10 @@ test('a dialog stands in the middle of what the keyboard leaves', async () => {
     const title = app.layout('role:dialog >> text:Color')!;
     const ok = app.layout('role:button[OK]')!;
     const middle = (title.y + ok.y + ok.height) / 2;
-    expect(Math.abs(middle - (874 - keyboardHeight) / 2) < 12).toBe(true);
-    expect(ok.y + ok.height < 874 - keyboardHeight).toBe(true);
+    const top = safe?.top ?? 0;
+    const end = 874 - Math.max(keyboardHeight, safe?.bottom ?? 0);
+    expect(Math.abs(middle - (top + end) / 2) < 12).toBe(true);
+    expect(title.y > top && ok.y + ok.height < end).toBe(true);
   }
 });
 

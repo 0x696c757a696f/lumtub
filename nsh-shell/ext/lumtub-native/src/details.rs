@@ -14,7 +14,7 @@ use crate::search::{self, VideoSummary, clock, format_count, is_video_id};
 /// The longest description kept, in characters; YouTube's own limit is 5000.
 const MAX_DESCRIPTION: usize = 5000;
 /// The most related videos kept.
-const MAX_RELATED: usize = 40;
+const MAX_RELATED: usize = 12;
 /// The longest day or age kept as YouTube wrote it, in characters.
 const MAX_DATE: usize = 60;
 /// The longest title or channel name kept, in characters.
@@ -60,6 +60,9 @@ pub struct WatchDetails {
 
 /// The `/next` request for video [id] with the interface language [hl].
 pub(crate) fn request(id: &str, hl: &str) -> Value {
+    let hl = crate::web_session::youtube_hl(hl);
+    // The counts in the answer are written in this language.
+    lumtub_extractor::counts::set_language(&hl);
     json!({
         "context": {"client": {
             "clientName": "WEB",
@@ -80,11 +83,16 @@ fn chapters(answer: &Value) -> Vec<Chapter> {
     let markers = answer
         .pointer("/playerOverlays/playerOverlayRenderer/decoratedPlayerBarRenderer/decoratedPlayerBarRenderer/playerBar/multiMarkersPlayerBarRenderer/markersMap")
         .and_then(Value::as_array);
-    let list = markers
-        .into_iter()
-        .flatten()
-        .find(|m| m["key"] == "DESCRIPTION_CHAPTERS")
-        .and_then(|m| m["value"]["chapters"].as_array());
+    // The uploader's, else YouTube's automatic ones.
+    let list = ["DESCRIPTION_CHAPTERS", "AUTO_CHAPTERS"]
+        .iter()
+        .find_map(|key| {
+            markers
+                .into_iter()
+                .flatten()
+                .find(|m| m["key"] == *key)
+                .and_then(|m| m["value"]["chapters"].as_array())
+        });
     let mut chapters: Vec<Chapter> = list
         .into_iter()
         .flatten()
@@ -109,6 +117,9 @@ fn chapters(answer: &Value) -> Vec<Chapter> {
             })
         })
         .collect();
+    if chapters.len() < 2 {
+        chapters = listed_chapters(answer);
+    }
     chapters.sort_by(|a, b| a.start.total_cmp(&b.start));
     if chapters.len() < 2 {
         chapters.clear();
@@ -116,9 +127,43 @@ fn chapters(answer: &Value) -> Vec<Chapter> {
     chapters
 }
 
+/// The chapters of the panel beside the video, which YouTube also fills
+/// from the timestamps of the description.
+fn listed_chapters(answer: &Value) -> Vec<Chapter> {
+    answer["engagementPanels"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            p.pointer(
+                "/engagementPanelSectionListRenderer/content/macroMarkersListRenderer/contents",
+            )
+            .and_then(Value::as_array)
+        })
+        .map(|rows| {
+            rows.iter()
+                .take(MAX_CHAPTERS)
+                .filter_map(|row| {
+                    let row = &row["macroMarkersListItemRenderer"];
+                    let title = row["title"]["simpleText"].as_str()?;
+                    let time = row["timeDescription"]["simpleText"].as_str()?;
+                    let start = time.split(':').try_fold(0u32, |sum, part| {
+                        sum.checked_mul(60)?.checked_add(part.parse().ok()?)
+                    })?;
+                    Some(Chapter {
+                        start: f64::from(start),
+                        title: cut(title.trim(), MAX_TEXT),
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .find(|list| list.len() >= 2)
+        .unwrap_or_default()
+}
+
 /// A related video as a row of the lists.
 fn summary(video: &Video, language: &str, now: u64) -> Option<VideoSummary> {
-    if !is_video_id(&video.id) || video.members_only {
+    if !is_video_id(&video.id) {
         return None;
     }
     let seconds = video.duration.filter(|_| !video.live).map(f64::from);
@@ -134,7 +179,7 @@ fn summary(video: &Video, language: &str, now: u64) -> Option<VideoSummary> {
             .filter(|_| published.is_none())
             .map(|age| cut(age.trim(), MAX_DATE))
             .filter(|age| !age.is_empty()),
-        members: false,
+        members: video.members_only,
         starts: None,
         published,
         id: video.id.clone(),
@@ -395,7 +440,19 @@ mod tests {
     #[test]
     fn the_request_asks_in_the_interface_language() {
         let body = request("AAAAAAAAAAA", "zh-Hans");
-        assert_eq!(body["context"]["client"]["hl"], "zh-Hans");
+        assert_eq!(body["context"]["client"]["hl"], "zh-CN");
         assert_eq!(body["videoId"], "AAAAAAAAAAA");
+    }
+
+    #[test]
+    fn the_panels_timestamps_are_chapters() {
+        let row = |time: &str| {
+            json!({"macroMarkersListItemRenderer": {
+                "title": {"simpleText": time}, "timeDescription": {"simpleText": time}}})
+        };
+        let answer = json!({"engagementPanels": [{"engagementPanelSectionListRenderer": {
+            "content": {"macroMarkersListRenderer": {"contents": [row("0:00"), row("1:02:03")]}}}}]});
+        let starts: Vec<f64> = chapters(&answer).iter().map(|c| c.start).collect();
+        assert_eq!(starts, [0.0, 3723.0]);
     }
 }

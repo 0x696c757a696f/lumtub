@@ -36,7 +36,12 @@ pub struct Stream {
     pub fragments: Option<Fragments>,
 }
 
-#[derive(Serialize, Debug, Clone, Copy, PartialEq)]
+/// A finished live stream's fragments: `&sq=0` to `&sq=count-1` of its
+/// address, each about [Fragments::seconds] long and whole on its own
+/// (each begins with its own header, as YouTube sends a live stream).
+/// The relay serves fragment N at its address with `/N.ext` added, and
+/// libmpv joins them in an EDL (see [edl]).
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct Fragments {
     pub count: u64,
     pub seconds: f64,
@@ -342,6 +347,21 @@ fn query<'a>(url: &'a str, key: &str) -> Option<&'a str> {
         .find_map(|pair| pair.strip_prefix(key)?.strip_prefix('='))
 }
 
+/// The streams of [info] when it is a live stream that has just ended,
+/// which only the relay can serve fragment by fragment; none for any other
+/// video, or when a fragment list is missing or not in order.
+pub fn ended_streams(info: &Value) -> Option<Vec<Stream>> {
+    post_live(info)
+        .then(|| streams(info, &tracks(info)))?
+        .filter(|all| all.iter().all(|s| s.fragments.is_some()))
+}
+
+/// Whether [info] is a live stream that has ended and that YouTube has not
+/// made a normal video of yet.
+pub fn post_live(info: &Value) -> bool {
+    info.get("live_status").and_then(Value::as_str) == Some("post_live")
+}
+
 fn streams(info: &Value, tracks: &[&Value]) -> Option<Vec<Stream>> {
     if info.get("is_live") == Some(&Value::Bool(true))
         || info.get("live_status").and_then(Value::as_str) == Some("is_live")
@@ -383,7 +403,7 @@ fn streams(info: &Value, tracks: &[&Value]) -> Option<Vec<Stream>> {
 /// them as [url] with `&sq=0`, `&sq=1`… Each lasts about the stream's
 /// target duration; the video's length spread over them when known.
 fn post_live_fragments(info: &Value, track: &Value, url: &str) -> Option<Fragments> {
-    if info.get("live_status").and_then(Value::as_str) != Some("post_live") {
+    if !post_live(info) {
         return None;
     }
     let list = track.get("fragments")?.as_array()?;
@@ -553,7 +573,7 @@ pub fn summary(info: &Value, ask: &Ask) -> Summary {
 }
 
 /// A stream an EDL joins: one address, or the fragments of a finished
-/// live stream served at `address/N.ext` (see [crate::relay_hls::Fragments]).
+/// live stream served at `address/N.ext` (see [Fragments]).
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum Track {

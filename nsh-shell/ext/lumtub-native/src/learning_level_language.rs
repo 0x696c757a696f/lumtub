@@ -12,14 +12,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use lumtub_discover::wander::parse_time;
 use lumtub_extractor::filter::Language;
-use lumtub_extractor::innertube::spoken_language;
+use lumtub_extractor::innertube::{Spoken as Read, spoken_language};
 use serde_json::{Map, Value, json};
 use tokio::sync::Semaphore;
 
 use crate::learning_store::{read_object, write_atomic};
-use crate::search::VideoSummary;
+use crate::search::{self, VideoSummary};
 use crate::subtitles::{Kind, Track, from_player};
+use crate::youtube::App;
 
 /// Lookups running at once: phones, on mobile networks and shared
 /// addresses, ask half as many.
@@ -58,6 +60,10 @@ pub(crate) struct Spoken {
 }
 
 impl Spoken {
+    fn by_text(&self) -> bool {
+        self.source == "text" || self.source == "guess"
+    }
+
     /// Told by the video's audio or automatic captions, not its text.
     pub fn heard(&self) -> bool {
         self.source == "audio" || self.source == "captions"
@@ -110,6 +116,10 @@ impl Spoken {
 
 /// Explore's index of a learning language, for [Spoken::language].
 pub(crate) fn index_of(language: &str) -> Option<i64> {
+    named(language).map(|l| l as i64)
+}
+
+pub(crate) fn named(language: &str) -> Option<Language> {
     Some(match language {
         "zh" => Language::Zh,
         "ja" => Language::Ja,
@@ -123,17 +133,23 @@ pub(crate) fn index_of(language: &str) -> Option<i64> {
         "it" => Language::It,
         "pl" => Language::Pl,
         _ => return None,
-    } as i64)
+    })
 }
 
 #[derive(Default)]
 struct Cache {
     loaded: bool,
+    /// Below zero: how often the other apps were asked and told nothing.
+    others_told: i32,
     known: HashMap<String, Spoken>,
     order: VecDeque<String>,
     published: HashMap<String, i64>,
+    /// Exact view counts, for this run.
+    views: HashMap<String, i64>,
     unheard: HashMap<String, Spoken>,
     unheard_order: VecDeque<String>,
+    /// When the videos told by their texts were asked, in seconds since 1970.
+    text_at: HashMap<String, i64>,
     channel_of: HashMap<String, String>,
     /// How many known videos of each channel are spoken in each language.
     channels: HashMap<String, HashMap<i64, i64>>,
@@ -141,6 +157,20 @@ struct Cache {
     tracks_order: VecDeque<String>,
     resting: Option<Instant>,
     recent: VecDeque<bool>,
+}
+
+/// How long an answer told by a video's texts is kept, in seconds.
+const TEXT_KEPT_FOR: i64 = 7 * 24 * 60 * 60;
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+/// The file of the answers told by texts, beside [file].
+fn text_file() -> Option<std::path::PathBuf> {
+    file().map(|path| path.with_file_name("heard_languages_text.json"))
 }
 
 static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(Mutex::default);
@@ -170,6 +200,9 @@ fn cache() -> MutexGuard<'static, Cache> {
                 cache.known.insert(id.clone(), spoken);
             }
         }
+        if let Some(path) = text_file() {
+            cache.load_texts(&read_object(&path), now());
+        }
     }
     cache
 }
@@ -187,6 +220,7 @@ impl Cache {
 
     fn forget(&mut self, id: &str) {
         self.published.remove(id);
+        self.views.remove(id);
         let language = self.known.remove(id).map(|s| s.language);
         let channel = self.channel_of.remove(id);
         if let (Some(language), Some(channel)) = (language, channel)
@@ -203,6 +237,45 @@ impl Cache {
         }
     }
 
+    /// Keeps the views and publish day a `/player` answer of `id` gives, in
+    /// any language it was asked in.
+    fn facts_of(&mut self, id: &str, player: &Value) {
+        if let Some(views) = player
+            .pointer("/videoDetails/viewCount")
+            .and_then(Value::as_str)
+            .and_then(|v| v.parse().ok())
+        {
+            self.views.insert(id.to_owned(), views);
+        }
+        if let Some(at) = player
+            .pointer("/microformat/playerMicroformatRenderer/publishDate")
+            .and_then(Value::as_str)
+            .and_then(parse_time)
+        {
+            self.published.insert(id.to_owned(), at);
+        }
+    }
+
+    /// `video` with the views of its answer, exact where a listing may have
+    /// written them in a way read wrongly, and its publish day where the
+    /// listing lacks it.
+    fn give_facts(&self, video: &mut VideoSummary, language: &str) {
+        if video.live || video.starts.is_some() {
+            return;
+        }
+        if let Some(&views) = self.views.get(&video.id)
+            && video.views != Some(views as f64)
+        {
+            video.views = Some(views as f64);
+            video.count = search::format_count(views as f64, language);
+        }
+        if video.published.is_none()
+            && let Some(&at) = self.published.get(&video.id)
+        {
+            video.published = Some(at as f64);
+        }
+    }
+
     /// The language every video heard of `channel` is spoken in, once at
     /// least [CHANNEL_SURE] were; none while that is not plain.
     fn channel_speaks(&self, channel: &str) -> Option<i64> {
@@ -212,6 +285,33 @@ impl Cache {
             (Some((language, count)), None) if *count >= CHANNEL_SURE => Some(*language),
             _ => None,
         }
+    }
+
+    /// Takes the answers in [saved] that were told by texts in the last week.
+    fn load_texts(&mut self, saved: &Map<String, Value>, now: i64) {
+        for (id, value) in saved.iter().take(UNHEARD_KEPT) {
+            let at = value.get("at").and_then(Value::as_i64).unwrap_or(0);
+            let Some(spoken) = Spoken::from_json(value).filter(Spoken::by_text) else {
+                continue;
+            };
+            if at >= now - TEXT_KEPT_FOR {
+                self.text_at.insert(id.clone(), at);
+                self.unheard_order.push_back(id.clone());
+                self.unheard.insert(id.clone(), spoken);
+            }
+        }
+    }
+
+    fn texts(&self) -> String {
+        let mut out = Map::new();
+        for (id, at) in &self.text_at {
+            if let Some(spoken) = self.unheard.get(id) {
+                let mut value = spoken.to_json();
+                value["at"] = json!(at);
+                out.insert(id.clone(), value);
+            }
+        }
+        Value::Object(out).to_string()
     }
 
     fn text(&self) -> String {
@@ -238,11 +338,16 @@ fn changed() {
     std::thread::spawn(|| {
         std::thread::sleep(SAVE_AFTER);
         SAVING.store(false, Ordering::Release);
-        let text = cache().text();
-        if let Some(path) = file()
-            && let Err(e) = write_atomic(&path, &text)
-        {
-            crate::app_warn!("Could not save video languages: {e}");
+        let (heard, told) = {
+            let cache = cache();
+            (cache.text(), cache.texts())
+        };
+        for (path, text) in [(file(), heard), (text_file(), told)] {
+            if let Some(path) = path
+                && let Err(e) = write_atomic(&path, &text)
+            {
+                crate::app_warn!("Could not save video languages: {e}");
+            }
         }
     });
 }
@@ -253,6 +358,33 @@ pub(crate) fn tracks(id: &str) -> Option<Vec<Track>> {
     let cache = cache();
     let (at, tracks) = cache.tracks.get(id)?;
     (at.elapsed() < TRACKS_FOR).then(|| tracks.clone())
+}
+
+/// How many times in a row the other apps may tell nothing before only one
+/// video in as many asks them (`_othersGiveUp`): most videos in many
+/// languages have no automatic captions in any app.
+const OTHERS_GIVE_UP: i32 = 20;
+
+fn told(read: &Read) -> bool {
+    matches!(read.source, "audio" | "captions")
+}
+
+/// An answer with the uploader's title, then one that plays, is the better.
+fn rank(read: &Read) -> u8 {
+    u8::from(!read.title.is_empty()) * 2 + u8::from(read.playable)
+}
+
+fn ask_others(read: &Option<Read>) -> bool {
+    // A title only guessed at is never left to.
+    let whole = read
+        .as_ref()
+        .is_some_and(|r| rank(r) == 3 && r.source != "guess");
+    let mut cache = cache();
+    if !whole || cache.others_told > -OTHERS_GIVE_UP {
+        return true;
+    }
+    cache.others_told -= 1;
+    cache.others_told % OTHERS_GIVE_UP == 0
 }
 
 /// The tracks that are a video's own: no machine translation.
@@ -307,6 +439,15 @@ pub(crate) fn rests() -> bool {
     resting(&cache())
 }
 
+/// Puts on `videos` what their answers said of their views and publish
+/// day, the counts written for `language`.
+pub(crate) fn with_facts(videos: &mut [VideoSummary], language: &str) {
+    let cache = cache();
+    for video in videos {
+        cache.give_facts(video, language);
+    }
+}
+
 /// The language of video `id` of `channel` (empty when the listing gave
 /// none); none when it could not be asked.
 async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
@@ -333,11 +474,42 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
     if player.is_none() && crate::list_lookups::resting() {
         return None;
     }
-    let read = player.as_ref().and_then(spoken_language);
+    let mut read = player.as_ref().and_then(spoken_language);
+    let mut others = Vec::new();
+    // The other apps, when this one does not tell by captions or audio:
+    // YouTube gives them to one app and leaves them out for another.
+    if player.is_some() && !read.as_ref().is_some_and(told) && ask_others(&read) {
+        for app in [App::Tv, App::Web] {
+            let Some(answer) = crate::youtube::player_for_list_as(id, app).await else {
+                continue;
+            };
+            let next = spoken_language(&answer);
+            others.push(answer);
+            if next.as_ref().is_some_and(told) {
+                read = next;
+                cache().others_told = 0;
+                break;
+            }
+            if read.is_some() && next.is_some() {
+                cache().others_told -= 1;
+            }
+            if next.as_ref().map(rank) > read.as_ref().map(rank) {
+                read = next;
+            }
+        }
+    }
     let mut cache = cache();
     answered(&mut cache, read.is_some());
     let (player, read) = (player?, read?);
-    keep_tracks(&mut cache, id, own_tracks(&player));
+    for answer in others.iter().chain([&player]) {
+        cache.facts_of(id, answer);
+    }
+    // An app that lists none may only hold them back.
+    let tracks = std::iter::once(&player)
+        .chain(&others)
+        .map(own_tracks)
+        .find(|t| !t.is_empty());
+    keep_tracks(&mut cache, id, tracks.unwrap_or_default());
     let found = Spoken {
         language: match read.language {
             None => 0,
@@ -365,16 +537,25 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
             && let Some(oldest) = cache.unheard_order.pop_front()
         {
             cache.unheard.remove(&oldest);
+            cache.text_at.remove(&oldest);
+            cache.published.remove(&oldest);
+            cache.views.remove(&oldest);
         }
         cache.unheard_order.push_back(id.to_owned());
         cache.unheard.insert(id.to_owned(), found.clone());
+        if found.by_text() {
+            cache.text_at.insert(id.to_owned(), now());
+            changed();
+        }
     }
     Some(found)
 }
 
 /// What the check made of one video.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct Checked {
+    /// The uploader's own title; empty when the video was not told.
+    pub title: String,
     /// Spoken in the language: kept.
     pub kept: bool,
     /// Told by audio or captions.
@@ -410,6 +591,7 @@ pub(crate) async fn check(video: &VideoSummary, target: i64) -> Checked {
     Checked {
         kept: found.passes(target, &video.title) || by_channel,
         heard: found.heard(),
+        title: found.title,
         ..Checked::default()
     }
 }
@@ -458,5 +640,37 @@ mod tests {
             answered(&mut cache, i % 2 == 0);
         }
         assert!(cache.resting.is_some());
+    }
+
+    #[test]
+    fn a_checked_video_takes_the_views_and_day_of_its_answer() {
+        let mut cache = Cache::default();
+        cache.facts_of(
+            "a",
+            &json!({
+                "videoDetails": {"viewCount": "1200"},
+                "microformat": {"playerMicroformatRenderer": {"publishDate": "1970-01-02T00:00:00Z"}}
+            }),
+        );
+        let mut video = VideoSummary {
+            id: "a".into(),
+            views: Some(1.0),
+            ..VideoSummary::default()
+        };
+        cache.give_facts(&mut video, "en");
+        assert_eq!(video.views, Some(1200.0));
+        assert_eq!(video.count, "1.2K");
+        assert_eq!(video.published, Some(86_400.0));
+    }
+
+    #[test]
+    fn an_answer_told_by_texts_is_kept_a_week() {
+        let saved = json!({
+            "new": {"title": "a", "source": "text", "language": 1, "at": TEXT_KEPT_FOR},
+            "old": {"title": "b", "source": "text", "language": 1, "at": 0},
+        });
+        let mut cache = Cache::default();
+        cache.load_texts(saved.as_object().unwrap(), TEXT_KEPT_FOR + 1);
+        assert_eq!(cache.unheard.keys().collect::<Vec<_>>(), ["new"]);
     }
 }

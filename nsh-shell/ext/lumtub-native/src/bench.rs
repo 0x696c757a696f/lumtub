@@ -39,6 +39,7 @@ impl Bench {
             loudness: None,
             storyboard: None,
             live: None,
+            ended: None,
         });
         Some(Playable {
             source: source as f64,
@@ -50,6 +51,7 @@ impl Bench {
             heatmap: String::new(),
             storyboard: None,
             subtitles: Vec::new(),
+            language: String::new(),
             audio_languages: Vec::new(),
             sound_only: false,
             note: String::new(),

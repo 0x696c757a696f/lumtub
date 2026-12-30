@@ -3,7 +3,9 @@
 // under Translation & AI, kept by Rust and listed after the video's own.
 
 import {signal} from 'nsh';
-import {type Playable, Speech, type Subtitle} from 'lumtub-native';
+import {type Playable, Speech, type Subtitle, Subtitles} from 'lumtub-native';
+import {language} from './l10n';
+import {subtitleLanguage, subtitleOriginal} from './preferences';
 
 /** How often the progress through the audio is read, in milliseconds. */
 const PROGRESS_EVERY = 500;
@@ -20,12 +22,26 @@ export const speechJob = signal<{
   total: number;
 } | null>(null);
 
+/** A subtitle recognized away from the player's panels, for it to show. */
+export const speechShown = signal<{id: string; index: number} | null>(null);
+
+/** Counts the times the translation the player shows grew: what was read
+ * from it is read again. */
+export const subtitlesGrown = signal(0);
+
 /** [playable] of video [id] with its 语音识别 subtitle listed last
  * (`withSpeechSubtitle`). */
 export function withSpeech(id: string, playable: Playable): Playable {
   const speech = found();
   return speech && speech.id === id
-    ? {...playable, subtitles: [...playable.subtitles, speech.subtitle]}
+    ? {
+        ...playable,
+        subtitles: [
+          ...playable.subtitles,
+          speech.subtitle,
+          ...Speech.translations(speech.subtitle.language),
+        ],
+      }
     : playable;
 }
 
@@ -37,7 +53,8 @@ export function useSavedSpeech(id: string, playable: Playable): void {
 }
 
 /** Makes subtitles for video [id] from its audio and lists them; answers
- * their place in the video's subtitles. Rejects with a message to show
+ * the place of the one to show: its translation into the first subtitle's
+ * language, or the track itself (`_showSpeech`). Rejects with a message to show
  * through `trMessage`. */
 export async function recognizeSpeech(
   id: string,
@@ -49,8 +66,21 @@ export async function recognizeSpeech(
     if (stage > 0) speechJob.set({id, stage, done, total});
   }, PROGRESS_EVERY);
   try {
-    found.set({id, subtitle: await Speech.recognize(id, playable.source)});
-    return withSpeech(id, playable).subtitles.length - 1;
+    found.set({
+      id,
+      subtitle: await Speech.recognize(id, playable.source, playable.language),
+    });
+    const list = withSpeech(id, playable).subtitles;
+    const at = playable.subtitles.length;
+    if (subtitleOriginal()) return at;
+    const want =
+      subtitleLanguage() === 'interface' ? language() : subtitleLanguage();
+    const pick = Subtitles.pick(
+      list.slice(at).map(s => s.language),
+      list.slice(at).map(s => s.kind),
+      want,
+    );
+    return pick >= 0 ? at + pick : at;
   } finally {
     clearInterval(timer);
     speechJob.set(null);

@@ -1,6 +1,6 @@
 // What the translation choices come to: the target language, and each
 // language's name in the interface language.
-import {computed, signal} from 'nsh';
+import {signal} from 'nsh';
 import {Languages, Translate} from 'lumtub-native';
 import {language, trMessage} from './l10n';
 import {
@@ -27,17 +27,22 @@ export async function translateForeign(
   try {
     return await Translate.translateForeign(...asked);
   } finally {
-    answers.update(n => n + 1);
+    answered();
   }
+}
+
+/** A service was asked: [standIn] is looked at again. */
+export function answered(): void {
+  answers.update(n => n + 1);
 }
 
 /** Which service translates while the one chosen refuses, as a sentence;
  * empty while it answers (`standInNotice`). */
-export const standIn = computed(() => {
+export function standIn(): string {
   answers();
   translationConfig();
   return trMessage(Translate.standIn() ?? '');
-});
+}
 
 /** The language immersive translation goes into. */
 export function immersiveTarget(): string {

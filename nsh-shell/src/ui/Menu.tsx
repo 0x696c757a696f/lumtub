@@ -1,4 +1,4 @@
-import {type JSX, Text, View} from 'nsh';
+import {computed, type JSX, Text, View} from 'nsh';
 import {
   ContextMenu,
   Menu,
@@ -137,11 +137,12 @@ export function LineMenu(props: {
   children: JSX.Element;
 }) {
   const popup = tvPopup();
+  const look = computed(() => menuLook(tv(), 'origin-top-left'));
   return (
     <ContextMenu
       trigger={props.children}
       style={{flex: 1}}
-      {...menuLook(tv(), 'origin-top-left')}
+      {...look()}
       onOpenChange={e => {
         // A firmer knock as a held finger opens it (`Haptics.menu`).
         if (e.open) knock();
@@ -173,6 +174,9 @@ export function ButtonMenu(props: {
 }) {
   const popup = tvPopup();
   const align = () => props.align ?? 'end';
+  const look = computed(() =>
+    menuLook(tv(), align() === 'end' ? 'origin-top-right' : 'origin-top-left'),
+  );
   return (
     <Menu
       onOpenChange={e => popup(e.open)}
@@ -180,10 +184,7 @@ export function ButtonMenu(props: {
       placement="bottom"
       align={align()}
       offset={-props.height}
-      {...menuLook(
-        tv(),
-        align() === 'end' ? 'origin-top-right' : 'origin-top-left',
-      )}
+      {...look()}
       trigger={props.trigger}
     >
       <MenuBody sheet={tv()} title={props.label}>

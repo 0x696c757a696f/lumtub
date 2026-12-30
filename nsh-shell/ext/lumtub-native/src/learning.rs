@@ -6,7 +6,7 @@
 //! [crate::learning_card]; the page asks `state` for what to show and
 //! polls its `revision` for what changed.
 
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -278,7 +278,7 @@ pub(crate) fn today() -> String {
     clippy::useless_conversion,
     reason = "tm_gmtoff is i32 on 32-bit Android"
 )]
-fn local_offset() -> i64 {
+pub(crate) fn local_offset() -> i64 {
     // SAFETY: `tm` is written by `localtime_r` for a valid time, and read
     // only after it succeeds.
     unsafe {
@@ -292,7 +292,7 @@ fn local_offset() -> i64 {
 }
 
 #[cfg(windows)]
-fn local_offset() -> i64 {
+pub(crate) fn local_offset() -> i64 {
     use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
     // SAFETY: The structure is written by the call.
     unsafe {
@@ -315,7 +315,7 @@ fn local_offset() -> i64 {
     target_os = "ios",
     target_os = "macos"
 )))]
-fn local_offset() -> i64 {
+pub(crate) fn local_offset() -> i64 {
     0
 }
 
@@ -367,6 +367,14 @@ impl State {
     /// The pack's features are on: bought, or in the free trial.
     pub fn unlocked(&self) -> bool {
         self.licensed() || self.trial_total_left() > 0 || self.last_trial_card
+    }
+
+    /// Moves the trial's clock on to the server's `day`.
+    fn see_day(&mut self, day: String) {
+        if !self.licensed() && day > self.trial_seen {
+            self.trial_seen = day;
+            self.save();
+        }
     }
 
     fn trial_today(&self) -> String {
@@ -533,6 +541,7 @@ impl State {
         let json = read_object(&self.settings_file());
         // Nothing kept yet: the defaults hold, the English level's too.
         if json.is_empty() {
+            self.keep_baseline();
             return;
         }
         self.apply_shared(&json);
@@ -592,6 +601,14 @@ impl State {
             }
         }
         self.extra = json;
+        self.keep_baseline();
+    }
+
+    /// The choices as read are no change: only a later one is stamped, so
+    /// that a new device's defaults never win over another's choices.
+    fn keep_baseline(&mut self) {
+        let shared = self.shared();
+        self.extra.extend(shared);
     }
 
     /// The choices every device of the learner shares.
@@ -812,6 +829,13 @@ fn segmenter_of(language: &str) -> Option<String> {
     matches!(language, "ja" | "ko" | "zh").then(|| format!("{language}-segmenter.zip"))
 }
 
+/// Whether pack `at`'s broken segmenter has not been fetched again yet.
+fn first_refetch(at: usize) -> bool {
+    static REFETCHED: Mutex<BTreeSet<usize>> = Mutex::new(BTreeSet::new());
+    let mut refetched = REFETCHED.lock().expect("lock poisoned by a panic");
+    refetched.insert(at)
+}
+
 fn open_segmenter(at: usize) {
     let language = PACKS[at].0;
     let Some(name) = segmenter_of(language) else {
@@ -833,6 +857,10 @@ fn open_segmenter(at: usize) {
             return;
         }
         crate::app_warn!("Could not open the {language} segmenter: {answer}");
+        // One that will not open is fetched again only once a run.
+        if !first_refetch(at) {
+            return;
+        }
     }
     http::runtime().spawn(async move {
         if let Err(e) = download_segmenter(at, &name).await {
@@ -918,6 +946,25 @@ static SUMS: Mutex<Option<(Instant, Arc<SignedSums>)>> = Mutex::new(None);
 
 /// The published SHA256SUMS, checked against its signature. Kept for a few
 /// minutes, as one dictionary's download asks for it several times.
+/// The local day of an HTTP `Date`, such as `Tue, 15 Nov 1994 08:12:31 GMT`,
+/// `offset` seconds east of Greenwich.
+fn http_day(date: &str, offset: i64) -> Option<String> {
+    let mut parts = date.split_whitespace().skip(1);
+    let day: u32 = parts.next()?.parse().ok()?;
+    let month = parts.next()?;
+    let year: u32 = parts.next()?.parse().ok()?;
+    let month = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]
+    .iter()
+    .position(|m| *m == month)?
+        + 1;
+    let time = parts.next()?;
+    let at = parse_time(&format!("{year:04}-{month:02}-{day:02}T{time}"))?;
+    let (year, month, day) = crate::downloads::civil((at + offset).div_euclid(86_400));
+    Some(format!("{year:04}-{month:02}-{day:02}"))
+}
+
 pub(crate) async fn signed_sums() -> Result<Arc<SignedSums>, String> {
     if let Some((at, sums)) = SUMS.lock().expect("lock poisoned by a panic").as_ref()
         && at.elapsed() < Duration::from_secs(300)
@@ -933,6 +980,10 @@ pub(crate) async fn signed_sums() -> Result<Arc<SignedSums>, String> {
             let response = request.send().await.map_err(|e| e.to_string())?;
             if !response.status().is_success() {
                 return Err(format!("{name} HTTP {}", response.status().as_u16()));
+            }
+            let date = response.headers().get(reqwest::header::DATE);
+            if let Some(day) = date.and_then(|d| http_day(d.to_str().ok()?, local_offset())) {
+                state().see_day(day);
             }
             http::read_capped(response)
                 .await
@@ -1071,22 +1122,25 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
         }
         drop(s);
         let previous = PathBuf::from(format!("{}.prev", file.display()));
+        // Unpacked beside the old one, which stays until this has worked.
+        let ready = if sqlite {
+            let unpacked = PathBuf::from(format!("{}.new", file.display()));
+            let written = unpack(&part, &unpacked);
+            let _ = std::fs::remove_file(&part);
+            if let Err(error) = written {
+                let _ = std::fs::remove_file(&unpacked);
+                return Err(error);
+            }
+            unpacked
+        } else {
+            part.clone()
+        };
         if file.exists() {
             let _ = std::fs::rename(&file, &previous);
         }
-        if sqlite {
-            // Unpacked once, then looked up in place.
-            let unpacked = PathBuf::from(format!("{}.new", file.display()));
-            let mut out = std::fs::File::create(&unpacked).map_err(|e| e.to_string())?;
-            let mut input = flate2::read::GzDecoder::new(
-                std::fs::File::open(&part).map_err(|e| e.to_string())?,
-            );
-            std::io::copy(&mut input, &mut out).map_err(|e| e.to_string())?;
-            drop(out);
-            let _ = std::fs::remove_file(&part);
-            std::fs::rename(&unpacked, &file).map_err(|e| e.to_string())?;
-        } else {
-            std::fs::rename(&part, &file).map_err(|e| e.to_string())?;
+        if let Err(e) = std::fs::rename(&ready, &file) {
+            let _ = std::fs::rename(&previous, &file);
+            return Err(e.to_string());
         }
         let _ = std::fs::write(format!("{}.sha256", file.display()), expected);
         Ok(())
@@ -1121,6 +1175,14 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
     }
 }
 
+/// Unpacked once, then looked up in place.
+fn unpack(from: &std::path::Path, to: &std::path::Path) -> Result<(), String> {
+    let mut out = std::fs::File::create(to).map_err(|e| e.to_string())?;
+    let from = std::fs::File::open(from).map_err(|e| e.to_string())?;
+    std::io::copy(&mut flate2::read::GzDecoder::new(from), &mut out).map_err(|e| e.to_string())?;
+    out.sync_all().map_err(|e| e.to_string())
+}
+
 /// Downloads again, in the background, each dictionary on disk whose
 /// published file has changed since (one at a time, a little after start).
 async fn update_all() {
@@ -1137,14 +1199,17 @@ async fn update_all() {
         let Some(expected) = sums.of(name) else {
             continue;
         };
-        let Ok(have) = std::fs::read_to_string(format!("{}.sha256", file.display())) else {
-            continue;
-        };
+        // No sum beside it (rolled back, or copied in): not the published one.
+        let have =
+            std::fs::read_to_string(format!("{}.sha256", file.display())).unwrap_or_default();
         if !file.exists() || have.trim() == expected || !state().unlocked() {
             continue;
         }
         if state().packs[at].state == PackState::Downloading {
             continue;
+        }
+        if crate::ahead::metered() {
+            return;
         }
         crate::app_info!("A newer {} dictionary is out; updating it", language);
         let _ = download_pack(at, true).await;
@@ -1169,7 +1234,7 @@ pub(crate) async fn server() -> Option<String> {
         .await
         .ok()?;
     let text = if answer.status().is_success() {
-        answer.text().await.ok()?
+        http::read_text(answer).await?
     } else {
         return None;
     };
@@ -1268,7 +1333,11 @@ pub(crate) async fn check_in() {
         }
         Activation::Revoked => {
             s.blocked = true;
-            s.stop_reason = "revoked".into();
+            s.stop_reason = if s.last_refunded {
+                "refunded".into()
+            } else {
+                "revoked".into()
+            };
             crate::app_warn!("The learning pack code was revoked");
         }
         Activation::Devices => {
@@ -1372,9 +1441,13 @@ impl Learning {
     pub fn start(chinese_interface: bool) -> LearningState {
         {
             let mut s = state();
+            // Read on every call: the interface's language can change.
+            if s.chinese_interface != chinese_interface {
+                s.chinese_interface = chinese_interface;
+                s.changed();
+            }
             if !s.started {
                 s.started = true;
-                s.chinese_interface = chinese_interface;
                 if let Some(root) = crate::ytdlp::app_root() {
                     s.root = root;
                 }
@@ -1441,8 +1514,10 @@ impl Learning {
 
     /// The names of `language`'s levels, the easiest first; none when it has no scale.
     pub fn level_names(language: String) -> Vec<String> {
-        level_scale(&language).map_or_else(Vec::new, |(names, _)| {
-            names.iter().map(|n| (*n).to_owned()).collect()
+        level_scale(&language).map_or_else(Vec::new, |(names, official)| {
+            // An estimate does not read as an exam's level.
+            let mark = if official { "" } else { "≈ " };
+            names.iter().map(|n| format!("{mark}{n}")).collect()
         })
     }
 
@@ -1831,6 +1906,23 @@ mod tests {
     }
 
     #[test]
+    fn a_new_device_stamps_no_choice_it_did_not_make() {
+        let dir = std::env::temp_dir().join(format!("lumtub-new-{}", std::process::id()));
+        let mut s = State {
+            root: dir.clone(),
+            ..State::default()
+        };
+        s.read_settings();
+        s.save();
+        let file = dir.join("config").join("learning.json");
+        assert_eq!(read_object(&file)["settingsChanged"], 0);
+        s.show_romanization = true;
+        s.save();
+        assert!(read_object(&file)["settingsChanged"].as_i64().unwrap() > 0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn packs_are_kept_where_the_flutter_app_keeps_them() {
         let s = State {
             root: PathBuf::from("/data"),
@@ -1846,5 +1938,20 @@ mod tests {
         );
         assert_eq!(segmenter_of("ja").as_deref(), Some("ja-segmenter.zip"));
         assert_eq!(segmenter_of("en"), None);
+    }
+}
+
+#[cfg(test)]
+mod date_tests {
+    use super::http_day;
+
+    #[test]
+    fn the_day_of_a_server_date() {
+        let day = http_day("Tue, 15 Nov 1994 08:12:31 GMT", 0);
+        assert_eq!(day.as_deref(), Some("1994-11-15"));
+        assert_eq!(http_day("soon", 0), None);
+        // West of Greenwich it is still the day before.
+        let west = http_day("Tue, 15 Nov 1994 03:00:00 GMT", -5 * 3600);
+        assert_eq!(west.as_deref(), Some("1994-11-14"));
     }
 }

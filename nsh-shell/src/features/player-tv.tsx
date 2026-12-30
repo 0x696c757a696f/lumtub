@@ -18,6 +18,8 @@ import {
   tint,
   type,
   VideoSeekBar,
+  type SeekPreview,
+  type SeekSegment,
 } from '../ui';
 import {BAR_EASE} from './player-bars';
 
@@ -112,6 +114,11 @@ export function TvBars(props: {
   length: number;
   time: string;
   marks: number[];
+  /** As the seek bar's: coloured stretches, "most replayed", the preview. */
+  segments?: SeekSegment[];
+  heat?: string;
+  preview?: SeekPreview;
+  labelOf?: (seconds: number) => string;
   hasNext: boolean;
   danmaku: boolean;
   speed: () => TvChoice;
@@ -200,6 +207,10 @@ export function TvBars(props: {
             buffered={props.buffered}
             length={props.length}
             marks={props.marks}
+            segments={props.segments}
+            heat={props.heat}
+            preview={props.preview}
+            labelOf={props.labelOf}
             onSeek={props.onSeek}
           />
           <Text

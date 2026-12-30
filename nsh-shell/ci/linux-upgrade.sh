@@ -6,11 +6,14 @@
 # review/upgrade-data.json and has kept all of it; afterwards this app must
 # start and have the library and the settings, and what the released app
 # kept is unchanged. (upgrade.sh looks at this app's pages on such data.)
+# Then the release before this one, made with NSH too, is updated on the
+# same data.
 #
-#   docker run … ubuntu:22.04 linux-upgrade.sh <released AppImage> <new AppImage>
+#   docker run … ubuntu:22.04 linux-upgrade.sh <released AppImage> <new AppImage> <last release's AppImage>
 set -euo pipefail
 old=$1
 new=$2
+last=$3
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 export XDG_DATA_HOME="$work/share" LIBGL_ALWAYS_SOFTWARE=1 APPIMAGE_EXTRACT_AND_RUN=1
@@ -61,11 +64,25 @@ run
 python3 -I "$here/upgrade.py" lists "$data" > "$work/before"
 [ -s "$work/before" ]
 
-cp "$new" "$work/Lumtub.AppImage.update"
-chmod +x "$work/Lumtub.AppImage.update"
-mv "$work/Lumtub.AppImage.update" "$work/Lumtub.AppImage"
+# The new AppImage in the place of the one there.
+update() {
+  cp "$new" "$work/Lumtub.AppImage.update"
+  chmod +x "$work/Lumtub.AppImage.update"
+  mv "$work/Lumtub.AppImage.update" "$work/Lumtub.AppImage"
+}
+
+update
 run
 storage=$(find "$XDG_DATA_HOME" -name storage.json -o -name storage.log | head -1)
 [ -n "$storage" ] || { echo "::error::This app kept no storage"; exit 1; }
 python3 -I "$here/upgrade.py" check "$(dirname "$storage")"
 python3 -I "$here/upgrade.py" lists "$data" | diff "$work/before" -
+
+rm -rf "$(dirname "${storage:?}")"
+cp "$last" "$work/Lumtub.AppImage"
+chmod +x "$work/Lumtub.AppImage"
+run
+python3 -I "$here/upgrade.py" check "$(dirname "$storage")"
+update
+run
+python3 -I "$here/upgrade.py" check "$(dirname "$storage")"

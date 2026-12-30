@@ -21,6 +21,7 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 use tokio::sync::oneshot;
 
+use crate::channel::ChannelSummary;
 use crate::learning_store::write_atomic;
 use crate::search::{self, VideoSummary};
 use crate::youtube::{on_core, post_innertube, short_tag, web_headers};
@@ -142,6 +143,90 @@ fn filled(video: &VideoSummary, kept: &Kept, language: &str) -> Option<VideoSumm
     (out != *video).then_some(out)
 }
 
+/// How long opening a link waits to learn whether its video is live.
+const AT_ONCE: Duration = Duration::from_secs(4);
+/// The most videos of the history named in one go.
+const NAMED_AT_MOST: usize = 50;
+
+/// What `/player` says of `id` now; none while it is left alone or slow.
+pub(crate) async fn at_once(id: &str) -> Option<Kept> {
+    if resting() {
+        return None;
+    }
+    let kept = tokio::time::timeout(AT_ONCE, by_player(id, now()))
+        .await
+        .ok()?
+        .ok()?;
+    state().book().learnt(id, kept.clone());
+    Some(kept)
+}
+
+/// A linked video's card with whether it is live, else its length, and the
+/// day it came out.
+pub(crate) fn now_known(mut video: VideoSummary, kept: &Kept) -> VideoSummary {
+    video.live = kept.live.as_deref() == Some("is_live");
+    if kept.live.is_none()
+        && let Some(length) = kept.length
+    {
+        video.seconds = Some(length as f64);
+        video.length = search::clock(length as f64);
+    }
+    video.published = kept.published.map(|at| at as f64);
+    video
+}
+
+/// Whether `video` is still the card of a link nothing was learnt about: no
+/// title or channel, or the Flutter app's "YouTube video · id".
+fn unnamed(video: &VideoSummary) -> bool {
+    video.title.trim().is_empty() || video.channel.trim().is_empty() || placeholder(video)
+}
+
+fn placeholder(video: &VideoSummary) -> bool {
+    video.channel_id.is_empty() && video.channel == "YouTube" && video.title.contains(&video.id)
+}
+
+/// `video` with what its watch page says and its card does not; none when
+/// that adds nothing.
+fn detailed(
+    video: &VideoSummary,
+    title: &str,
+    channel: Option<&ChannelSummary>,
+    views: &str,
+    published: Option<f64>,
+    seconds: Option<f64>,
+) -> Option<VideoSummary> {
+    let mut out = video.clone();
+    let placeholder = placeholder(video);
+    if (placeholder || out.title.trim().is_empty()) && !title.is_empty() {
+        out.title = title.to_owned();
+    }
+    if let Some(channel) = channel {
+        if (placeholder || out.channel.trim().is_empty() || out.channel == "YouTube")
+            && !channel.name.is_empty()
+        {
+            out.channel = channel.name.clone();
+        }
+        if out.channel_id.is_empty() {
+            out.channel_id = channel.id.clone();
+        }
+    }
+    if !out.live {
+        if out.seconds.is_none()
+            && let Some(length) = seconds.filter(|s| *s > 0.0)
+        {
+            out.seconds = Some(length);
+            out.length = search::clock(length);
+        }
+        if out.count.is_empty() {
+            out.count = views.to_owned();
+        }
+    }
+    if out.published.is_none() && out.age.is_none() {
+        out.published = published;
+    }
+    (out != *video).then_some(out)
+}
+
 fn of_player(answer: &Value, asked: i64) -> Option<Kept> {
     let facts = Facts::from_player(&answer.to_string());
     Some(Kept {
@@ -152,6 +237,22 @@ fn of_player(answer: &Value, asked: i64) -> Option<Kept> {
         asked,
     })
     .filter(Kept::any)
+}
+
+/// When the stream or premiere `id` is scheduled to start, in seconds
+/// since 1970, when YouTube says.
+pub(crate) async fn scheduled_start(id: &str) -> Option<u64> {
+    let mut headers = pairs(&quick::headers());
+    let mut body = quick::request(id);
+    if let Some(visitor) = crate::visitor::for_start().await {
+        visitor.add(&mut headers, &mut body);
+    }
+    let answer = post_innertube("player", &headers, &body).await.ok()?;
+    answer
+        .pointer("/playabilityStatus/liveStreamability/liveStreamabilityRenderer/offlineSlate/liveStreamOfflineSlateRenderer/scheduledStartTime")?
+        .as_str()?
+        .parse()
+        .ok()
 }
 
 fn pairs(headers: &Value) -> Vec<(String, String)> {
@@ -322,6 +423,16 @@ fn pump() {
 pub struct LiveLook {
     pub live: Vec<String>,
     pub over: Vec<String>,
+    /// The streams and premieres not yet started whose time YouTube says.
+    pub upcoming: Vec<Upcoming>,
+}
+
+/// A stream or premiere and when it is scheduled to start, in seconds
+/// since 1970.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct Upcoming {
+    pub id: String,
+    pub starts: f64,
 }
 
 /// What listings leave out of their videos.
@@ -330,6 +441,47 @@ pub struct VideoFacts;
 
 #[module]
 impl VideoFacts {
+    /// `video`, as kept in the history, completed from its watch page's
+    /// `title`, `channel`, `views` (in short), day and length in `seconds`;
+    /// none when that adds nothing.
+    pub fn from_details(
+        video: VideoSummary,
+        title: String,
+        channel: Option<ChannelSummary>,
+        views: String,
+        published: Option<f64>,
+        seconds: Option<f64>,
+    ) -> Option<VideoSummary> {
+        detailed(&video, &title, channel.as_ref(), &views, published, seconds)
+    }
+
+    /// Those of `videos` kept without a title or channel that YouTube could
+    /// name now, at most 50, asked one at a time.
+    pub async fn name_linked(videos: Vec<VideoSummary>) -> Vec<VideoSummary> {
+        on_core(async move {
+            let mut named = Vec::new();
+            for mut video in videos.into_iter().filter(unnamed).take(NAMED_AT_MOST) {
+                if !search::is_video_id(&video.id) {
+                    continue;
+                }
+                let Some((title, channel)) = crate::link::names(&video.id).await else {
+                    continue;
+                };
+                let placeholder = placeholder(&video);
+                if placeholder || video.title.trim().is_empty() {
+                    video.title = title;
+                }
+                if placeholder || video.channel.trim().is_empty() {
+                    video.channel = channel;
+                }
+                named.push(video);
+            }
+            Ok(named)
+        })
+        .await
+        .unwrap_or_default()
+    }
+
     /// The videos of the Subscriptions feed `videos` to ask
     /// [`VideoFacts::live`] about, in that order: `was`, those live at the
     /// last look, then the newest.
@@ -371,6 +523,14 @@ impl VideoFacts {
                 match kept.live.as_deref() {
                     Some("is_live") => look.live.push(id),
                     None => look.over.push(id),
+                    Some("is_upcoming") => {
+                        if let Some(at) = scheduled_start(&id).await {
+                            look.upcoming.push(Upcoming {
+                                id,
+                                starts: at as f64,
+                            });
+                        }
+                    }
                     Some(_) => {}
                 }
             }
@@ -551,5 +711,36 @@ mod tests {
         assert_eq!(kept.published, parse_time("2026-12-01T16:00:00Z"));
         let refused = serde_json::json!({"playabilityStatus": {"status": "LOGIN_REQUIRED"}});
         assert_eq!(of_player(&refused, 77), None);
+    }
+
+    #[test]
+    fn a_linked_video_is_marked_live_and_completed_from_its_page() {
+        let kept = Kept {
+            length: Some(65),
+            views: None,
+            published: None,
+            live: Some("is_live".into()),
+            asked: 0,
+        };
+        let live = now_known(video(), &kept);
+        assert!(live.live && live.seconds.is_none());
+
+        let mut card = video();
+        (card.title, card.channel, card.count) = (String::new(), String::new(), String::new());
+        let channel = ChannelSummary {
+            id: "UCaaaaaaaaaaaaaaaaaaaaaa".into(),
+            name: "Its channel".into(),
+            avatar: String::new(),
+            subscribers: String::new(),
+        };
+        let full = detailed(&card, "Its title", Some(&channel), "3K", None, Some(65.0))
+            .expect("says more");
+        assert_eq!(
+            (full.title.as_str(), full.channel.as_str()),
+            ("Its title", "Its channel")
+        );
+        assert_eq!((full.channel_id, full.count.as_str()), (channel.id, "3K"));
+        assert_eq!(full.length, "1:05");
+        assert_eq!(detailed(&video(), "Other", None, "", None, None), None);
     }
 }

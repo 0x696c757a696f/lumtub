@@ -257,6 +257,8 @@ fn view(answer: &Value) -> WanderView {
         .filter_map(|key| answer.get(key).and_then(Value::as_array))
         .flatten()
         .filter(|s| s.get("enabled").and_then(Value::as_bool).unwrap_or(false))
+        // What Wander found itself is no collection to choose.
+        .filter(|s| s.get("id").and_then(Value::as_str) != Some("found"))
         .filter_map(|s| {
             let id = s.get("id")?.as_str()?.to_owned();
             let title = s
@@ -346,6 +348,23 @@ fn pick(answer: &Value) -> WanderPick {
     }
 }
 
+/// The most hidden picks passed over in a row.
+const PASSES: usize = 50;
+
+/// Whether [picked] must not be shown: the block rules and filters as they
+/// are now, then its AI label, asked for when not known.
+async fn passed_over(picked: &WanderPick) -> bool {
+    let video = VideoSummary {
+        id: picked.id.clone(),
+        title: picked.title.clone(),
+        channel: picked.channel.clone(),
+        channel_id: picked.channel_id.clone(),
+        live: picked.live,
+        ..summary(&Value::Null)
+    };
+    !crate::filters::keep(&video) || crate::ai_filter::hides_once_asked(&video).await
+}
+
 pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
 ) -> Option<T> {
@@ -404,20 +423,37 @@ impl Wander {
         blocking(work).await.unwrap_or_default()
     }
 
-    /// The next pick of [session], marked shown.
-    pub fn next(session: f64) -> WanderPick {
-        let answer = core(
-            wander::lumtub_wander_next,
-            &json!({ "session": session as u64 }),
-        );
-        let picked = pick(&answer);
-        if picked.kind == "candidate" {
-            core(
-                wander_store::lumtub_wander_shown,
-                &json!({ "video_id": picked.id }),
-            );
-        }
-        picked
+    /// The next pick of [session], marked shown. One the block rules or the
+    /// AI filter hide by now leaves the wander and the next is taken; the
+    /// kind is `empty` when [PASSES] in a row were hidden.
+    pub async fn next(session: f64) -> Result<WanderPick, String> {
+        crate::youtube::on_core(async move {
+            let session = session as u64;
+            for _ in 0..PASSES {
+                let answer = core(wander::lumtub_wander_next, &json!({ "session": session }));
+                let picked = pick(&answer);
+                if picked.kind != "candidate" {
+                    return Ok(picked);
+                }
+                if passed_over(&picked).await {
+                    core(
+                        wander::lumtub_wander_drop,
+                        &json!({ "session": session, "video_id": picked.id }),
+                    );
+                    continue;
+                }
+                core(
+                    wander_store::lumtub_wander_shown,
+                    &json!({ "video_id": picked.id }),
+                );
+                return Ok(picked);
+            }
+            Ok(WanderPick {
+                kind: "empty".into(),
+                ..WanderPick::default()
+            })
+        })
+        .await
     }
 
     /// The collections, for the collections page.
@@ -563,17 +599,30 @@ impl Wander {
         if !TODAY_KINDS.contains(&kind.as_str()) {
             return None;
         }
-        let work = move || {
-            if open().is_null() {
-                return None;
+        crate::youtube::on_core(async move {
+            let mut exclude = blocking(|| (!open().is_null()).then(hidden))
+                .await
+                .flatten()
+                .ok_or_else(|| "Wander is not open".to_owned())?;
+            for _ in 0..PASSES {
+                let answer = core(
+                    wander_store::lumtub_wander_today,
+                    &json!({ "kind": kind, "today": today, "exclude": exclude }),
+                );
+                if answer.get("references").is_none() {
+                    break;
+                }
+                let picked = pick(&answer);
+                if !passed_over(&picked).await {
+                    return Ok(Some(picked));
+                }
+                exclude.push(picked.id);
             }
-            let answer = core(
-                wander_store::lumtub_wander_today,
-                &json!({ "kind": kind, "today": today, "exclude": hidden() }),
-            );
-            (answer.get("references").is_some()).then(|| pick(&answer))
-        };
-        blocking(work).await.flatten()
+            Ok(None)
+        })
+        .await
+        .ok()
+        .flatten()
     }
 }
 

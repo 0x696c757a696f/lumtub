@@ -5,6 +5,7 @@ use nsh_core::prelude::*;
 use lumtub_net::dns;
 
 use crate::proxy::{self, Choice, Security};
+use crate::translate_store::{self, data_file, read_sealed};
 use crate::youtube::on_core;
 
 /// The DNS-over-HTTPS servers offered (lib/encrypted_dns.dart
@@ -133,12 +134,60 @@ pub struct KeyExchange {
     pub post_quantum: bool,
 }
 
+/// Waits before a failed list is read again by itself, in milliseconds,
+/// longer each time.
+const RETRY_MS: [f64; 4] = [5_000.0, 15_000.0, 45_000.0, 120_000.0];
+
+/// What a retry would only make worse, or cannot fix, as errors say it.
+const NO_RETRY: [&str; 7] = [
+    "429",
+    "too many requests",
+    "sign in to confirm",
+    "not a bot",
+    "private video",
+    "unavailable",
+    "isn't available",
+];
+
 /// Network settings.
 #[module]
 pub struct Network;
 
 #[module]
 impl Network {
+    /// How long to wait before a list that failed with `error`, retried
+    /// `tried` times so far, is read again by itself; none when only the
+    /// Retry button should.
+    pub fn retry_after(error: String, tried: f64) -> Option<f64> {
+        let error = error.to_lowercase();
+        if NO_RETRY.iter().any(|words| error.contains(words)) {
+            return None;
+        }
+        RETRY_MS.get(tried as usize).copied()
+    }
+
+    /// Forgets the pairings with AirPlay receivers and deletes the TV-code
+    /// sign-in an earlier version kept.
+    pub fn forget_pairings() {
+        let Some(file) = data_file("airplay-pairings.bin") else {
+            return;
+        };
+        for id in read_sealed(&file).into_iter().flatten().map(|(id, _)| id) {
+            if let Err(e) = crate::cast_airplay::keep(&id, None) {
+                crate::app_error!("Could not forget an AirPlay pairing: {e}");
+            }
+        }
+        let _ = std::fs::remove_file(file);
+        if let Some(file) = data_file("youtube-tv.bin") {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+
+    /// Deletes the API keys of the translation and speech services.
+    pub fn forget_translation_keys() -> Result<(), String> {
+        translate_store::save_keys(Default::default())
+    }
+
     /// `address` as the proxy address it is read as
     /// (`http://127.0.0.1:7890` for `127.0.0.1:7890`); none when it is not
     /// one.
@@ -173,7 +222,11 @@ impl Network {
     /// Keeps yt-dlp to IPv4 as [choice] says (`auto`, `ipv4`, `any`) from
     /// the next run on; false for a choice not offered.
     pub fn set_ip_version(choice: String) -> bool {
-        crate::ip_family::set(&choice)
+        let set = crate::ip_family::set(&choice);
+        if proxy::address().is_none() {
+            crate::ip_family::force_ipv4(false);
+        }
+        set
     }
 
     /// Sends traffic as `mode` says: `"system"` (the system's proxy),
@@ -191,6 +244,7 @@ impl Network {
             },
             _ => return false,
         };
+        proxy::carry_pictures();
         proxy::choose(choice);
         true
     }
@@ -219,9 +273,13 @@ impl Network {
     }
 
     /// The address a DNS-over-HTTPS server typed as [text] is (`https://`
-    /// and `/dns-query` added when missing); none when it is not one.
+    /// and `/dns-query` added when missing); none when it is not one. An
+    /// offered server's id gives its address.
     pub fn dns_address(text: String) -> Option<String> {
-        dns_address(&text)
+        match DNS_SERVERS.iter().find(|(id, ..)| *id == text) {
+            Some((_, url, _)) => Some((*url).to_owned()),
+            None => dns_address(&text),
+        }
     }
 
     /// Looks www.youtube.com up over the server [dns] (or the address
@@ -325,5 +383,14 @@ mod tests {
         );
         assert_eq!(address("http://dns.example.com"), None);
         assert_eq!(address("  "), None);
+    }
+
+    #[test]
+    fn a_failed_list_waits_longer_each_time_and_a_refusal_is_left() {
+        let after = |error: &str, tried| Network::retry_after(error.into(), tried);
+        assert_eq!(after("Couldn't connect.", 0.0), Some(5_000.0));
+        assert_eq!(after("Couldn't connect.", 3.0), Some(120_000.0));
+        assert_eq!(after("Couldn't connect.", 4.0), None);
+        assert_eq!(after("Too many requests; try again later", 0.0), None);
     }
 }

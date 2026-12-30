@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use lumtub_settings::learning_sync::iso_ms;
 pub(crate) use lumtub_settings::learning_sync::iso_of;
 use serde_json::{Map, Value, json};
-use sha2::{Digest, Sha256};
+use sha1::{Digest, Sha1};
 
 use crate::learning_license::hex;
 
@@ -88,7 +88,7 @@ pub(crate) fn word_key(word: &Word) -> String {
     if !text("key").is_empty() {
         return text("key").to_owned();
     }
-    let digest = Sha256::digest(text("word").trim().as_bytes());
+    let digest = Sha1::digest(text("word").trim().as_bytes());
     format!("{language}:s:{}", &hex(&digest)[..16])
 }
 
@@ -117,6 +117,7 @@ impl Book {
             ..Book::default()
         };
         let json = read_object(&book.file);
+        let mut keyed = false;
         if let Some(Value::Array(list)) = json.get("words") {
             for item in list {
                 let Value::Object(word) = item else { continue };
@@ -135,6 +136,14 @@ impl Book {
                 {
                     word.insert("language".into(), "zh".into());
                 }
+                // The merge of the devices reads a line's key from its entry.
+                if word.get("kind").and_then(Value::as_str) == Some(SENTENCE)
+                    && word.get("key").is_none()
+                {
+                    let key = word_key(&word);
+                    word.insert("key".into(), key.into());
+                    keyed = true;
+                }
                 if book.keys.insert(word_key(&word)) {
                     book.words.push(word);
                 }
@@ -146,6 +155,9 @@ impl Book {
                     book.removed.insert(key.clone(), at);
                 }
             }
+        }
+        if keyed && let Err(e) = book.save() {
+            crate::app_error!("Could not save the vocabulary book: {e}");
         }
         book
     }
@@ -719,6 +731,21 @@ pub(crate) struct Event {
     pub time: i64,
     pub sign: &'static str,
     pub skill: Option<&'static str>,
+    /// The event as its file holds it, encoded once.
+    row: String,
+}
+
+impl Event {
+    fn new(key: &str, time: i64, sign: &'static str, skill: Option<&'static str>) -> Event {
+        let row = json!({"k": key, "t": time, "kind": sign, "skill": skill.unwrap_or("both")});
+        Event {
+            key: key.to_owned(),
+            time,
+            sign,
+            skill,
+            row: row.to_string(),
+        }
+    }
 }
 
 /// What the learner's signs say about each word (`learner.json`).
@@ -765,12 +792,7 @@ impl Learner {
             Some("listen") => Some("listen"),
             _ => None,
         };
-        Some(Event {
-            key: key.to_owned(),
-            time,
-            sign,
-            skill,
-        })
+        Some(Event::new(key, time, sign, skill))
     }
 
     fn apply(&mut self, e: &Event) {
@@ -816,12 +838,7 @@ impl Learner {
         {
             return false;
         }
-        let event = Event {
-            key: key.to_owned(),
-            time,
-            sign,
-            skill,
-        };
+        let event = Event::new(key, time, sign, skill);
         self.apply(&event);
         self.events.push(event);
         if self.events.len() > KEEP {
@@ -831,12 +848,8 @@ impl Learner {
     }
 
     pub fn save_text(&self) -> String {
-        let rows: Vec<Value> = self
-            .events
-            .iter()
-            .map(|e| json!({"k": e.key, "t": e.time, "kind": e.sign, "skill": e.skill.unwrap_or("both")}))
-            .collect();
-        json!({"version": 1, "events": rows}).to_string()
+        let rows: Vec<&str> = self.events.iter().map(|e| e.row.as_str()).collect();
+        format!(r#"{{"events":[{}],"version":1}}"#, rows.join(","))
     }
 }
 

@@ -4,8 +4,10 @@
 // own sound and the way back to its moment.
 import {signal, Text, type TextStyle, View} from 'nsh';
 import {type BookCard, ReviewText, WordMedia} from 'lumtub-native';
+import {wordFace} from '../app/appearance';
 import {clockOf} from '../app/clock';
 import {tr} from '../app/l10n';
+import {linePlayer} from '../app/line-player';
 import {watchMoment} from '../app/learning-study';
 import {Button, display, inkOf, Modal, onPage, space, type} from '../ui';
 import {LineSound} from './line-sound';
@@ -66,7 +68,11 @@ export function SavedWordCard(props: {
           <If when={!card().line}>
             <Text
               class="text-foreground select-text"
-              style={{fontSize: display.sm, fontWeight: '700'}}
+              style={{
+                fontSize: display.sm,
+                fontWeight: '700',
+                fontFamily: wordFace(card().language),
+              }}
             >
               {card().word}
             </Text>
@@ -90,6 +96,7 @@ export function SavedWordCard(props: {
           underline
           style={{
             color: onPage.ink,
+            fontFamily: wordFace(card().language),
             fontSize: type.title,
             lineHeight: type.title * 1.6,
           }}
@@ -144,7 +151,12 @@ export function SavedWordCard(props: {
 }
 
 /** Plays the line of [card] as it was said, when it was kept. */
-export const hearCard = (card: BookCard) => WordMedia.play(card.key, 100);
+export function hearCard(card: BookCard) {
+  // A video playing, in the mini player too, waits under the line.
+  const player = linePlayer();
+  if (player?.playing()) player.pause(true);
+  return WordMedia.play(card.key, 100);
+}
 
 const open = signal<BookCard | undefined>(undefined);
 

@@ -190,7 +190,7 @@ impl Queue {
 
     /// What plays once the video ends, by the play `order` (`_playAfterEnd`),
     /// named as [Queue::next] does, or `first`, the first of the `listed`
-    /// list, to go round again.
+    /// list, to go round again, or `replay`, the video from its start.
     pub fn after_end(
         order: String,
         queued: f64,
@@ -204,7 +204,9 @@ impl Queue {
         match order.as_str() {
             "listOrder" if up_next > 0.0 => "next".into(),
             "listCycle" if up_next > 0.0 => "next".into(),
-            "listCycle" if listed > 0.0 => "first".into(),
+            "listCycle" if listed > 1.0 => "first".into(),
+            // Alone, or in no list: the video itself goes round.
+            "listCycle" => "replay".into(),
             "autoPlayRelated" => Self::next(queued, up_next, related),
             _ => "none".into(),
         }
@@ -393,7 +395,8 @@ mod tests {
         assert_eq!(after("listOrder", 0.0, 1.0, 5.0, 1.0), "next");
         assert_eq!(after("listOrder", 0.0, 0.0, 5.0, 1.0), "none");
         assert_eq!(after("listCycle", 0.0, 0.0, 5.0, 1.0), "first");
-        assert_eq!(after("listCycle", 0.0, 0.0, 0.0, 1.0), "none");
+        assert_eq!(after("listCycle", 0.0, 0.0, 0.0, 1.0), "replay");
+        assert_eq!(after("listCycle", 0.0, 0.0, 1.0, 1.0), "replay");
         assert_eq!(after("autoPlayRelated", 0.0, 0.0, 5.0, 2.0), "related");
         assert_eq!(after("autoPlayRelated", 0.0, 2.0, 5.0, 2.0), "next");
     }

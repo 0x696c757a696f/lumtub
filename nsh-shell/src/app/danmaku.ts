@@ -35,8 +35,14 @@ export function flyBullets(o: {
   command: (name: string, args: object) => void;
 }): void {
   const moments = signal<ChatLine[]>([]);
-  const add = (lines: ChatLine[]) =>
-    lines.length > 0 && o.command('danmakuAdd', {messages: lines.map(bullet)});
+  // The player takes this many at once; a long replay goes in pieces.
+  const most = 2000;
+  const add = (lines: ChatLine[]) => {
+    for (let at = 0; at < lines.length; at += most)
+      o.command('danmakuAdd', {
+        messages: lines.slice(at, at + most).map(bullet),
+      });
+  };
   const wanted = () => danmaku().enabled && (o.chat() || danmaku().comments);
   // The comments are read once, the first time they are wanted.
   let read = false;
@@ -77,6 +83,10 @@ export function flyBullets(o: {
   });
   effect(() => {
     const {lines} = o.feed.fresh();
-    if (untracked(wanted) && untracked(o.chat)) add(lines);
+    // A live chat's first batch was said before it was opened: not flown.
+    const backlog = untracked(
+      () => !o.feed.replay() && o.feed.messages()[0]?.id === lines[0]?.id,
+    );
+    if (untracked(wanted) && untracked(o.chat) && !backlog) add(lines);
   });
 }

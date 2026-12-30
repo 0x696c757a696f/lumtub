@@ -5,10 +5,11 @@
 //! not, as it was opened on purpose. The rules are also kept here as the
 //! app stores them, with what each change to them does.
 
+use lumtub_extractor::filter::fold_name;
 use lumtub_extractor::filter::{ShortInfo, is_short};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{OnceLock, RwLock};
 
 use crate::block_lists::BlockLists;
@@ -74,7 +75,8 @@ pub(crate) fn keep_searched(video: &VideoSummary, query: &str) -> bool {
 pub(crate) fn keep_followed(video: &VideoSummary) -> bool {
     let rules = rules().read().expect("lock poisoned by a panic");
     if rules.followed_too {
-        allowed(&rules, video) && !crate::block_lists::blocks(video)
+        // Block lists leave followed channels in Subscriptions.
+        allowed(&rules, video)
     } else {
         !blocked(&rules, video)
     }
@@ -94,8 +96,33 @@ pub(crate) fn keep_commenter(author: &str, id: Option<&str>) -> bool {
 
 fn commenter_blocked(rules: &Rules, author: &str, id: Option<&str>) -> bool {
     id.is_some_and(|id| rules.channel_ids.contains(id))
-        || (!rules.typed_names.is_empty()
-            && rules.typed_names.contains(author.to_lowercase().as_str()))
+        || (!rules.typed_names.is_empty() && rules.typed_names.contains(fold_name(author).as_str()))
+}
+
+/// The most ids remembered as Shorts; the oldest leave first.
+const MAX_SHORTS: usize = 10_000;
+
+/// The videos a list showed as Shorts (a /shorts/ address or #shorts in
+/// the description), which their rows do not say.
+static SHORTS: std::sync::LazyLock<std::sync::Mutex<(HashSet<String>, VecDeque<String>)>> =
+    std::sync::LazyLock::new(Default::default);
+
+pub(crate) fn note_short(id: &str) {
+    let mut shorts = SHORTS.lock().expect("lock poisoned by a panic");
+    let (ids, order) = &mut *shorts;
+    if ids.insert(id.to_owned()) {
+        order.push_back(id.to_owned());
+        if order.len() > MAX_SHORTS
+            && let Some(old) = order.pop_front()
+        {
+            ids.remove(&old);
+        }
+    }
+}
+
+pub(crate) fn listed_short(id: &str) -> bool {
+    let shorts = SHORTS.lock().expect("lock poisoned by a panic");
+    shorts.0.contains(id)
 }
 
 fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
@@ -104,7 +131,7 @@ fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
         || (!rules.typed_names.is_empty()
             && rules
                 .typed_names
-                .contains(video.channel.trim().to_lowercase().as_str()))
+                .contains(fold_name(video.channel.trim()).as_str()))
 }
 
 fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
@@ -112,7 +139,7 @@ fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
         return false;
     }
     if !rules.keywords.is_empty() {
-        let title = video.title.to_lowercase();
+        let title = fold_name(&video.title);
         if rules.keywords.iter().any(|k| title.contains(k.as_str())) {
             return false;
         }
@@ -125,6 +152,7 @@ fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
         let info = ShortInfo {
             text: video.title.clone(),
             duration: seconds.map(|s| s as i64),
+            listed: listed_short(&video.id),
             ..ShortInfo::default()
         };
         if is_short(&info) {
@@ -409,9 +437,9 @@ impl Filters {
         let next = Rules {
             channel_ids: texts(channel_ids).collect(),
             channel_names: texts(channel_names).collect(),
-            typed_names: texts(typed_names).map(|n| n.to_lowercase()).collect(),
+            typed_names: texts(typed_names).map(|n| fold_name(&n)).collect(),
             unrecommended: texts(unrecommended).collect(),
-            keywords: texts(keywords).map(|k| k.to_lowercase()).collect(),
+            keywords: texts(keywords).map(|k| fold_name(&k)).collect(),
             hide_shorts,
             hide_members,
             min_seconds: min_minutes * 60.0,
@@ -559,10 +587,10 @@ impl Filters {
         }
         let id = channel_id(typed).unwrap_or_default();
         let added = if id.is_empty() {
-            let lower = typed.to_lowercase();
+            let lower = fold_name(typed);
             let there = channels
                 .iter()
-                .any(|c| c.id.is_empty() && c.name.to_lowercase() == lower);
+                .any(|c| c.id.is_empty() && fold_name(&c.name) == lower);
             (!there && channels.len() < MAX_ITEMS).then(|| {
                 let mut channels = channels;
                 channels.push(channel("", typed));
@@ -582,11 +610,11 @@ impl Filters {
     /// there already.
     pub fn add_keyword(keywords: Vec<String>, word: String) -> Option<Vec<String>> {
         let kept = word.trim();
-        let lower = kept.to_lowercase();
+        let lower = fold_name(kept);
         if kept.is_empty()
             || !fits(kept)
             || keywords.len() >= MAX_ITEMS
-            || keywords.iter().any(|k| k.to_lowercase() == lower)
+            || keywords.iter().any(|k| fold_name(k) == lower)
         {
             return None;
         }

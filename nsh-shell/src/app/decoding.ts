@@ -6,7 +6,7 @@
 import {signal, Storage} from 'nsh';
 import {Formats} from 'lumtub-native';
 import {tr} from './l10n';
-import {say} from './say';
+import {queueSay, say} from './say';
 import type {PlayerFigures} from '../features/player-stats';
 
 /** How long the long note stays, in milliseconds. */
@@ -65,7 +65,7 @@ const TOLD_KEY = 'softwareQualityTold';
 export async function noteSoftwareQuality(): Promise<void> {
   if ((await Storage.getItem(TOLD_KEY)) === 'true') return;
   await Storage.setItem(TOLD_KEY, 'true');
-  say(
+  queueSay(
     tr(
       "Automatic quality stays at 1080p: this device can't decode VP9 or AV1 in hardware, and YouTube has nothing else above 1080p. You can still pick a higher quality or Quality first; it is then decoded in software, which uses more battery and gets warmer.",
     ),

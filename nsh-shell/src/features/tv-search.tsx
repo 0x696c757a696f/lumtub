@@ -3,7 +3,7 @@
 // TV's own keyboard, whose microphone does voice search on Android TV. One
 // OK on a recent search searches it.
 
-import {signal, Text, token, View, type ViewRef} from 'nsh';
+import {Scroll, signal, Text, token, View, type ViewRef} from 'nsh';
 import {tr} from '../app/l10n';
 import {openLink} from '../app/links';
 import {navigate} from '../app/nav';
@@ -189,18 +189,33 @@ export function TvSearch() {
           gap: KEY_GAP,
         }}
       >
-        <TextInput
-          look="tv"
-          ref={node => (field = node)}
-          value={text()}
-          placeholder={tr('Search YouTube')}
-          accessibilityLabel={tr('Search YouTube')}
-          focusable={false}
-          returnKeyType="search"
-          onChange={e => text.set(e.value)}
-          onSubmit={() => search()}
-          style={{marginBottom: space.md}}
-        />
+        <View>
+          <TextInput
+            look="tv"
+            ref={node => (field = node)}
+            value={text()}
+            placeholder={tr('Search YouTube')}
+            accessibilityLabel={tr('Search YouTube')}
+            focusable={false}
+            returnKeyType="search"
+            onChange={e => text.set(e.value)}
+            onSubmit={() => search()}
+            style={{marginBottom: space.md, paddingLeft: space.lg + 36}}
+          />
+          <View
+            accessible={false}
+            style={{
+              position: 'absolute',
+              left: space.lg,
+              top: 0,
+              height: TV.focusMin,
+              justifyContent: 'center',
+              pointerEvents: 'none',
+            }}
+          >
+            <Icon name="magnifyingGlass" size={24} tone="muted-foreground" />
+          </View>
+        </View>
         {rows.map((row, r) => (
           <View style={{flexDirection: 'row', gap: KEY_GAP}}>
             {[...row].map((key, c) => (
@@ -238,21 +253,27 @@ export function TvSearch() {
           />
         </View>
       </View>
-      <View style={{flex: 1, gap: space.sm}}>
+      <View style={{flex: 1}}>
         <If when={options().length > 0}>
-          <Text class="text-muted-foreground" style={{fontSize: type.title}}>
+          <Text
+            class="text-muted-foreground"
+            style={{fontSize: type.title, marginBottom: space.sm}}
+          >
             {text().trim() ? tr('Suggestions') : tr('Recent searches')}
           </Text>
         </If>
-        <Each of={options()}>
-          {q => (
-            <Recent
-              text={q().text}
-              recent={q().recent}
-              onPress={() => search(q().text)}
-            />
-          )}
-        </Each>
+        {/* All of them are reached where the screen is low. */}
+        <Scroll style={{flex: 1}} scrollbar={false}>
+          <Each of={options()}>
+            {q => (
+              <Recent
+                text={q().text}
+                recent={q().recent}
+                onPress={() => search(q().text)}
+              />
+            )}
+          </Each>
+        </Scroll>
       </View>
     </View>
   );

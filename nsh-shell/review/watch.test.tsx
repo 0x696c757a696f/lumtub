@@ -126,7 +126,6 @@ test('keys changed in Settings drive the player, and lights off dims the page', 
 test('with the lights off the way back and the room beside the picture are dark too', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Lights off (B)');
-  expect(app.count('id:dark')).toBe(0);
   await app.keyboard.press('b');
   await app.waitFor('label:Lights on (B)');
   const picture = app.layout('id:picture')!;
@@ -328,7 +327,7 @@ test('the video moves beside an open panel and back as it closes', async () => {
   await app.waitUntil(() => video().x + video().width === 700);
   expect(video().x).toBe(before.x);
   // The wider subtitle panel in its place, while it slides away.
-  await app.press('label:Subtitles');
+  await app.press('label:Subtitles >> nth=0');
   await app.waitUntil(() => video().x + video().width === 520);
   await app.waitFor('label:Keep window on top', {state: 'gone'});
   await app.keyboard.press('escape');
@@ -355,7 +354,7 @@ test('Subtitles in More settings opens the subtitle panel, and from there the st
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:More settings');
   await app.press('label:More settings');
-  await app.press('label:Subtitles');
+  await app.press('label:Subtitles >> nth=0');
   await app.waitFor('label:Keep window on top', {state: 'gone'});
   await app.press('label:Subtitle settings');
   await app.waitFor('text:Restore default style');
@@ -1059,15 +1058,16 @@ test('a digit key jumps to that tenth of the video', async () => {
 test('a mouse button held on the playing picture doubles the speed and is no click', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');
+  const hold = () => app.drag('id:picture-press', {x: 0, y: 0}, {hold: 700});
   // Not playing: a hold changes nothing.
-  await app.longPress('id:picture-press');
+  await hold();
   expect(app.shows('text:Playing at 2x')).toBe(false);
   expect(app.shows('label:Play (Space)')).toBe(true);
   await app.nativeEvent('label:Test video >> nth=0', 'state', {
     state: 'playing',
   });
   await app.waitFor('label:Pause (Space)');
-  await app.longPress('id:picture-press');
+  await hold();
   await app.waitFor('text:Playing at 2x');
   // Letting go did not pause it, as a click would have.
   expect(app.shows('label:Pause (Space)')).toBe(true);

@@ -267,6 +267,11 @@ async fn update(force: bool) -> Result<(), String> {
     let signature = tokio::time::timeout(Duration::from_secs(30), get("lists.json.sig"))
         .await
         .map_err(|_| "timed out".to_owned())??;
+    if lists_update::kept_signature(&folder).as_ref() == Some(&signature) {
+        crate::app_info!("block lists are up to date");
+        std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        return std::fs::write(checked, b"").map_err(|e| e.to_string());
+    }
     let json = tokio::time::timeout(Duration::from_secs(120), get("lists.json"))
         .await
         .map_err(|_| "timed out".to_owned())??;

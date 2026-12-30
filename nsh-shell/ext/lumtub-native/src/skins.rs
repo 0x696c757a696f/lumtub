@@ -34,6 +34,68 @@ fn side_of(id: &str, dark: bool) -> Option<Value> {
     Some(side)
 }
 
+/// The families the fonts of the user's skins were registered under, by the
+/// skin's name for each and its file as it was (length and time).
+static FONTS: Mutex<Vec<(String, String, String)>> = Mutex::new(Vec::new());
+
+/// The most font files a skin may name, the largest one read, and the most
+/// kept in [FONTS] (the oldest leaves first).
+const MAX_SKIN_FONTS: usize = 8;
+const MAX_FONT: u64 = 20 << 20;
+const MAX_KEPT_FONTS: usize = 64;
+
+/// The fonts `skin` names as files inside [folder]: its name for each, the
+/// file, and what changes when the file does.
+fn font_files(skin: &Value, folder: &std::path::Path) -> Vec<(String, PathBuf, String)> {
+    let Some(named) = skin.get("fonts").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    let Ok(root) = folder.canonicalize() else {
+        return Vec::new();
+    };
+    named
+        .iter()
+        .take(MAX_SKIN_FONTS)
+        .filter_map(|(name, file)| {
+            let path = root.join(file.as_str()?).canonicalize().ok()?;
+            let meta = std::fs::metadata(&path).ok()?;
+            let inside = path.starts_with(&root) && meta.is_file() && meta.len() <= MAX_FONT;
+            let version = format!(
+                "{}\n{}\n{:?}",
+                path.display(),
+                meta.len(),
+                meta.modified().ok()
+            );
+            inside.then(|| (name.clone(), path, version))
+        })
+        .collect()
+}
+
+/// [source] with the fonts it takes from files named as they were
+/// registered.
+fn with_own_fonts(source: &str, families: &[(String, String, String)]) -> Option<String> {
+    let mut skin = skin_tsx::read(source).ok()?;
+    for (group, keys) in [
+        ("text", &["font", "displayFont", "monoFont"][..]),
+        ("logo", &["font"][..]),
+        ("player", &["lcdFont"][..]),
+    ] {
+        let Some(map) = skin.get_mut(group).and_then(Value::as_object_mut) else {
+            continue;
+        };
+        for &key in keys {
+            let Some(name) = map.get(key).and_then(Value::as_str) else {
+                continue;
+            };
+            // The newest version of the file wins.
+            if let Some((_, _, family)) = families.iter().rev().find(|(n, _, _)| n == name) {
+                map.insert(key.to_owned(), Value::String(family.clone()));
+            }
+        }
+    }
+    Some(skin.to_string())
+}
+
 /// The light or the dark side of skin `id`, read anew.
 fn read_side(id: &str, dark: bool) -> Option<Value> {
     let (mut side, dark) = own_side(id, dark)?;
@@ -55,13 +117,14 @@ fn own_side(id: &str, dark: bool) -> Option<(Value, bool)> {
 }
 
 /// A picture skin `id` keeps in its folder: a user's skin's from its
-/// folder (a file name only, no path), a built-in one's from the app.
+/// folder (any file inside it), a built-in one's from the app.
 fn picture(id: &str, name: &str) -> Option<Cow<'static, [u8]>> {
     if let Some(folder) = user_folder_of(id) {
-        if name.contains(['/', '\\']) || name.starts_with('.') {
+        let root = folder.canonicalize().ok()?;
+        let path = root.join(name).canonicalize().ok()?;
+        if !path.starts_with(&root) {
             return None;
         }
-        let path = folder.join(name);
         let size = std::fs::metadata(&path).ok()?.len();
         return (size <= MAX_PICTURE)
             .then(|| std::fs::read(path).ok())
@@ -103,17 +166,31 @@ fn skins_folder() -> Option<PathBuf> {
     Some(crate::ytdlp::app_root()?.join("skins"))
 }
 
-/// The newest change in the skins folder: of any folder or file one deep.
+/// The most files looked at for changes in the skins folder.
+const MAX_STAMPED: usize = 2000;
+
+/// The newest change in the skins folder: of any folder or file in it,
+/// pictures in a skin's subfolders included.
 fn folder_stamp(folder: &std::path::Path) -> Option<SystemTime> {
     let mut newest = std::fs::metadata(folder).ok()?.modified().ok()?;
-    for entry in std::fs::read_dir(folder).ok()?.flatten() {
-        let mut look = |path: &std::path::Path| {
-            if let Ok(t) = std::fs::metadata(path).and_then(|m| m.modified()) {
+    let mut left = MAX_STAMPED;
+    let mut folders = vec![(folder.to_owned(), 0)];
+    while let Some((folder, depth)) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(folder) else {
+            continue;
+        };
+        for entry in entries.flatten().take(left) {
+            left -= 1;
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            if let Ok(t) = meta.modified() {
                 newest = newest.max(t);
             }
-        };
-        look(&entry.path());
-        look(&entry.path().join("skin.jsonc"));
+            if meta.is_dir() && depth < 3 {
+                folders.push((entry.path(), depth + 1));
+            }
+        }
     }
     Some(newest)
 }
@@ -490,6 +567,17 @@ fn source(id: &str) -> Option<Cow<'static, str>> {
 #[module]
 pub struct Skins;
 
+fn preview_of(id: &str, dark: bool, width: f64, height: f64) -> String {
+    if id.is_empty() {
+        return skin_paint::legacy_preview(width, height);
+    }
+    own_side(id, dark)
+        .and_then(|(side, dark)| {
+            skin_paint::preview(&side, dark, width, height, &|name| picture(id, name))
+        })
+        .unwrap_or_default()
+}
+
 #[module]
 impl Skins {
     /// Draws the skins for this device, with its `overrides`: a TV (`tv`),
@@ -620,17 +708,35 @@ impl Skins {
         refresh_user()
     }
 
-    /// The user's skin folders that could not be read, with why.
+    /// The user's skin folders that could not be read, with why, and what
+    /// is wrong inside those that load.
     pub fn problems() -> Vec<SkinProblem> {
         refresh_user();
         with_user(|u| {
-            u.errors
-                .iter()
-                .map(|(name, text)| SkinProblem {
+            let unread = u.errors.iter().map(|(name, text)| SkinProblem {
+                name: name.clone(),
+                text: text.clone(),
+            });
+            let inside = u.skins.iter().flat_map(|s| {
+                let mut lines: Vec<String> = Vec::new();
+                if let Ok(skin) = skin_tsx::read(&s.source) {
+                    for mode in ["light", "dark"] {
+                        let side = skin_tsx::side(&skin, device(), mode);
+                        for line in crate::skin_check::warnings(&side) {
+                            if !lines.contains(&line) {
+                                lines.push(line);
+                            }
+                        }
+                    }
+                }
+                lines.truncate(20);
+                let name = s.folder.display().to_string();
+                lines.into_iter().map(move |text| SkinProblem {
                     name: name.clone(),
-                    text: text.clone(),
+                    text,
                 })
-                .collect()
+            });
+            unread.chain(inside).collect()
         })
     }
 
@@ -658,15 +764,14 @@ impl Skins {
     /// Skin `id` drawn as a tiny window `width` × `height` points (its
     /// background, bars, a card and two buttons: `SkinCard`), in the light
     /// or the dark appearance, as an SVG document. It keeps the skin's own
-    /// colours whatever accent is chosen.
-    pub fn preview(id: String, dark: bool, width: f64, height: f64) -> String {
-        if id.is_empty() {
-            return skin_paint::legacy_preview(width, height);
-        }
-        own_side(&id, dark)
-            .and_then(|(side, dark)| {
-                skin_paint::preview(&side, dark, width, height, &|name| picture(&id, name))
-            })
+    /// colours whatever accent is chosen. Drawn off the UI thread, two at a
+    /// time: a page shows a hundred.
+    pub async fn preview(id: String, dark: bool, width: f64, height: f64) -> String {
+        static DRAWING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+        let _turn = DRAWING.acquire().await;
+        lumtub_net::http::runtime()
+            .spawn_blocking(move || preview_of(&id, dark, width, height))
+            .await
             .unwrap_or_default()
     }
 
@@ -685,8 +790,9 @@ impl Skins {
         let source = source(&id).ok_or_else(|| format!("No skin is called {id}."))?;
         let font: String = font.chars().take(64).collect();
         let language: String = language.chars().take(35).collect();
-        let theme = skin_theme::theme(
-            &source,
+        let own = with_own_fonts(&source, &FONTS.lock().expect("lock poisoned by a panic"));
+        let mut theme = skin_theme::theme(
+            own.as_deref().unwrap_or(&source),
             &font,
             &language,
             &font_packs::downloaded(),
@@ -694,7 +800,54 @@ impl Skins {
             pure_black,
         )
         .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
+        if crate::system_access::high_contrast() {
+            crate::system_access::contrasted(&mut theme);
+        }
         Ok(theme.to_string())
+    }
+
+    /// Registers the fonts the user's skin `id` brings as files (skin.jsonc
+    /// `fonts`); true when one is new, so that the theme is applied again.
+    pub async fn load_fonts(id: String) -> bool {
+        let Some(folder) = user_folder_of(&id) else {
+            return false;
+        };
+        let Some(source) = source(&id) else {
+            return false;
+        };
+        let Ok(skin) = skin_tsx::read(&source) else {
+            return false;
+        };
+        let known: Vec<String> = FONTS
+            .lock()
+            .expect("lock poisoned by a panic")
+            .iter()
+            .map(|(_, version, _)| version.clone())
+            .collect();
+        let read = lumtub_net::http::runtime().spawn_blocking(move || {
+            font_files(&skin, &folder)
+                .into_iter()
+                .filter(|(_, _, version)| !known.contains(version))
+                .filter_map(|(name, path, version)| {
+                    Some((name, version, std::fs::read(path).ok()?))
+                })
+                .collect::<Vec<_>>()
+        });
+        let mut more = false;
+        for (name, version, data) in read.await.unwrap_or_default() {
+            match register_font(data).await {
+                Ok(family) => {
+                    let mut kept = FONTS.lock().expect("lock poisoned by a panic");
+                    if kept.len() >= MAX_KEPT_FONTS {
+                        kept.remove(0);
+                    }
+                    kept.push((name, version, family));
+                    more = true;
+                }
+                Err(reason) => crate::app_warn!("Could not load a skin's font: {reason}"),
+            }
+        }
+        more
     }
 
     /// The fill of skin `id`'s `part` (`window`, `titleBar`, `menuBar`,
@@ -715,7 +868,19 @@ impl Skins {
         plain: bool,
     ) -> String {
         side_of(&id, dark)
-            .and_then(|side| skin_paint::surface(&side, &part))
+            .and_then(|side| {
+                let mut s = skin_paint::surface(&side, &part)?;
+                // The shine follows the corners the theme rounds the box by.
+                let shape = match part.split(':').next() {
+                    Some("card" | "panel") => "/shape/cardRadius",
+                    _ => "/shape/controlRadius",
+                };
+                if !s.contains_key("radius") {
+                    let radius = side.pointer(shape).cloned().unwrap_or_else(|| 6.0.into());
+                    s.insert("shineRadius".into(), radius);
+                }
+                Some(s)
+            })
             .and_then(|s| {
                 skin_paint::svg(&s, width, height, plain, crate::warm::warmth(), &|name| {
                     picture(&id, name)
@@ -759,6 +924,15 @@ impl Skins {
     /// What skin `id` puts under the picture on the watch page.
     pub fn player(id: String, dark: bool) -> Option<crate::skin_player::SkinPlayer> {
         crate::skin_player::player(&side_of(&id, dark)?, crate::warm::warmth())
+    }
+
+    /// The colours of a skin's progress bar along the whole track; none for
+    /// a bar of one colour.
+    pub fn progress(id: String, dark: bool) -> Vec<crate::skin_player::ProgressStop> {
+        let warmth = crate::warm::warmth();
+        side_of(&id, dark).map_or_else(Vec::new, |side| {
+            crate::skin_player::progress_gradient(&side, warmth)
+        })
     }
 
     /// The pictures of a skin's deck and display (`skin_player`), as SVG
@@ -830,7 +1004,7 @@ mod tests {
         let mut bytes = 0;
         for (id, _) in SKINS {
             for dark in [false, true] {
-                let svg = Skins::preview((*id).to_owned(), dark, 168.0, 104.0);
+                let svg = preview_of(id, dark, 168.0, 104.0);
                 bytes += svg.len();
                 assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"), "{id}");
                 assert_eq!(
@@ -847,9 +1021,9 @@ mod tests {
             eprintln!("{bytes} bytes in {:?}", started.elapsed());
         }
         // The big button is in the skin's accent.
-        let plain = Skins::preview("high-contrast".to_owned(), false, 168.0, 104.0);
+        let plain = preview_of("high-contrast", false, 168.0, 104.0);
         assert!(plain.contains("#0047cc"));
-        let legacy = Skins::preview(String::new(), false, 168.0, 104.0);
+        let legacy = preview_of("", false, 168.0, 104.0);
         assert!(legacy.starts_with("<svg") && legacy.contains("#18181b"));
     }
 
@@ -956,6 +1130,24 @@ mod tests {
         std::fs::write(folder.join("old/skin.jsonc"), "{}").unwrap();
         assert!(swap_in(&folder.join("missing"), &folder.join("old"), "old").is_err());
         assert!(folder.join("old/skin.jsonc").exists());
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn a_skin_takes_its_own_fonts_from_inside_its_folder() {
+        let folder = std::env::temp_dir().join(format!("lumtub-skin-fonts-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("fonts")).unwrap();
+        std::fs::write(folder.join("fonts/a.ttf"), "a").unwrap();
+        let skin = serde_json::json!({"fonts": {"Mine": "fonts/a.ttf", "Out": "../x.ttf"}});
+        let files = super::font_files(&skin, &folder);
+        assert_eq!(files.len(), 1);
+        let named = [("Mine".to_owned(), String::new(), "Real".to_owned())];
+        let own = super::with_own_fonts(
+            r#"{"lumtubSkin": 1, "id": "mine", "name": "Mine", "text": {"font": "Mine"}}"#,
+            &named,
+        )
+        .unwrap();
+        assert!(own.contains("Real"));
         let _ = std::fs::remove_dir_all(folder);
     }
 }

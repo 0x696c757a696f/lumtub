@@ -240,6 +240,59 @@ pub(crate) fn audio_session() {
     });
 }
 
+/// Before a recording (`on`), asks for the microphone and moves the audio
+/// session to one that records; after, back to the one videos play in.
+/// Whether recording may start.
+#[cfg(target_os = "ios")]
+pub(crate) async fn microphone(on: bool) -> bool {
+    let Some(cls) = class(c"AVAudioSession") else {
+        return false;
+    };
+    if on {
+        let (send, granted) = tokio::sync::oneshot::channel();
+        {
+            let send = std::sync::Mutex::new(Some(send));
+            let answer = RcBlock::new(move |yes: Bool| {
+                if let Some(send) = send.lock().expect("lock poisoned by a panic").take() {
+                    let _ = send.send(yes.as_bool());
+                }
+            });
+            // SAFETY: AVAudioSession's documented API; it copies the block.
+            let session: Retained<AnyObject> = unsafe { msg_send![cls, sharedInstance] };
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![&session, requestRecordPermission: &*answer] };
+        }
+        if !granted.await.unwrap_or(false) {
+            return false;
+        }
+    }
+    let (category, mode, options) = if on {
+        // 0x8: AVAudioSessionCategoryOptionDefaultToSpeaker.
+        (
+            "AVAudioSessionCategoryPlayAndRecord",
+            "AVAudioSessionModeDefault",
+            0x8usize,
+        )
+    } else {
+        (
+            "AVAudioSessionCategoryPlayback",
+            "AVAudioSessionModeMoviePlayback",
+            // 0x1: AVAudioSessionCategoryOptionMixWithOthers.
+            usize::from(crate::tuning::tuning().mixes_with_others()),
+        )
+    };
+    // SAFETY: as above.
+    let session: Retained<AnyObject> = unsafe { msg_send![cls, sharedInstance] };
+    let category = NSString::from_str(category);
+    let mode = NSString::from_str(mode);
+    let mut error: *mut AnyObject = std::ptr::null_mut();
+    // SAFETY: as above.
+    let ok: Bool = unsafe {
+        msg_send![&session, setCategory: &*category, mode: &*mode, options: options, error: &mut error]
+    };
+    ok.as_bool()
+}
+
 /// The display layer's clock and what picture in picture shows of the
 /// timeline.
 pub(crate) struct Clock {

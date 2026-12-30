@@ -62,6 +62,12 @@ impl SubtitleList {
             .collect())
     }
 
+    /// Whether the one subtitle shown is a translation, listed with the
+    /// lines it was made from, so `mode` has something to order.
+    pub fn with_original(source: f64, first: f64, second: f64) -> bool {
+        original_url(source, alone(first, second)).is_some()
+    }
+
     /// Saves the rows [lines] gives as `lumtub-subtitles-{id}.csv` in the
     /// download folder; the file's path.
     pub async fn export(
@@ -79,14 +85,12 @@ impl SubtitleList {
             .take(64)
             .collect();
         let work = move || -> Result<String, String> {
-            let folder = std::path::PathBuf::from(crate::downloads::directory());
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
             let name = if name.is_empty() {
                 "video".to_owned()
             } else {
                 name
             };
-            let path = folder.join(format!("lumtub-subtitles-{name}.csv"));
+            let path = crate::local_files::export_staging(&format!("lumtub-subtitles-{name}.csv"))?;
             std::fs::write(&path, subtitle_rows::csv(&rows)).map_err(|e| e.to_string())?;
             Ok(path.to_string_lossy().into_owned())
         };
@@ -94,6 +98,15 @@ impl SubtitleList {
             .spawn_blocking(work)
             .await
             .map_err(|_| "The export was stopped.".to_owned())?
+    }
+}
+
+/// The place of the only subtitle shown, -1 with none or two.
+fn alone(first: f64, second: f64) -> f64 {
+    match (first >= 0.0, second >= 0.0) {
+        (true, false) => first,
+        (false, true) => second,
+        _ => -1.0,
     }
 }
 
@@ -114,11 +127,19 @@ async fn rows(
     };
     // One that cannot be read leaves the other listed.
     let (main, other) = either(read(first).await, read(second).await)?;
-    let rows = listed(
-        main.as_deref().map(Vec::as_slice),
-        other.as_deref().map(Vec::as_slice),
-        mode,
-    );
+    // A translation on its own is listed with the lines it was made from.
+    let original = match original_url(source, alone(first, second)) {
+        Some(url) if mode != "first" => cues_at(url).await.ok(),
+        _ => None,
+    };
+    let rows = match (&original, main.as_ref().or(other.as_ref())) {
+        (Some(from), Some(made)) if !from.is_empty() => with_original(made, from, mode),
+        _ => listed(
+            main.as_deref().map(Vec::as_slice),
+            other.as_deref().map(Vec::as_slice),
+            mode,
+        ),
+    };
     Ok(if sentences {
         subtitle_rows::sentences(&rows)
     } else {
@@ -156,12 +177,37 @@ fn listed(main: Option<&[Cue]>, second: Option<&[Cue]>, mode: &str) -> Vec<Row> 
     }
 }
 
+/// [translation] beside the lines [from] it was made from, which stand
+/// first: on top, or alone when only the second is listed.
+fn with_original(translation: &[Cue], from: &[Cue], mode: &str) -> Vec<Row> {
+    match mode {
+        "secondOver" => subtitle_rows::pair(translation, from),
+        "second" => subtitle_rows::pair(from, &[]),
+        _ => subtitle_rows::pair(from, translation),
+    }
+}
+
+/// The track subtitle [index] of video [source] is a translation of; none
+/// when it is not one.
+fn original_url(source: f64, index: f64) -> Option<String> {
+    if index < 0.0 {
+        return None;
+    }
+    let url = stream::addresses(source as u64)?.subtitle(index as usize)?;
+    subtitle_files::untranslated(&url)
+}
+
 /// The lines of subtitle [index] of video [source].
 pub(crate) async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, String> {
-    let unreadable = || message("This subtitle can't be listed", &[]);
     let url = stream::addresses(source as u64)
         .and_then(|a| a.subtitle(index as usize))
-        .ok_or_else(unreadable)?;
+        .ok_or_else(|| message("This subtitle can't be listed", &[]))?;
+    cues_at(url).await
+}
+
+/// The lines of the subtitle at [url].
+async fn cues_at(url: String) -> Result<Arc<Vec<Cue>>, String> {
+    let unreadable = || message("This subtitle can't be listed", &[]);
     // The player's own translation grows as playback goes on, so it is read
     // each time.
     if let Some(path) = subtitle_files::made(&url) {
@@ -230,6 +276,14 @@ mod tests {
     }
 
     #[test]
+    fn only_a_lone_subtitle_is_listed_with_its_original() {
+        assert_eq!(alone(2.0, -1.0), 2.0);
+        assert_eq!(alone(-1.0, 3.0), 3.0);
+        assert_eq!(alone(2.0, 3.0), -1.0);
+        assert_eq!(alone(-1.0, -1.0), -1.0);
+    }
+
+    #[test]
     fn the_mode_picks_what_is_listed_and_on_top() {
         let main = [line(0, "Hello"), line(1000, "World")];
         let second = [line(0, "你好"), line(1000, "世界")];
@@ -247,5 +301,14 @@ mod tests {
         assert_eq!(listed(Some(&main), Some(&second), "second")[0].2, "你好");
         assert_eq!(listed(None, Some(&second), "firstOver")[0].2, "你好");
         assert!(listed(None, None, "firstOver").is_empty());
+    }
+
+    #[test]
+    fn a_translation_alone_is_listed_after_its_original() {
+        let made = [line(0, "你好")];
+        let from = [line(0, "Hello")];
+        assert_eq!(with_original(&made, &from, "firstOver")[0].2, "Hello");
+        assert_eq!(with_original(&made, &from, "secondOver")[0].2, "你好");
+        assert_eq!(with_original(&made, &from, "second")[0].2, "Hello");
     }
 }

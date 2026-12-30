@@ -75,6 +75,8 @@ fn video_options() -> Vec<(&'static str, String)> {
     // libass has no font provider here: without these it draws nothing.
     if let Some(fonts) = crate::system_fonts::subtitle_folder() {
         options.push(("sub-fonts-dir", fonts.to_string_lossy().into_owned()));
+        // The bullet chat is drawn as an overlay, with the OSD's fonts.
+        options.push(("osd-fonts-dir", fonts.to_string_lossy().into_owned()));
     }
     options
 }

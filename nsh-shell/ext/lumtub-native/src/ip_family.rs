@@ -26,6 +26,50 @@ pub(crate) fn set(choice: &str) -> bool {
     true
 }
 
+/// How long the family a bot check switched to holds.
+const SWITCHED_FOR: Duration = Duration::from_secs(1800);
+/// The argument of the family switched to and when.
+static SWITCHED: Mutex<Option<(&str, Instant)>> = Mutex::new(None);
+
+/// What a yt-dlp run is told about the address family now.
+pub(crate) fn argument(proxied: bool) -> Option<&'static str> {
+    let switched = *SWITCHED.lock().expect("lock poisoned by a panic");
+    match switched {
+        Some((family, at)) if at.elapsed() < SWITCHED_FOR => Some(family),
+        _ => force_ipv4(proxied).then_some("--force-ipv4"),
+    }
+}
+
+/// Keeps yt-dlp to the other family for 30 minutes (`switchFamily`).
+pub(crate) fn switch(proxied: bool) {
+    let other = if argument(proxied) == Some("--force-ipv4") {
+        "--force-ipv6"
+    } else {
+        "--force-ipv4"
+    };
+    *SWITCHED.lock().expect("lock poisoned by a panic") = Some((other, Instant::now()));
+}
+
+pub(crate) fn switch_back() {
+    *SWITCHED.lock().expect("lock poisoned by a panic") = None;
+}
+
+/// Whether both families reach YouTube with no proxy and no switch yet.
+pub(crate) fn both_families(proxied: bool) -> bool {
+    let switched = SWITCHED
+        .lock()
+        .expect("lock poisoned by a panic")
+        .is_some_and(|(_, at)| at.elapsed() < SWITCHED_FOR);
+    !proxied
+        && !switched
+        && *CHOSEN.read().expect("lock poisoned by a panic") != "ipv4"
+        && CHECKED
+            .lock()
+            .expect("lock poisoned by a panic")
+            .and_then(|(_, works)| works)
+            == Some(true)
+}
+
 /// True when a connection to YouTube over IPv6 opens in time, false when
 /// it does not or there is no IPv6 address, none when the name was not
 /// found (offline).
@@ -88,5 +132,10 @@ mod tests {
         assert!(!force_ipv4(false));
         assert!(set("auto"));
         assert!(!force_ipv4(true));
+        switch(true);
+        assert_eq!(argument(true), Some("--force-ipv4"));
+        assert!(!both_families(false));
+        switch_back();
+        assert_eq!(argument(true), None);
     }
 }

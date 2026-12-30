@@ -1,4 +1,4 @@
-import type {JSX} from 'nsh';
+import {computed, type JSX} from 'nsh';
 import {Select} from 'nsh/base';
 import {tvPopup} from '../app/tv';
 import {pickLook} from './menu-look';
@@ -29,7 +29,17 @@ export function PickMenu(props: {
   children: JSX.Element;
 }) {
   const popup = tvPopup();
-  const searchable = () => !props.sheet && props.items.length > 12;
+  // Kept, since a list and a spread are made anew each time they are read.
+  const items = computed(() => props.items);
+  const searchable = () => !props.sheet && items().length > 12;
+  const pick = computed(() =>
+    pickLook({
+      items: items(),
+      label: props.label,
+      sheet: props.sheet,
+      searchable: searchable(),
+    }),
+  );
   return (
     <Select
       onOpenChange={e => popup(e.open)}
@@ -41,12 +51,7 @@ export function PickMenu(props: {
       onChange={e => e.value && props.onChange(e.value)}
       align={props.atEnd ? 'end' : 'start'}
       offset={-Math.max(0, (props.over ?? 0) - 5)}
-      {...pickLook({
-        items: props.items,
-        label: props.label,
-        sheet: props.sheet,
-        searchable: searchable(),
-      })}
+      {...pick()}
       trigger={props.children}
     />
   );

@@ -1,7 +1,7 @@
+import {PictureWarmth} from './PictureWarmth';
 import {cleanup, Image, signal, Text, token, View, type ViewRef} from 'nsh';
 import {RippleButton} from './Ripple';
 import {Prefetch, type VideoSummary} from 'lumtub-native';
-import {Button} from './Button';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {DifficultyBadge} from './DifficultyBadge';
@@ -18,7 +18,6 @@ import {
   type,
 } from './tokens';
 import {Thumbnail} from './Thumbnail';
-import {tip} from './Tip';
 import {lowResource} from '../app/looks';
 import {VideoMenuButton, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
@@ -39,6 +38,7 @@ import {translatedTitle} from '../app/titles';
 import {withFacts} from '../app/video-facts';
 import {spokenTitle, TitleText} from './TitleText';
 import {tint} from './colors';
+import {rests, tip} from './Tip';
 
 /** How long the pointer rests on a card before its preview starts, and
  * how long each frame of it stays, in milliseconds (`_startHoverWork`). */
@@ -205,11 +205,12 @@ export function VideoCard(props: {
   const dense = () => compact() && !(pad() > 0);
   const press = pressScale();
   let thumbnail: ViewRef | undefined;
+  let card: ViewRef | undefined;
   const open = () => {
     openFrom(thumbnail, () => props.onOpen(video()));
   };
   const inner = () => Math.max(0, props.width - pad() * 2);
-  const ownLine = () => inner() - 4 < OWN_LINE_BELOW;
+  const ownLine = () => inner() - (dense() ? 16 : 4) < OWN_LINE_BELOW;
   const metaHeight = () =>
     ownLine() ? 24 + line() : Math.max(24, META_LINE * textGrowth());
   /** The room the menu's button takes at the channel line's end. */
@@ -222,303 +223,270 @@ export function VideoCard(props: {
       onOpen={open}
       onRemove={props.onRemove}
       removeLabel={props.removeLabel}
+      returnFocus={() => card?.focus()}
     >
-      <Surface
-        part="card"
-        hover
-        onHover={preview}
-        corner="radius-lg"
-        class={`group ${press.class()}`}
-        style={{width: props.width, padding: pad()}}
-      >
-        <RippleButton
-          accessibilityLabel={[
-            spokenTitle(titleFor(video()), translation()),
-            why()?.text ?? '',
-            playlist() ? tr('Playlist') : '',
-            ...(playlist() ? [] : spokenFacts(video())),
-            video().channel,
-            audience(video()),
-            age(video()),
-            percentWatched(),
-            props.watched ? tr('Watched {0}', props.watched) : '',
-          ]
-            .filter(part => part)
-            .join(', ')}
-          onPress={open}
-          onPressDown={press.down}
-          onPressUp={press.up}
-          onFocus={tv() ? undefined : () => visited.set(true)}
-          class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-primary"
-          style={{width: inner()}}
+      {hold => (
+        <Surface
+          part="card"
+          hover
+          onHover={preview}
+          corner="radius-lg"
+          // Compact cards sit on a quiet surface of their own.
+          class={`group ${press.class()} ${dense() ? 'bg-low rounded-(--radius-lg)' : ''}`}
+          style={{
+            width: props.width,
+            padding: pad(),
+            overflow: dense() ? 'hidden' : 'visible',
+          }}
         >
-          <View
-            ref={(view: ViewRef) => (thumbnail = view)}
-            class="bg-raised rounded-(--radius-thumbnail)"
-            style={{
-              width: inner(),
-              height: (inner() * 9) / 16,
-              overflow: 'hidden',
-            }}
+          <RippleButton
+            accessibilityLabel={[
+              spokenTitle(titleFor(video()), translation()),
+              why()?.text ?? '',
+              playlist() ? tr('Playlist') : '',
+              ...(playlist() ? [] : spokenFacts(video())),
+              video().channel,
+              audience(video()),
+              age(video()),
+              percentWatched(),
+              props.watched ? tr('Watched {0}', props.watched) : '',
+            ]
+              .filter(part => part)
+              .join(', ')}
+            ref={(view: ViewRef) => (card = view)}
+            onPress={open}
+            onLongPress={hold}
+            onPressDown={press.down}
+            onPressUp={press.up}
+            onFocus={tv() ? undefined : () => visited.set(true)}
+            class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-primary"
+            style={{width: inner()}}
           >
-            <Thumbnail
-              video={video()}
-              class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
-            />
-            <If when={frame() > 0}>
-              <Image
-                src={`https://i.ytimg.com/vi/${video().id}/mq${frame()}.jpg`}
-                accessible={false}
-                fadeDuration={duration('normal')}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                }}
+            <View
+              ref={(view: ViewRef) => (thumbnail = view)}
+              class={`bg-raised ${dense() ? '' : 'rounded-(--radius-thumbnail)'}`}
+              style={{
+                width: inner(),
+                height: (inner() * 9) / 16,
+                overflow: 'hidden',
+              }}
+            >
+              <Thumbnail
+                video={video()}
+                class={`group-hover:scale-105 ${moving('transition-transform duration-200')}`}
               />
-              <View
-                testID="preview-steps"
-                accessible={false}
-                style={{
-                  position: 'absolute',
-                  left: 8,
-                  right: 8,
-                  top: 8,
-                  flexDirection: 'row',
-                }}
-              >
-                {[1, 2, 3].map(step => (
-                  <View
-                    style={{
-                      flex: 1,
-                      height: 3,
-                      marginHorizontal: 2,
-                      borderRadius: 2,
-                      backgroundColor: tint(
-                        'on-video',
-                        step <= frame() ? 1 : 0.38,
-                      ),
-                    }}
-                  />
-                ))}
-              </View>
-            </If>
-            <If when={playlist()} else={<WatchedBar id={video().id} />}>
-              <View
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  width: 96,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 2,
-                  backgroundColor: tint('video', 0.65),
-                }}
-              >
-                <Icon name="playlist" size={28} tone="on-video" />
-                <If when={video().count}>
-                  <Text
-                    style={{color: tint('on-video'), fontSize: type.caption}}
-                  >
-                    {audience(video())}
-                  </Text>
-                </If>
-              </View>
-            </If>
-            <If when={!playlist()}>
-              <DifficultyBadge id={video().id} below={video().members} />
-            </If>
-            <If when={video().members && !playlist()}>
-              <MembersBadge top />
-            </If>
-            <If when={views()}>
-              <View
-                accessible={false}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 48,
-                  backgroundImage: `linear-gradient(to bottom, transparent, ${tint('video', 0.55)} 60%, ${tint('video', 0.75)})`,
-                }}
-              />
-              <Text
-                style={{
-                  position: 'absolute',
-                  left: 8,
-                  right: 80,
-                  // Its ink where Flutter's line and weight put it.
-                  bottom: 9,
-                  color: tint('on-video'),
-                  fontSize: type.caption,
-                  fontWeight: '600',
-                  numberOfLines: 1,
-                }}
-              >
-                {views()}
-              </Text>
-              <WatchedBar id={video().id} />
-            </If>
-            <If when={badge()}>
-              <DurationBadge
-                label={badge()}
-                live={video().live}
-                onShade={!!views() && !statusOf(video())}
-              />
-            </If>
-          </View>
-          <View
-            style={{
-              paddingHorizontal: 2,
-              paddingTop: dense() ? 6 : isPhone() ? 11 : 12,
-              paddingBottom: 4,
-            }}
-          >
-            <View style={{minHeight: 2 * TITLE_LINE * textGrowth()}}>
-              <TitleText
-                text={titleFor(video())}
-                translation={translation()}
-                lines={2}
-                look={{
-                  fontSize: dense() ? type.menu : type.body,
-                  lineHeight: TITLE_LINE,
-                  fontWeight: '500',
-                }}
-              />
-            </View>
-            <If when={why()}>
-              {reason => (
-                <View
+              <If when={frame() > 0}>
+                <Image
+                  src={`https://i.ytimg.com/vi/${video().id}/mq${frame()}.jpg`}
+                  accessible={false}
+                  fadeDuration={duration('normal')}
                   style={{
-                    height: line(),
-                    marginTop: touchFirst ? -2 : 0,
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                  }}
+                />
+                <PictureWarmth />
+                <View
+                  testID="preview-steps"
+                  accessible={false}
+                  style={{
+                    position: 'absolute',
+                    left: 8,
+                    right: 8,
+                    top: 8,
                     flexDirection: 'row',
-                    alignItems: 'center',
                   }}
                 >
-                  <ReasonTag label={reason().text} wide />
+                  {[1, 2, 3].map(step => (
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 3,
+                        marginHorizontal: 2,
+                        borderRadius: 2,
+                        backgroundColor: tint(
+                          'on-video',
+                          step <= frame() ? 1 : 0.38,
+                        ),
+                      }}
+                    />
+                  ))}
                 </View>
-              )}
-            </If>
+              </If>
+              <If when={playlist()} else={<WatchedBar id={video().id} />}>
+                <PlaylistStrip video={video()} />
+              </If>
+              <If when={!playlist()}>
+                <DifficultyBadge id={video().id} below={video().members} />
+              </If>
+              <If when={video().members && !playlist()}>
+                <MembersBadge top />
+              </If>
+              <If when={views()}>
+                <View
+                  accessible={false}
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 48,
+                    backgroundImage: `linear-gradient(to bottom, transparent, ${tint('video', 0.55)} 60%, ${tint('video', 0.75)})`,
+                  }}
+                />
+                <Text
+                  style={{
+                    position: 'absolute',
+                    left: 8,
+                    right: 80,
+                    // Its ink where Flutter's line and weight put it.
+                    bottom: 9,
+                    color: tint('on-video'),
+                    fontSize: type.caption,
+                    fontWeight: '600',
+                    numberOfLines: 1,
+                  }}
+                >
+                  {views()}
+                </Text>
+                <WatchedBar id={video().id} />
+              </If>
+              <If when={badge()}>
+                <DurationBadge
+                  label={badge()}
+                  live={video().live}
+                  onShade={!!views() && !statusOf(video())}
+                />
+              </If>
+            </View>
             <View
               style={{
-                height: metaHeight(),
-                paddingRight: menuWidth(),
-                flexDirection: ownLine() ? 'column' : 'row',
-                alignItems: ownLine() ? 'flex-start' : 'center',
-                justifyContent: ownLine() ? 'center' : 'flex-start',
+                paddingHorizontal: dense() ? 8 : 2,
+                paddingTop: dense() ? 6 : isPhone() ? 11 : 12,
+                paddingBottom: 4,
               }}
             >
-              <Text
-                class="text-foreground"
+              <View style={{minHeight: 2 * TITLE_LINE * textGrowth()}}>
+                <TitleText
+                  text={titleFor(video())}
+                  translation={translation()}
+                  lines={2}
+                  look={{
+                    fontSize: dense() ? type.menu : type.body,
+                    lineHeight: TITLE_LINE,
+                    fontWeight: '500',
+                  }}
+                />
+              </View>
+              <If when={why()}>
+                {reason => (
+                  <View
+                    style={{
+                      height: line(),
+                      marginTop: touchFirst ? -2 : 0,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <ReasonTag label={reason().text} tip={reason().text} wide />
+                  </View>
+                )}
+              </If>
+              <View
                 style={{
-                  flexShrink: 1,
-                  maxWidth: '100%',
-                  fontSize: type.caption,
-                  opacity: 0.75,
-                  numberOfLines: 1,
+                  height: metaHeight(),
+                  paddingRight: menuWidth(),
+                  flexDirection: ownLine() ? 'column' : 'row',
+                  alignItems: ownLine() ? 'flex-start' : 'center',
+                  justifyContent: ownLine() ? 'center' : 'flex-start',
                 }}
               >
-                {channel()}
-              </Text>
-              <Text
-                class="text-muted-foreground"
-                style={{
-                  flexShrink: 0,
-                  fontSize: type.caption,
-                  numberOfLines: 1,
-                }}
-              >
-                {ownLine() || !age(video())
-                  ? age(video())
-                  : ` · ${age(video())}`}
-              </Text>
+                <Text
+                  class="text-foreground"
+                  style={{
+                    flexShrink: 1,
+                    maxWidth: '100%',
+                    fontSize: type.caption,
+                    opacity: 0.75,
+                    numberOfLines: 1,
+                  }}
+                >
+                  {channel()}
+                </Text>
+                <Text
+                  class="text-muted-foreground"
+                  style={{
+                    flexShrink: 0,
+                    fontSize: type.caption,
+                    numberOfLines: 1,
+                  }}
+                >
+                  {ownLine() || !age(video())
+                    ? age(video())
+                    : ` · ${age(video())}`}
+                </Text>
+              </View>
+              <If when={props.watched}>
+                {when => <WatchedLine when={when()} />}
+              </If>
             </View>
-            <If when={props.watched}>
-              {when => <WatchedLine when={when()} />}
-            </If>
-          </View>
-        </RippleButton>
-        <If when={!playlist()}>
-          <View
-            style={{
-              position: 'absolute',
-              right: pad(),
-              bottom:
-                pad() +
-                4 +
-                (props.watched ? line() : 0) +
-                (metaHeight() - 24) / 2,
-            }}
-          >
-            <VideoMenuButton
-              video={video()}
-              onOpen={open}
-              onRemove={props.onRemove}
-              removeLabel={props.removeLabel}
-            />
-          </View>
-        </If>
-        <If when={visited() && !touchFirst && !playlist()}>
-          <View
-            class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-            style={{
-              position: 'absolute',
-              top: pad() + 8,
-              right: pad() + 8 + (props.onRemove ? 36 : 0),
-              flexDirection: 'row',
-              gap: 4,
-            }}
-          >
-            <QuickButton
-              icon="clock"
-              fill={savedLater(video().id)}
-              label={
-                savedLater(video().id)
-                  ? tr('Remove from Watch later')
-                  : tr('Watch later')
-              }
-              onPress={() => saveLater(video())}
-            />
-            <If when={video().starts == null}>
-              <QuickButton
-                icon="queue"
-                label={tr('Add to play queue')}
-                onPress={() => queueLast(video())}
-              />
-            </If>
-          </View>
-        </If>
-        <If when={visited() ? props.onRemove : undefined}>
-          {remove => (
+          </RippleButton>
+          <If when={!playlist()}>
             <View
-              class="opacity-0 group-hover:opacity-100 focus-within:opacity-100"
               style={{
                 position: 'absolute',
-                top: 6,
-                right: 6,
-                borderRadius: 6,
-                backgroundColor: tint('video', 0.6),
+                right: pad(),
+                bottom:
+                  pad() +
+                  4 +
+                  (props.watched ? line() : 0) +
+                  (metaHeight() - 24) / 2,
               }}
             >
-              <Button
-                label={props.removeLabel ?? tr('Remove')}
-                icon="x"
-                iconOnly
-                variant="video"
-                size="sm"
-                onPress={() => remove()(video())}
+              <VideoMenuButton
+                video={video()}
+                onOpen={open}
+                onRemove={props.onRemove}
+                removeLabel={props.removeLabel}
               />
             </View>
-          )}
-        </If>
-      </Surface>
+          </If>
+          <If when={visited() && !touchFirst && !playlist()}>
+            <View
+              class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+              style={{
+                position: 'absolute',
+                top: pad() + 8,
+                right: pad() + 8,
+                flexDirection: 'row',
+                gap: 4,
+              }}
+            >
+              <QuickButton
+                icon="clock"
+                fill={savedLater(video().id)}
+                label={
+                  savedLater(video().id)
+                    ? tr('Remove from Watch later')
+                    : tr('Watch later')
+                }
+                onPress={() => saveLater(video())}
+              />
+              <If when={video().starts == null}>
+                <QuickButton
+                  icon="queue"
+                  label={tr('Add to play queue')}
+                  onPress={() => queueLast(video())}
+                />
+              </If>
+            </View>
+          </If>
+        </Surface>
+      )}
     </WithVideoMenu>
   );
 }
@@ -534,7 +502,7 @@ function QuickButton(props: {
   return (
     <RippleButton
       accessibilityLabel={props.label}
-      tooltip={tip(props.label)}
+      tip={props.label}
       focusable={false}
       onPress={props.onPress}
       class="rounded-full hover:opacity-80 active:opacity-60"
@@ -553,10 +521,17 @@ function QuickButton(props: {
 
 /** Why the home feed shows a video (`ReasonTag`): a word for its kind,
  * or [wide] the whole reason. */
-export function ReasonTag(props: {label: string; wide?: boolean}) {
+export function ReasonTag(props: {
+  label: string;
+  wide?: boolean;
+  /** The whole reason, shown when the pointer rests on it. */
+  tip?: string;
+}) {
   return (
     <Text
       class="bg-reason/15 text-reason rounded-sm"
+      tooltip={tip(props.tip)}
+      onMouseEnter={rests}
       style={{
         maxWidth: props.wide ? '100%' : 120,
         paddingHorizontal: 5,
@@ -568,6 +543,32 @@ export function ReasonTag(props: {label: string; wide?: boolean}) {
     >
       {props.label}
     </Text>
+  );
+}
+
+/** A playlist's picture: the dark strip with how many videos it has. */
+export function PlaylistStrip(props: {video: VideoSummary; narrow?: boolean}) {
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        right: 0,
+        width: props.narrow ? 64 : 96,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        backgroundColor: tint('video', 0.65),
+      }}
+    >
+      <Icon name="playlist" size={props.narrow ? 20 : 28} tone="on-video" />
+      <If when={props.video.count}>
+        <Text style={{color: tint('on-video'), fontSize: type.caption}}>
+          {audience(props.video)}
+        </Text>
+      </If>
+    </View>
   );
 }
 

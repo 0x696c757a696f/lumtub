@@ -1,6 +1,7 @@
 // The servers Lumtub connects to and what each learns
 // (`openPrivacyConnections`): whatever can be turned off can be turned off
 // here.
+import {Network} from 'lumtub-native';
 import {Text} from 'nsh';
 import {account} from '../app/account';
 import {tr} from '../app/l10n';
@@ -10,7 +11,7 @@ import {
   autoUpdateApp,
   deArrowThumbnails,
   deArrowTitles,
-  DNS_SERVERS,
+  dnsCustomUrl,
   dnsServer,
   PLAYBACK_SOURCES,
   playbackSource,
@@ -81,7 +82,13 @@ const switched = (
 export function serverEntries(): Entry[] {
   const relay = () =>
     PLAYBACK_SOURCES.find(p => p.id === playbackSource() && p.id !== 'youtube');
-  const dns = () => DNS_SERVERS.find(d => d.id === dnsServer() && d.id !== '');
+  // The address asked; none when off or a custom one that is not an address.
+  const dns = () =>
+    dnsServer() === ''
+      ? null
+      : Network.dnsAddress(
+          dnsServer() === 'custom' ? dnsCustomUrl() : dnsServer(),
+        );
   const signedIn = (on: boolean) => (on ? tr('Signed in') : tr('Signed out'));
   return [
     tipEntry(() =>
@@ -197,7 +204,7 @@ export function serverEntries(): Entry[] {
       {
         icon: 'hardDrives',
         title: tr('Encrypted DNS'),
-        hosts: () => dns()?.name ?? tr('Not in use'),
+        hosts: () => dns() ?? tr('Not in use'),
         detail: tr(
           'Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there',
         ),

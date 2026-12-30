@@ -76,16 +76,18 @@ fn cache_file(name: &str) -> Option<PathBuf> {
     Some(crate::ytdlp::app_root()?.join("cache").join(name))
 }
 
-fn read_json(name: &str) -> Option<Value> {
+pub(crate) fn read_json(name: &str) -> Option<Value> {
     serde_json::from_slice(&std::fs::read(cache_file(name)?).ok()?).ok()
 }
 
-fn write_json(name: &str, data: Value) {
+pub(crate) fn write_json(name: &str, data: Value) {
     let Some(file) = cache_file(name) else { return };
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    if let Err(e) = std::fs::write(file, data.to_string()) {
+    let next = file.with_extension("tmp");
+    let written = std::fs::write(&next, data.to_string());
+    if let Err(e) = written.and_then(|()| std::fs::rename(&next, &file)) {
         crate::app_warn!("could not save {name}: {e}");
     }
 }
@@ -141,6 +143,9 @@ pub(crate) fn hides(video: &VideoSummary) -> bool {
                     || k.channels.contains(&video.channel.to_lowercase())))
     })
 }
+
+/// How long a pick waits for a video's label.
+const ASK_WAIT: Duration = Duration::from_secs(5);
 
 /// The label of video [id], asked of YouTube; None when it cannot tell.
 async fn ask(id: &str) -> Option<bool> {
@@ -230,6 +235,27 @@ async fn refresh_lists() {
     }
 }
 
+/// Whether [video] is hidden once its label is known, asking YouTube first
+/// when it is not (`AiFilter.hidesOnceAsked`); followed channels are not.
+pub(crate) async fn hides_once_asked(video: &VideoSummary) -> bool {
+    if MODE.load(Ordering::Relaxed) == OFF
+        || FOLLOWED
+            .read()
+            .expect("lock poisoned by a panic")
+            .contains(&video.channel_id)
+    {
+        return false;
+    }
+    // A slow network holds no list back: the video shows.
+    if !with(|k| k.labels.contains_key(&video.id))
+        && let Ok(Some(ai)) = tokio::time::timeout(ASK_WAIT, ask(&video.id)).await
+    {
+        remember(video.id.clone(), ai);
+        save_labels();
+    }
+    hides(video)
+}
+
 /// The AI filter.
 #[module]
 pub struct AiFilter;
@@ -300,6 +326,15 @@ impl AiFilter {
         .await
     }
 
+    /// Those of [ids] whose label is not known, so they can be asked again.
+    pub fn unanswered(ids: Vec<String>) -> Vec<String> {
+        with(|k| {
+            ids.into_iter()
+                .filter(|id| !k.labels.contains_key(id))
+                .collect()
+        })
+    }
+
     /// How many channels the downloaded lists hold.
     pub fn listed() -> f64 {
         with(|k| k.channels.len() as f64)
@@ -354,5 +389,12 @@ mod tests {
         *FOLLOWED.write().unwrap() = HashSet::from(["UCslopslopslopslopslop00".to_owned()]);
         assert!(!hides(&listed));
         MODE.store(OFF, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn a_video_without_an_answer_is_told() {
+        with(|k| k.labels.insert("knownknownk".into(), false));
+        let ids = vec!["knownknownk".to_owned(), "unknownunkn".to_owned()];
+        assert_eq!(AiFilter::unanswered(ids), ["unknownunkn"]);
     }
 }

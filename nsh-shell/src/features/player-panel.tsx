@@ -1,8 +1,8 @@
-import {effect, Scroll, signal, Text, untracked, View} from 'nsh';
+import {effect, Scroll, signal, Text, untracked, View, platform} from 'nsh';
 import {type AudioLanguage, Languages, type Quality} from 'lumtub-native';
 import {disableCodecs} from '../app/codecs';
 import {isPhone, windowFrame} from '../app/form';
-import {language, tr} from '../app/l10n';
+import {keyNames, language, tr} from '../app/l10n';
 import {
   AUDIO_QUALITIES,
   audioQuality,
@@ -28,7 +28,16 @@ import {
   useSwitch,
 } from '../app/preferences';
 import {say} from '../app/say';
-import {Button, Chips, dismiss, Modal, space, type, ValueSlider} from '../ui';
+import {
+  Button,
+  Chips,
+  dismiss,
+  Modal,
+  smoothWheel,
+  space,
+  type,
+  ValueSlider,
+} from '../ui';
 import {
   Check,
   Choices,
@@ -85,6 +94,8 @@ export interface PanelState {
   rotation: number;
   zoom: number;
   audioTracks: AudioTrack[];
+  /** The subtitles the file itself holds. */
+  fileSubtitles: AudioTrack[];
   /** Minutes left of the sleep timer, [SLEEP_AFTER] to pause after this
    * video, [SLEEP_OFF] for none. */
   sleep: number;
@@ -117,6 +128,8 @@ export interface PanelActions {
   openSubtitleList: () => void;
   copySubtitle: () => void;
   reload: () => void;
+  /** Reloads for a choice made here: the panel stays. */
+  apply: () => void;
   openShortcuts: () => void;
   close: () => void;
 }
@@ -207,7 +220,11 @@ export function MorePanel(props: {
   const codecsOpen = signal(false);
   return (
     <PlayerPanel title={tr('More settings')} onClose={a.close}>
-      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.lg}}>
+      <Scroll
+        smoothWheel={smoothWheel()}
+        style={{flex: 1}}
+        contentStyle={{paddingBottom: space.lg}}
+      >
         <View
           style={{
             flexDirection: 'row',
@@ -325,7 +342,7 @@ export function MorePanel(props: {
           label={tr('Audio quality')}
           items={AUDIO_QUALITIES.map(q => ({value: q.id, title: tr(q.name)}))}
           value={audioQuality()}
-          onPick={id => (useFormats({audio: id}), a.reload())}
+          onPick={id => (useFormats({audio: id}), a.apply())}
         />
         <Choices
           icon="musicNotes"
@@ -333,7 +350,7 @@ export function MorePanel(props: {
           collapsed
           items={DUBBED_AUDIO.map(d => ({value: d.id, title: tr(d.name)}))}
           value={dubbedAudio()}
-          onPick={id => (useDubbedAudio(id), a.reload())}
+          onPick={id => (useDubbedAudio(id), a.apply())}
         />
         <If when={props.languages.length > 1}>
           <Choices
@@ -392,7 +409,7 @@ export function MorePanel(props: {
           label={tr('Playback strategy')}
           items={STRATEGIES.map(st => ({value: st.id, title: tr(st.name)}))}
           value={strategy()}
-          onPick={id => (useFormats({strategy: id}), a.reload())}
+          onPick={id => (useFormats({strategy: id}), a.apply())}
         />
         <Link
           icon="prohibit"
@@ -410,7 +427,9 @@ export function MorePanel(props: {
         <Link
           icon="camera"
           label={tr('Screenshot (S)')}
-          detail={tr('Saved to Pictures\\Lumtub and copied to the clipboard')}
+          detail={tr(
+            'Saved to Pictures\\Lumtub and copied to the clipboard',
+          ).replace('\\', platform.os === 'windows' ? '\\' : '/')}
           opens={false}
           onPress={a.screenshot}
         />
@@ -424,7 +443,7 @@ export function MorePanel(props: {
         />
         <Link
           icon="copy"
-          label={tr('Copy current subtitle (Ctrl+C)')}
+          label={keyNames(tr('Copy current subtitle (Ctrl+C)'))}
           opens={false}
           onPress={a.copySubtitle}
         />
@@ -444,7 +463,7 @@ export function MorePanel(props: {
       <CodecsDialog
         open={codecsOpen()}
         onClose={() => codecsOpen.set(false)}
-        onChanged={a.reload}
+        onChanged={a.apply}
       />
     </PlayerPanel>
   );
@@ -562,7 +581,11 @@ export function DanmakuPanel(props: {onClose: () => void}) {
       width={DANMAKU_WIDTH}
       onClose={props.onClose}
     >
-      <Scroll style={{flex: 1}} contentStyle={{paddingBottom: space.lg}}>
+      <Scroll
+        smoothWheel={smoothWheel()}
+        style={{flex: 1}}
+        contentStyle={{paddingBottom: space.lg}}
+      >
         <Check
           label={tr('Show bullet chat')}
           detail={tr(

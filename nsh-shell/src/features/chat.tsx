@@ -18,7 +18,7 @@ import {Account, type ChatLine} from 'lumtub-native';
 import type {ChatFeed, Pinned} from '../app/chat';
 import {clock} from '../app/clock';
 import {account} from '../app/account';
-import {tr, trMessage} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {
   CHAT_VIEWS,
   chatView,
@@ -36,10 +36,12 @@ import {
   type IconName,
   Modal,
   Pressable,
+  ProgressBar,
   space,
   Spinner,
   TextInput,
   type,
+  smoothWheel,
 } from '../ui';
 import {openChannel} from './channel';
 import {
@@ -47,6 +49,7 @@ import {
   chatMessageAsked,
   ImmersiveSwitch,
 } from './translatable';
+import {sideScrolled} from '../app/wheel-back';
 
 /** Scrolled up further than this from the newest message, a live chat
  * holds still (`LiveChatListState._scrolled`). */
@@ -175,6 +178,9 @@ export function ChatPanel(props: {
         <If when={f.loading()}>
           <Spinner label={tr('Loading…')} />
         </If>
+        <If when={f.more()}>
+          <ProgressBar value={0} indeterminate label={tr('Loading…')} />
+        </If>
         <If when={f.error()}>
           <View role="alert" style={{gap: space.sm, alignItems: 'flex-start'}}>
             <Text class="text-destructive" style={{fontSize: type.body}}>
@@ -217,6 +223,7 @@ export function ChatPanel(props: {
       when={props.live}
       else={
         <List
+          smoothWheel={smoothWheel()}
           each={f.messages()}
           keyExtractor={m => m.id}
           header={top}
@@ -258,10 +265,13 @@ function LiveList(props: {
   return (
     <View style={{flex: 1}}>
       <List
+        smoothWheel={smoothWheel()}
         ref={node => (list = node)}
         each={shown()}
         keyExtractor={m => m.id}
         initialScrollAtEnd
+        // A few messages stand above the input, not at the top.
+        alignment="bottom"
         style={{flex: 1}}
         onScroll={e => {
           const away = e.contentSize.height - e.offset.y - e.size.height > AWAY;
@@ -509,7 +519,12 @@ function SuperChatStrip(props: {pinned: Pinned[]}) {
       : [];
   return (
     <If when={items().length > 0}>
-      <Scroll horizontal scrollbar={false} style={{height: 32}}>
+      <Scroll
+        horizontal
+        scrollbar={false}
+        onScroll={sideScrolled}
+        style={{height: 32}}
+      >
         <View style={{flexDirection: 'row', gap: 6}}>
           <Each of={items()}>
             {item => (
@@ -583,10 +598,10 @@ function ChatInput(props: {video: string}) {
   const tries = signal(0);
   const box = resource(
     () =>
-      `${props.video} ${account().webSignIns} ${account().webSignedIn} ${tries()}`,
+      `${props.video} ${account().webSignIns} ${account().webSignedIn} ${language()} ${tries()}`,
     async () => {
       try {
-        return await Account.chatBox(props.video);
+        return await Account.chatBox(props.video, language());
       } catch {
         return {params: null, closed: "Couldn't open the chat box", emojis: []};
       }

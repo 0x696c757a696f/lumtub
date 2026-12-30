@@ -1007,6 +1007,7 @@ impl Player {
         // The output closes before its layers go.
         running.mpv.set_property("vo", "null");
         running.stop();
+        std::thread::spawn(crate::memory_trim::release_freed_memory);
         *self.sink.parts.lock().expect("lock poisoned by a panic") = None;
     }
 }

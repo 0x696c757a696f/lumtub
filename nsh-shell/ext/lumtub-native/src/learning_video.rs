@@ -13,9 +13,9 @@ use serde_json::{Map, Value, json};
 
 use crate::learning::state;
 use crate::learning_card::{
-    chances, counts, is_hard, is_learning, known_key, knows, level_of_word, looks_like_name,
-    words_of,
+    chances, counts, is_hard, is_learning, known_key, knows, looks_like_name, words_of,
 };
+use crate::learning_level::KNOWN_CHANCE;
 use crate::learning_store::{now_ms, read_object, write_atomic, write_synced};
 use crate::learning_text::{Token, is_han};
 use crate::wander::core;
@@ -258,13 +258,19 @@ fn count(lines: &[String], spans: Option<Vec<[i64; 2]>>) -> Option<Counted> {
         .into_iter()
         .map(|l| (l, s.known.characters(l)))
         .collect();
+    // Characters of words known from review count too.
+    for key in s.schedule.known_keys() {
+        if let Some((language, word)) = key.split_once(':')
+            && let Some(set) = characters.get_mut(language)
+        {
+            set.extend(word.chars());
+        }
+    }
     let (mut known, mut learning, mut chance_of) = (Vec::new(), Vec::new(), Map::new());
     for (t, p) in distinct.iter().zip(&chance) {
         let key = known_key(t);
-        let below = s
-            .level_in(t.language())
-            .zip(level_of_word(s, t))
-            .is_some_and(|(mine, word)| word <= mine);
+        // As Videos at your level counts it: the level, reviews and signs.
+        let below = *p >= KNOWN_CHANCE;
         chance_of.insert(key.clone(), json!((p * 1000.0).round() / 1000.0));
         if knows(s, t) || below {
             if let Some(set) = characters.get_mut(t.language()) {

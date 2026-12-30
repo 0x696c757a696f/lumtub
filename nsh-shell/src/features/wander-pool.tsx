@@ -12,7 +12,7 @@ import {grown} from '../app/form';
 import {language, tr, trMessage} from '../app/l10n';
 import type {WanderChoices} from '../app/nav';
 import {say} from '../app/say';
-import {Meter, space, type} from '../ui';
+import {Meter, space, Spinner, type} from '../ui';
 import {Card, today, topicLabel} from './wander-cards';
 import {Heading, Small, WanderPage} from './wander-page';
 import {modeLabel, modeText} from './wander-rule';
@@ -64,6 +64,7 @@ function namesOf(
     case 'sources': {
       const all = [...collections.builtIn, ...collections.sources];
       const titles = new Map(all.map(c => [c.id, c.title]));
+      titles.set('found', tr('YouTube'));
       return key => titles.get(key) ?? key;
     }
     default:
@@ -272,7 +273,14 @@ export function PoolPage(props: {choices: WanderChoices}) {
   return (
     <WanderPage title={tr('Pool and rules')}>
       {width => (
-        <If when={data()}>
+        <If
+          when={data()}
+          else={
+            <View style={{alignItems: 'center', paddingTop: space.xxl}}>
+              <Spinner />
+            </View>
+          }
+        >
           {now => (
             <>
               <Figures pool={now().pool} width={width()} />

@@ -12,7 +12,7 @@ import {
   playbackSource,
   useRelay,
 } from '../app/preferences';
-import {Button, Icon, type} from '../ui';
+import {Button, Icon, ProgressBar, type} from '../ui';
 import {Prompt} from '../ui/Prompt';
 import {type Entry, headerEntry, tipEntry} from './setting-section';
 import {PlainRow, SettingRow} from './setting-tiles';
@@ -120,7 +120,13 @@ function Timing(props: {server: Server}) {
             ? 'text-foreground'
             : 'text-destructive'
       }
-      style={{fontSize: type.caption}}
+      style={{
+        fontSize: type.caption,
+        // Green when quick, orange when slower, as the Flutter app.
+        ...((ms() ?? 1000) < 1000
+          ? {color: (ms() ?? 0) < 300 ? '#4caf50' : '#ff9800'}
+          : {}),
+      }}
     >
       {ms() == null
         ? props.server.tried
@@ -270,6 +276,14 @@ export function relayEntries(kind: Kind): Entry[] {
           servers.filter(server => server.ms != null).length,
         )) + updated(list),
     ),
+    ...(busy()
+      ? [
+          {
+            title: busy(),
+            row: () => <ProgressBar value={0} indeterminate label={busy()} />,
+          },
+        ]
+      : []),
     ...servers.map(({address, host}) => ({
       title: address,
       row: () => (

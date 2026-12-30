@@ -1,0 +1,33 @@
+[package]
+name = "lumtub-solver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+workspace = "../../native/lumtub_core"
+description = "YouTube's JavaScript challenges solved for yt-dlp, as a small library of its own"
+
+# The library yt-dlp's plugin (python/lumtub_jsc.py) loads on computers. The
+# whole core is 23 MiB; this is js.rs with QuickJS and nothing else.
+[lib]
+name = "lumtub_solver"
+crate-type = ["cdylib"]
+# js.rs is tested in lumtub-extractor.
+test = false
+doctest = false
+
+# As in lumtub-extractor, whose file this builds; only `quickjs` is ever on.
+[features]
+default = ["quickjs"]
+quickjs = []
+quickjs-jit = []
+
+[lints]
+workspace = true
+
+[dependencies]
+lumtub-ffi = { path = "../lumtub-ffi" }
+rquickjs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

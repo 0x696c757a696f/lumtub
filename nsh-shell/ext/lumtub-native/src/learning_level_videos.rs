@@ -11,6 +11,8 @@
 //! One pass reads at most [BUDGET] new videos' subtitles a round,
 //! [PARALLEL] at once, and stops when YouTube stops answering.
 
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use lumtub_learning::level;
@@ -19,6 +21,7 @@ use nsh_core::prelude::*;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
+use crate::explore::{coded_language, language_codes, language_name, wander_language};
 use crate::learning::{PackState, pack_at, state, today};
 use crate::learning_level::{
     self as kept, NO_SUBTITLES_FOR, Reading, SUBTITLE_LIMIT, changed, features_of, measure, stamp,
@@ -31,15 +34,19 @@ use crate::learning_video::remember;
 use crate::search::VideoSummary;
 use crate::subtitle_files::download;
 use crate::subtitles::Track;
-use crate::youtube::{message, on_core, player_for_list};
+use crate::youtube::{App, message, on_core, player_for_list, player_for_list_as};
 
 /// New videos one pass fetches subtitles of at most, per round, before it
 /// waits for the learner to ask for more: a budget of requests, not a limit
 /// YouTube is known to keep.
 const BUDGET: i64 = 40;
 /// Videos read at once. Each may cost a `/player` request and a subtitle
-/// file.
-const PARALLEL: usize = 4;
+/// file; phones read fewer.
+const PARALLEL: usize = if cfg!(any(target_os = "android", target_os = "ios")) {
+    2
+} else {
+    4
+};
 /// Answers missed in a row before a pass stops: YouTube is refusing, and
 /// asking on would only keep it refusing, playback included.
 const REFUSALS_BEFORE_STOP: i64 = 5;
@@ -56,6 +63,52 @@ const LEAST_SAID: u64 = 40;
 const GIVE_UP_AFTER: i64 = 240;
 
 static READS: Semaphore = Semaphore::const_new(PARALLEL);
+/// Counts the searches: one for a list since left or changed reads no more.
+static SEARCH: AtomicU64 = AtomicU64::new(0);
+
+/// The region picked in Explore, empty for none.
+static REGION: Mutex<String> = Mutex::new(String::new());
+
+/// The country to search from: the one picked, else the language's own.
+fn region_for(picked: &str, language: &str) -> Option<String> {
+    if picked.is_empty() {
+        home_country(language).map(str::to_owned)
+    } else {
+        Some(picked.to_owned())
+    }
+}
+
+/// `searches`, with lessons put into the explanation language where they
+/// are written in English; the level's own name stays as it is.
+async fn translated_searches(
+    queries: Vec<Vec<String>>,
+    explained_in: &str,
+    tag: Option<&str>,
+) -> Vec<Vec<String>> {
+    let Some(language) = coded_language(explained_in).filter(|_| explained_in != "en") else {
+        return queries;
+    };
+    let mut out = Vec::with_capacity(queries.len());
+    for step in queries {
+        let suffix = tag.map(|t| format!(" {t}")).unwrap_or_default();
+        let (bare, tagged): (Vec<String>, Vec<bool>) = step
+            .into_iter()
+            .map(|q| match q.strip_suffix(&suffix) {
+                Some(bare) if !suffix.is_empty() => (bare.to_owned(), true),
+                _ => (q, false),
+            })
+            .unzip();
+        let words = crate::explore_words::in_language(bare, language, false).await;
+        out.push(
+            words
+                .into_iter()
+                .zip(tagged)
+                .map(|(w, t)| if t { format!("{w}{suffix}") } else { w })
+                .collect(),
+        );
+    }
+    out
+}
 
 fn seconds() -> i64 {
     crate::learning_store::now_ms() / 1000
@@ -89,6 +142,25 @@ pub(crate) fn block(language: &str, learning_on: bool) -> &'static str {
     if ready { "" } else { "dictionary" }
 }
 
+/// A search whose first videos were handed over: what it needs to go on.
+struct Run {
+    search: u64,
+    listing: Listing,
+    pool: Vec<Found>,
+    check: LevelCheck,
+    fetched: i64,
+    missed_in_row: i64,
+    /// Candidates gone over, kept, heard and told by their channel.
+    checked: [i64; 4],
+}
+
+/// The one search that may be gone on with.
+static PAUSED: Mutex<Option<Run>> = Mutex::new(None);
+
+fn paused() -> std::sync::MutexGuard<'static, Option<Run>> {
+    PAUSED.lock().expect("lock poisoned by a panic")
+}
+
 /// What the learner asked for.
 pub(crate) struct Request {
     pub language: String,
@@ -106,6 +178,9 @@ pub(crate) struct Request {
     pub learning_on: bool,
     /// The language counts are written in.
     pub counts: String,
+    /// None for the whole page at once. Else the videos come in parts, as
+    /// they are measured: `false` starts, `true` goes on.
+    pub stream: Option<bool>,
 }
 
 /// What a measuring pass went over (`LevelCheck`).
@@ -148,6 +223,8 @@ pub struct LevelFound {
     pub check: LevelCheck,
     /// The listing has more to read.
     pub more: bool,
+    /// The search goes on: ask for the next part.
+    pub partial: bool,
     /// Whether the videos were measured against what the learner knows.
     pub measured: bool,
     /// The level's name for lessons ("N5", "HSK 3"); none without a level.
@@ -170,21 +247,57 @@ async fn subtitles(
     language: &str,
     known: Option<Vec<Track>>,
 ) -> Option<(Vec<(i64, i64, String)>, bool)> {
-    let tracks = match known {
-        Some(tracks) => tracks,
-        None => languages::own_tracks(&player_for_list(id).await?),
-    };
+    // The language check's tracks first; when there are none, or their
+    // address no longer answers, the video is asked about again.
+    if let Some(tracks) = known.filter(|t| !t.is_empty()) {
+        match track_in(&tracks, language) {
+            None => return Some((Vec::new(), false)),
+            Some(track) => {
+                if let Some(found) = cues_of(id, track).await {
+                    return Some(found);
+                }
+            }
+        }
+    }
+    // Each of YouTube's apps in turn, as one may give subtitles another
+    // holds back (`_subtitles`).
+    let mut answered = false;
+    for app in [None, Some(App::Tv), Some(App::Web)] {
+        let player = match app {
+            None => player_for_list(id).await,
+            Some(app) => player_for_list_as(id, app).await,
+        };
+        let Some(player) = player else { continue };
+        // A bot check's answer says nothing of the video.
+        answered |= !crate::visitor::bot_check(&player);
+        let tracks = languages::own_tracks(&player);
+        match track_in(&tracks, language) {
+            // The same in every app's answer where it gives any.
+            None if !tracks.is_empty() => return Some((Vec::new(), false)),
+            None => {}
+            Some(track) => {
+                if let Some(found) = cues_of(id, track).await {
+                    return Some(found);
+                }
+            }
+        }
+    }
+    answered.then(|| (Vec::new(), false))
+}
+
+/// The track in `language`: the uploader's, else the automatic captions.
+fn track_in<'a>(tracks: &'a [Track], language: &str) -> Option<&'a Track> {
     let ours = |t: &&Track, automatic: bool| {
         (t.language == language || t.language.starts_with(&format!("{language}-")))
             && (t.kind == crate::subtitles::Kind::Automatic) == automatic
     };
-    let Some(track) = tracks
+    tracks
         .iter()
         .find(|t| ours(t, false))
         .or_else(|| tracks.iter().find(|t| ours(t, true)))
-    else {
-        return Some((Vec::new(), false));
-    };
+}
+
+async fn cues_of(id: &str, track: &Track) -> Option<(Vec<(i64, i64, String)>, bool)> {
     let automatic = track.kind == crate::subtitles::Kind::Automatic;
     let text = match tokio::time::timeout(FETCH_TIMEOUT, download(&track.url)).await {
         Ok(Ok(text)) if (text.len() as u64) <= SUBTITLE_LIMIT => text,
@@ -215,7 +328,7 @@ async fn subtitles(
 /// worked out again from the kept words when what the learner knows
 /// changed, else read from its subtitles. None when YouTube did not
 /// answer.
-async fn read(id: String, channel: String, language: String) -> Option<Reading> {
+async fn read(id: String, channel: String, language: String, search: u64) -> Option<Reading> {
     let now = seconds();
     let stamp = stamp(&state());
     let before = store().reading(&id).cloned();
@@ -242,6 +355,9 @@ async fn read(id: String, channel: String, language: String) -> Option<Reading> 
         }
     }
     let _turn = READS.acquire().await.ok()?;
+    if SEARCH.load(Ordering::Relaxed) != search {
+        return None;
+    }
     let stamp = kept::stamp(&state());
     let subtitles = tokio::time::timeout(
         READ_TIMEOUT,
@@ -291,6 +407,7 @@ fn keep(id: &str, reading: Reading) {
 }
 
 /// A video accepted, with what was read of it.
+#[derive(Clone)]
 struct Found {
     video: VideoSummary,
     reading: Option<Reading>,
@@ -307,7 +424,15 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
         explained_in,
         learning_on,
         counts,
+        stream,
     } = request;
+    let earlier = paused()
+        .take()
+        .filter(|r| stream == Some(true) && r.search == SEARCH.load(Ordering::Relaxed));
+    let search = match &earlier {
+        Some(run) => run.search,
+        None => SEARCH.fetch_add(1, Ordering::Relaxed) + 1,
+    };
     let lessons = kind == "lessons";
     let graded = kind == "graded";
     let spoken = if lessons { &explained_in } else { &language };
@@ -326,11 +451,15 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
         Vec::new()
     };
     let ask = Ask {
-        hl: spoken.clone(),
-        gl: home_country(spoken).map(str::to_owned),
+        // Lessons may be in a language YouTube spells another way.
+        hl: match lessons {
+            true => wander_language(spoken).1,
+            false => spoken.clone(),
+        },
+        gl: region_for(&REGION.lock().expect("lock poisoned by a panic"), spoken),
         counts,
     };
-    let target = languages::index_of(spoken);
+    let target = coded_language(spoken).map(|l| l as i64);
     crate::app_info!(
         "Level videos ({kind}) in {spoken}: searching {} (hl {}, gl {})",
         queries
@@ -343,15 +472,44 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
         ask.gl.as_deref().unwrap_or("-")
     );
     let tier_i = i64::from(tier);
+    let chinese = explained_in == "zh";
     on_core(async move {
-        let mut listing = Listing::new(queries, &seeds, ask);
-        let mut pool: Vec<Found> = Vec::new();
-        let mut check = LevelCheck::default();
-        let (mut fetched, mut missed_in_row) = (0_i64, 0_i64);
-        let (mut asked, mut kept_count, mut heard, mut by_channel) = (0_i64, 0_i64, 0_i64, 0_i64);
+        let run = match earlier {
+            Some(run) => run,
+            None => {
+                let queries = if lessons && !chinese {
+                    translated_searches(queries, &explained_in, tag.as_deref()).await
+                } else {
+                    queries
+                };
+                Run {
+                    search,
+                    listing: Listing::new(queries, &seeds, ask),
+                    pool: Vec::new(),
+                    check: LevelCheck::default(),
+                    fetched: 0,
+                    missed_in_row: 0,
+                    checked: [0; 4],
+                }
+            }
+        };
+        let Run {
+            mut listing,
+            mut pool,
+            mut check,
+            mut fetched,
+            mut missed_in_row,
+            checked: [mut asked, mut kept_count, mut heard, mut by_channel],
+            ..
+        } = run;
+        let had = pool.len();
         let started = std::time::Instant::now();
         let mut stop = false;
-        while !stop && pool.len() < limit {
+        while !stop
+            && pool.len() < limit
+            && !(stream.is_some() && pool.len() > had)
+            && SEARCH.load(Ordering::Relaxed) == search
+        {
             let batch: Vec<VideoSummary> = match listing.next().await {
                 Ok(batch) if !batch.is_empty() => batch,
                 Ok(_) => break,
@@ -360,8 +518,9 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
             };
             let batch: Vec<VideoSummary> = batch
                 .into_iter()
-                .filter(|v| v.kind == "video" && !v.live && !v.members)
+                .filter(|v| v.kind == "video" && !v.live && !v.members && v.starts.is_none())
                 .collect();
+            let batch = crate::portrait::without_portraits(batch).await;
             // Only videos heard in the language.
             let mut checks: JoinSet<(usize, Checked)> = JoinSet::new();
             for (at, video) in batch.iter().enumerate() {
@@ -443,14 +602,21 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
                 }
                 reads.push((
                     at,
-                    tokio::spawn(read(video.id.clone(), video.channel_id.clone(), language.clone())),
+                    tokio::spawn(read(
+                        video.id.clone(),
+                        video.channel_id.clone(),
+                        language.clone(),
+                        search,
+                    )),
                 ));
             }
+            // One wait for the whole batch, not one after another.
+            let until = tokio::time::Instant::now() + GRADED_WAIT;
             for (at, mut handle) in reads {
                 // Graded listening is all shown: one whose subtitles are slow
                 // to come is not held back for long, only left unsorted.
                 let done = if graded {
-                    match tokio::time::timeout(GRADED_WAIT, &mut handle).await {
+                    match tokio::time::timeout_at(until, &mut handle).await {
                         Ok(done) => done.ok().flatten(),
                         Err(_) => {
                             accepted.push((at, None));
@@ -515,10 +681,38 @@ pub(crate) async fn find(request: Request) -> Result<LevelFound, String> {
                 if check.refused { "; stopped as YouTube stopped answering" } else { "" },
             );
         }
+        let partial = stream.is_some()
+            && !stop
+            && pool.len() > had
+            && pool.len() < limit
+            && !listing.ended()
+            && SEARCH.load(Ordering::Relaxed) == search;
+        let more = !listing.ended();
+        let found = rank(
+            pool.clone(),
+            &kind,
+            &language,
+            band,
+            tier_i,
+            tag.as_deref(),
+            limit,
+        );
+        if partial {
+            *paused() = Some(Run {
+                search,
+                listing,
+                pool,
+                check: check.clone(),
+                fetched,
+                missed_in_row,
+                checked: [asked, kept_count, heard, by_channel],
+            });
+        }
         Ok(LevelFound {
-            videos: rank(pool, &kind, &language, band, tier_i, tag.as_deref(), limit),
+            videos: found,
             check,
-            more: !listing.ended(),
+            more,
+            partial,
             measured,
             tag,
         })
@@ -603,20 +797,15 @@ pub struct LevelView {
     pub budget: f64,
 }
 
-/// The languages lessons can be explained in.
-const EXPLAINED: [&str; 11] = [
-    "en", "zh", "ja", "ko", "es", "fr", "de", "it", "pt", "ru", "pl",
-];
-
 /// The language lessons are explained in: the one `picked`, else the
 /// interface language's, else English (`interfaceExploreLanguage`).
 fn explained(picked: Option<String>, interface: &str) -> String {
     picked.unwrap_or_else(|| {
         let base = interface.split('-').next().unwrap_or_default();
-        if EXPLAINED.contains(&base) {
-            base.to_owned()
-        } else {
-            "en".to_owned()
+        match coded_language(base) {
+            // Explore's own spelling of it ("fil" is "tl").
+            Some(language) => format!("{language:?}").to_ascii_lowercase(),
+            None => "en".to_owned(),
         }
     })
 }
@@ -642,13 +831,31 @@ impl LevelVideos {
 
     /// The languages lessons can be explained in.
     pub fn explained_languages() -> Vec<String> {
-        EXPLAINED.map(str::to_owned).into()
+        language_codes()
+    }
+
+    /// The English name of one of [LevelVideos::explained_languages].
+    pub fn explained_name(code: String) -> String {
+        language_name(&code).to_owned()
     }
 
     /// The language lessons are explained in, `picked` or else after the
     /// interface language.
     pub fn explained_in(picked: Option<String>, interface_language: String) -> String {
         explained(picked, &interface_language)
+    }
+
+    /// Ends the search that is running: its page was left.
+    pub fn stop() {
+        SEARCH.fetch_add(1, Ordering::Relaxed);
+        paused().take();
+    }
+
+    /// Searches from the region picked in Explore, `gl` empty for none.
+    pub fn from_region(gl: String) {
+        if gl.len() <= 2 {
+            *REGION.lock().expect("lock poisoned by a panic") = gl;
+        }
     }
 
     /// Remembers the language picked and the lessons' language.
@@ -705,6 +912,7 @@ impl LevelVideos {
         explained_in: String,
         learning_on: bool,
         counts: String,
+        stream: Option<bool>,
     ) -> Result<LevelFound, String> {
         if !matches!(kind.as_str(), "graded" | "native" | "lessons")
             || languages::index_of(&language).is_none()
@@ -720,6 +928,7 @@ impl LevelVideos {
             explained_in,
             learning_on,
             counts: crate::youtube::short_tag(counts),
+            stream,
         })
         .await
     }
@@ -732,7 +941,9 @@ mod tests {
     #[test]
     fn lessons_are_explained_in_the_interface_language_when_offered() {
         assert_eq!(explained(None, "zh-Hant"), "zh");
-        assert_eq!(explained(None, "nl"), "en");
+        assert_eq!(explained(None, "nl"), "nl");
+        assert_eq!(explained(None, "fil-PH"), "tl");
+        assert_eq!(explained(None, "xx"), "en");
         assert_eq!(explained(Some("de".into()), "zh"), "de");
     }
 
@@ -823,5 +1034,17 @@ mod tests {
             assert!(!cues.is_empty(), "a video has English subtitles");
             assert!(cues.iter().all(|(start, end, _)| start <= end));
         });
+    }
+}
+
+#[cfg(test)]
+mod region_tests {
+    use super::region_for;
+
+    #[test]
+    fn the_region_picked_comes_before_the_languages_own() {
+        assert_eq!(region_for("US", "ja").as_deref(), Some("US"));
+        assert_eq!(region_for("", "ja").as_deref(), Some("JP"));
+        assert_eq!(region_for("", "en"), None);
     }
 }

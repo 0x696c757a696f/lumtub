@@ -323,6 +323,8 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
 export function CastBar(props: {seek: (seconds: number) => void}) {
   const playing = () => castSession().state === 'playing';
   const volumes = signal(false);
+  /** Where the slider is dragged to, shown in place of the position. */
+  const drag = signal<number | null>(null);
   return (
     <If when={castSession().active}>
       <View
@@ -384,12 +386,13 @@ export function CastBar(props: {seek: (seconds: number) => void}) {
             class="text-secondary-foreground font-mono"
             style={{fontSize: type.caption}}
           >
-            {clock(castSession().position)}
+            {clock(drag() ?? castSession().position)}
           </Text>
           <SeekBar
-            position={castSession().position}
+            position={drag() ?? castSession().position}
             length={castSession().duration}
-            onSeek={s => void Cast.seek(s)}
+            onDrag={drag.set}
+            onSeek={s => (drag.set(null), void Cast.seek(s))}
           />
           <Text
             class="text-secondary-foreground font-mono"

@@ -2,6 +2,8 @@
 //! and trailing commas are dropped before the text is read as JSON.
 
 pub fn strip(source: &str) -> String {
+    // Some editors start the file with a byte-order mark.
+    let source = source.strip_prefix('\u{feff}').unwrap_or(source);
     let bytes = source.as_bytes();
     let mut out = String::with_capacity(source.len());
     let mut i = 0;
@@ -27,9 +29,12 @@ pub fn strip(source: &str) -> String {
             }
             b'/' if bytes.get(i + 1) == Some(&b'*') => {
                 out.push_str(&source[start..i]);
-                i = source[i + 2..]
+                let end = source[i + 2..]
                     .find("*/")
                     .map_or(bytes.len(), |end| i + 2 + end + 2);
+                // Its lines stay, for the line numbers of errors.
+                out.extend(source[i..end].matches('\n'));
+                i = end;
                 start = i;
             }
             _ => i += 1,
@@ -72,4 +77,14 @@ fn drop_trailing_commas(text: &str) -> String {
     }
     out.push_str(&text[start.min(text.len())..]);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_byte_order_mark_goes_and_comment_lines_stay() {
+        assert_eq!(strip("\u{feff}{/* a\nb */}"), "{\n}");
+    }
 }

@@ -1,8 +1,8 @@
 {
   "name": "Lumtub",
   "id": "io.github.lumtub.nsh",
-  "version": "0.3.0",
-  "build": 300,
+  "version": "0.3.1",
+  "build": 301,
   "dependencies": {
     "lumtub-native": {
       "path": "ext/lumtub-native"
@@ -24,7 +24,7 @@
   "window": {
     "title": "Lumtub",
     "defaultSize": { "width": 1280, "height": 800 },
-    "minSize": { "width": 640, "height": 420 },
+    "minSize": { "width": 480, "height": 360 },
     "restoreBounds": true,
     "titleBar": { "style": "hidden", "height": 32 }
   },
@@ -55,6 +55,20 @@
     ]
   },
   "ios": {
+    "infoPlistStrings": {
+      "zh-HK": {
+        "NSMicrophoneUsageDescription": "Lumtub 只會在你要求時錄下你跟讀的字幕句子，方便你和影片對比。錄音只會保存在這部裝置上。",
+        "NSLocalNetworkUsageDescription": "Lumtub 會在你的網絡中尋找電視和喇叭，以便把影片投放過去。"
+      },
+      "zh-Hans": {
+        "NSMicrophoneUsageDescription": "Lumtub 只在你要求时录下你跟读的字幕句子，方便你和视频对比。录音只保存在这台设备上。",
+        "NSLocalNetworkUsageDescription": "Lumtub 会在你的网络中查找电视和音箱，以便把视频投放过去。"
+      },
+      "zh-Hant": {
+        "NSMicrophoneUsageDescription": "Lumtub 只在你要求時錄下你跟讀的字幕句子，方便你和影片對比。錄音只保存在這台裝置上。",
+        "NSLocalNetworkUsageDescription": "Lumtub 會在你的網路中尋找電視和喇叭，以便把影片投放過去。"
+      }
+    },
     "infoPlist": {
       "CADisableMinimumFrameDurationOnPhone": true,
       "CFBundleLocalizations": ["en", "af", "am", "ar", "as", "az", "be", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "eo", "es", "et", "eu", "fa", "fi", "fil", "fr", "gl", "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "jv", "ka", "kk", "km", "kn", "ko", "ky", "la", "lo", "lt", "lv", "mk", "ml", "mn", "mr", "ms", "my", "nb", "ne", "nl", "or", "pa", "pl", "pt", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sr-Latn", "su", "sv", "sw", "ta", "te", "th", "ti", "tk", "tr", "uk", "ur", "uz", "vi", "zh-HK", "zh-Hans", "zh-Hant", "zu"],

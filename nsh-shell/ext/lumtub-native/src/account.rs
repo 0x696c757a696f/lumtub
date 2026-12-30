@@ -12,7 +12,7 @@
 //! cannot call the page, which polls [Account::state] while a sign-in or a
 //! sync is going on.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
@@ -74,6 +74,8 @@ pub struct AccountState {
     pub can_write: bool,
     /// The client in use: `own`, `built-in`, or empty for none.
     pub client: String,
+    /// This copy has a client built in to go back to.
+    pub has_built_in: bool,
     pub custom_id: String,
     pub custom_secret: String,
     /// The account acted with: the browser sign-in's, else Google's.
@@ -230,6 +232,10 @@ struct State {
     sign_ins: u32,
     web_name: Option<String>,
     web_avatar: Option<String>,
+    /// Reads of the name and picture still out.
+    web_asking: u32,
+    /// The kept Google sign-in is being opened.
+    google_loading: bool,
     google: Google,
     syncing: bool,
     sync_wanted: bool,
@@ -295,6 +301,7 @@ impl State {
                 (None, None) => "",
             }
             .to_owned(),
+            has_built_in: auth::built_in().is_some(),
             custom_id: google
                 .custom
                 .as_ref()
@@ -325,6 +332,8 @@ impl State {
             last_sync: google.last_sync.clone(),
             syncing: self.syncing,
             busy: self.waiting
+                || self.web_asking > 0
+                || self.google_loading
                 || self.resealing
                 || google.signing_in
                 || self.syncing
@@ -379,13 +388,33 @@ fn read_credentials(map: &Map<String, Value>) -> Option<Google> {
     .filter(|google| google.refresh.is_some())
 }
 
+/// Counts the writes and deletions of the sign-in's file: a retry of an
+/// older one gives up.
+static SEALS: AtomicU64 = AtomicU64::new(0);
+/// Minutes before each further try to seal the sign-in (`SecureJsonFile`).
+const SEAL_AGAIN: [u64; 4] = [1, 2, 4, 8];
+
 fn save_credentials() {
+    let generation = SEALS.fetch_add(1, Ordering::Relaxed) + 1;
     let (Some(file), json) = (account_file(), credentials_json(&state().google)) else {
         return;
     };
     if let Err(e) = write_sealed(&file, json.to_string().as_bytes()) {
         crate::app_error!("Could not save the Google sign-in: {e}");
-        state().error = Some(message("Couldn't save sign-in credentials: {0}", &[&e]));
+        let why = plain(&crate::failures::file(&e));
+        state().error = Some(message("Couldn't save sign-in credentials: {0}", &[&why]));
+        // A locked keyring is asked again later, further apart each time.
+        http::runtime().spawn(async move {
+            for minutes in SEAL_AGAIN {
+                tokio::time::sleep(Duration::from_secs(minutes * 60)).await;
+                let json = credentials_json(&state().google).to_string();
+                if SEALS.load(Ordering::Relaxed) != generation
+                    || write_sealed(&file, json.as_bytes()).is_ok()
+                {
+                    return;
+                }
+            }
+        });
     }
 }
 
@@ -417,10 +446,9 @@ async fn access_token() -> Result<String, String> {
         Err(refused) => {
             if refused.revoked() && state().google.refresh.as_deref() == Some(&refresh) {
                 crate::app_warn!("Google sign-in expired or was revoked");
-                forget_google(Some(message(
-                    "Google sign-in has expired. Please sign in again",
-                    &[],
-                )));
+                let expired = message("Google sign-in has expired. Please sign in again", &[]);
+                forget_google(Some(expired.clone()));
+                return Err(expired);
             }
             Err(auth::explain(&refused))
         }
@@ -440,6 +468,7 @@ fn forget_google(why: Option<String>) -> Option<String> {
         s.error = why;
         token
     };
+    SEALS.fetch_add(1, Ordering::Relaxed);
     if let Some(file) = account_file() {
         let _ = std::fs::remove_file(file);
     }
@@ -460,6 +489,7 @@ async fn create_playlist(actor: &Actor, title: &str) -> Result<RemotePlaylist, S
         id,
         title,
         count: 0.0,
+        thumbnail: String::new(),
     })
 }
 
@@ -690,6 +720,27 @@ fn by_account() -> Option<String> {
     })
 }
 
+/// The videos lists marked members-only, the oldest out first.
+static MEMBERS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+const MEMBERS_KEPT: usize = 500;
+
+/// Keeps that a list marked [id] members-only.
+pub(crate) fn note_members(id: &str) {
+    let mut ids = MEMBERS.lock().expect("lock poisoned by a panic");
+    if ids.iter().any(|kept| kept == id) {
+        return;
+    }
+    if ids.len() >= MEMBERS_KEPT {
+        ids.pop_front();
+    }
+    ids.push_back(id.to_owned());
+}
+
+fn members_only(id: &str) -> bool {
+    let ids = MEMBERS.lock().expect("lock poisoned by a panic");
+    ids.iter().any(|kept| kept == id)
+}
+
 /// Video [id] as yt-dlp's JSON answer, and what to tell the user about it.
 /// A members-only video, and a video taken for a bot while "Ask again with
 /// my account when blocked" is on, is asked again with the browser
@@ -702,12 +753,17 @@ pub(crate) async fn info(
 ) -> Result<(Value, Option<String>), String> {
     let ready = || session::status().signed_in;
     let on = SIGN_IN_WHEN_BLOCKED.load(Ordering::Relaxed);
-    let first = on && ready() && {
+    // A video a list marked members-only needs the account from the start.
+    let members = members_only(id) && ready();
+    let first = !members && on && ready() && {
         let mut blocked = blocks();
         blocked.recently_blocked(Instant::now()) && blocked.take(Instant::now())
     };
-    if first && let Some(answer) = signed_info(id, settings, proxy).await {
-        return answer.map(|answer| (answer, by_account()));
+    // Failed signed in (stale cookies, say): asked again without the account.
+    if (members || first)
+        && let Some(Ok(answer)) = signed_info(id, settings, proxy).await
+    {
+        return Ok((answer, first.then(by_account).flatten()));
     }
     if let Some(answer) = token_info(id, settings, proxy, true, "").await {
         answered();
@@ -729,15 +785,43 @@ pub(crate) async fn info(
         }
         _ => false,
     };
-    if asks {
-        crate::app_info!("{id} is refused, asking again signed in");
-        if let Some(Ok(answer)) = signed_info(id, settings, proxy).await {
-            let note = (kind == FailureKind::BotCheck).then(by_account).flatten();
-            return Ok((answer, note));
-        }
+    let note = || (kind == FailureKind::BotCheck).then(by_account).flatten();
+    if !asks {
+        return match token_info(id, settings, proxy, false, &error).await {
+            Some(answer) => Ok((answer, None)),
+            None => Err(error),
+        };
     }
-    if let Some(answer) = token_info(id, settings, proxy, false, &error).await {
-        return Ok((answer, None));
+    crate::app_info!("{id} is refused, asking again signed in");
+    // The account and the other ways side by side, the first that gets the
+    // video through winning. The signed-in run is a task of its own, so it
+    // wipes its cookies even when it loses.
+    let mut account = tokio::spawn({
+        let (id, settings) = (id.to_owned(), settings.clone());
+        let proxy = proxy.map(str::to_owned);
+        async move { signed_info(&id, &settings, proxy.as_deref()).await }
+    });
+    {
+        let others = token_info(id, settings, proxy, false, &error);
+        tokio::pin!(others);
+        tokio::select! {
+            signed = &mut account => {
+                if let Ok(Some(Ok(answer))) = signed {
+                    return Ok((answer, note()));
+                }
+                if let Some(answer) = others.await {
+                    return Ok((answer, None));
+                }
+            }
+            answer = &mut others => {
+                if let Some(answer) = answer {
+                    return Ok((answer, None));
+                }
+                if let Ok(Some(Ok(answer))) = account.await {
+                    return Ok((answer, note()));
+                }
+            }
+        }
     }
     Err(error)
 }
@@ -1003,6 +1087,8 @@ async fn read_web(fresh: bool) {
     }
     let (name, avatar) = web::me().await;
     let mut s = state();
+    // Reading may have opened the cookies: the bell may count from now on.
+    s.web = session::status();
     s.web_name = name;
     s.web_avatar = avatar;
     s.sync_wanted |= fresh && s.via_web();
@@ -1019,7 +1105,11 @@ fn web_step(event: Event) {
             s.sign_ins += 1;
             s.web_name = None;
             s.web_avatar = None;
-            http::runtime().spawn(read_web(true));
+            s.web_asking += 1;
+            http::runtime().spawn(async {
+                read_web(true).await;
+                state().web_asking -= 1;
+            });
         }
         Event::Closed => {}
         Event::Failed(why) => {
@@ -1044,9 +1134,6 @@ impl Account {
             .and_then(|file| std::fs::read_to_string(file).ok())
             .and_then(|text| serde_json::from_str::<Value>(&text).ok())
             .and_then(|raw| auth::from_json(&raw));
-        let google = account_file()
-            .and_then(|file| read_sealed(&file))
-            .and_then(|map| read_credentials(&map));
         let folder = data_file("").and_then(|file| file.parent().map(std::path::Path::to_path_buf));
         let status = folder.map(|folder| session::open(&folder, &reason));
         if let Some(dir) = cookie_dir()
@@ -1062,13 +1149,35 @@ impl Account {
         let mut s = state();
         s.google = Google {
             custom,
-            ..google.unwrap_or_default()
+            ..Google::default()
         };
         s.web = status.unwrap_or_default();
-        let signed_in = s.via_web();
+        if s.via_web() {
+            s.web_asking += 1;
+            http::runtime().spawn(async {
+                read_web(false).await;
+                state().web_asking -= 1;
+            });
+        }
+        // Off this thread: a locked keyring holds the read until the user
+        // answers its prompt.
+        if let Some(file) = account_file().filter(|file| file.exists()) {
+            s.google_loading = true;
+            http::runtime().spawn_blocking(move || {
+                let google = read_sealed(&file).and_then(|map| read_credentials(&map));
+                let mut s = state();
+                s.google_loading = false;
+                if let Some(google) = google.filter(|_| !s.google_in() && !s.google.signing_in) {
+                    let custom = s.google.custom.take();
+                    s.google = Google { custom, ..google };
+                }
+            });
+        }
         drop(s);
-        if signed_in {
-            http::runtime().spawn(read_web(false));
+        // The start check of the packages opens the sign-in once.
+        #[cfg(target_os = "ios")]
+        if crate::ios_web_sign_in::checking() {
+            Account::web_sign_in(false);
         }
         state().snapshot()
     }
@@ -1309,8 +1418,10 @@ impl Account {
         let file = client_file()
             .ok_or_else(|| message("Couldn't save sign-in credentials: {0}", &[""]))?;
         let text = json!({"id": client.id, "secret": client.secret}).to_string();
-        std::fs::write(&file, text)
-            .map_err(|e| message("Couldn't save sign-in credentials: {0}", &[&e.to_string()]))?;
+        std::fs::write(&file, text).map_err(|e| {
+            let why = plain(&crate::failures::file(&e.to_string()));
+            message("Couldn't save sign-in credentials: {0}", &[&why])
+        })?;
         state().google.custom = Some(client);
         Ok(())
     }
@@ -1484,6 +1595,7 @@ impl Account {
                     id,
                     title: title.unwrap_or_default(),
                     count: 0.0,
+                    thumbnail: String::new(),
                 },
                 (None, Some(title)) => create_playlist(&actor, &title).await?,
                 (None, None) => return Err(message("Playlist name", &[])),
@@ -1720,7 +1832,9 @@ impl Account {
     // The live chat's box.
 
     /// Whether the account can write in the live chat of [video], and why not.
-    pub async fn chat_box(video: String) -> ChatBox {
+    pub async fn chat_box(video: String, language: String) -> ChatBox {
+        // Why it is closed comes in the interface's language.
+        let hl = session::youtube_hl(&language);
         let closed = |text: &str| ChatBox {
             params: None,
             closed: Some(message(text, &[])),
@@ -1730,7 +1844,7 @@ impl Account {
             return closed("Sign in with your browser (cookies) to write in the chat");
         }
         let opened = on_core(async move {
-            let Ok(watch) = session::post("next", json!({"videoId": video}), "en", false).await
+            let Ok(watch) = session::post("next", json!({"videoId": video}), &hl, false).await
             else {
                 return Ok(closed(
                     "Sign in with your browser (cookies) to write in the chat",
@@ -1745,7 +1859,7 @@ impl Account {
             let chat = match session::post(
                 "live_chat/get_live_chat",
                 json!({"continuation": continuation}),
-                "en",
+                &hl,
                 false,
             )
             .await
@@ -1857,7 +1971,12 @@ fn web_start(
     }
     let run = make(Box::new(web_step));
     http::runtime().spawn(async move {
-        run.await;
+        // A task of its own, so that one that breaks does not leave the page
+        // waiting for a sign-in nobody can finish or close.
+        if let Err(broke) = http::runtime().spawn(run).await {
+            crate::app_warn!("The cookie sign-in broke: {broke}");
+            web_step(Event::Failed("did not start".to_owned()));
+        }
         let mut s = state();
         s.waiting = false;
         s.reading = false;
@@ -1978,6 +2097,17 @@ fn left(mut replacing: Vec<String>, channels: &[ChannelSummary]) -> Vec<String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_page_waits_for_the_name_and_the_kept_sign_in() {
+        let mut s = State::default();
+        assert!(!s.snapshot().busy);
+        s.web_asking = 1;
+        assert!(s.snapshot().busy);
+        s.web_asking = 0;
+        s.google_loading = true;
+        assert!(s.snapshot().busy);
+    }
 
     #[test]
     fn a_count_moves_with_the_rating_given_here() {
@@ -2193,6 +2323,16 @@ mod tests {
             "ERROR: [youtube] x: Sign in to confirm you\u{2019}re not a bot"
         ));
         assert!(!refused("ERROR: Video unavailable"));
+    }
+
+    #[test]
+    fn a_members_mark_is_kept_and_capped() {
+        note_members("member00001");
+        assert!(members_only("member00001"));
+        for i in 0..MEMBERS_KEPT {
+            note_members(&format!("m{i:010}"));
+        }
+        assert!(!members_only("member00001"));
     }
 
     #[test]

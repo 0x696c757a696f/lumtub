@@ -1,6 +1,7 @@
 // 复习生词 (lib/ui/learning/review_page.dart): the vocabulary book's words
 // that are due, one at a time, each in the line it was heard in, with that
 // line's own sound.
+import {Reveal} from '../ui/Reveal';
 import {
   cleanup,
   effect,
@@ -28,6 +29,7 @@ import {
 import {sendToAnki} from '../app/learning-anki';
 import {back} from '../app/nav';
 import {
+  smoothWheel,
   Button,
   display,
   expanding,
@@ -42,7 +44,9 @@ import {
   Plate,
 } from '../ui';
 import {EASE_OUT_CUBIC_POINTS, EXPAND} from '../app/motion';
-import {explainLine} from './line-explanation';
+import {explaining, explainLine} from './line-explanation';
+import {dialogOpen} from '../ui/Modal';
+import {PageAway} from '../app/page-away';
 import {Price} from './learning-buy';
 import {GradeButtons} from './review-grades';
 import {keyHint, ReviewScene, ShowButton} from './review-scene';
@@ -51,7 +55,7 @@ import {hearCard, SavedWordCard} from './saved-word';
 /** The widest the review of a word saved without a video gets. */
 const WIDTH = 660;
 /** How far a finger moves before a swipe is one, and before it grades. */
-const SWIPE = {from: 18, grades: 60};
+const SWIPE = {from: 18, grades: 60, flick: 0.3};
 /** The grades of a swipe and of Space. */
 const FORGOT = 1;
 const REMEMBERED = 3;
@@ -110,7 +114,7 @@ function Notice(props: {
 }
 
 /** Review is a part of the learning pack. */
-function Locked() {
+function Locked(props: {main: (focus: () => void) => void}) {
   return (
     <Notice
       icon="lock"
@@ -127,6 +131,7 @@ function Locked() {
           label={tr('Buy the learning pack')}
           variant="primary"
           height={48}
+          focus={props.main}
           onPress={() => void buyLearningPack()}
         />
       </View>
@@ -136,7 +141,7 @@ function Locked() {
 
 /** All done for now: what this session did, the streak and the words
  * learnt. */
-function Done(props: {done: number}) {
+function Done(props: {done: number; main: (focus: () => void) => void}) {
   const today = reviewOf();
   const words = Reviews.book().length > 0;
   const stat = (value: number, label: string) => (
@@ -189,7 +194,12 @@ function Done(props: {done: number}) {
         </View>
       </If>
       <View style={{marginTop: space.xl}}>
-        <Button label={tr('Back')} height={44} onPress={() => back()} />
+        <Button
+          label={tr('Back')}
+          height={44}
+          focus={props.main}
+          onPress={() => back()}
+        />
       </View>
     </Notice>
   );
@@ -246,7 +256,7 @@ function PlainReview(props: {
       <If when={!props.quiet}>
         <Progress done={props.done} total={props.total} left={props.left} />
       </If>
-      <Scroll style={{flex: 1}}>
+      <Scroll smoothWheel={smoothWheel()} style={{flex: 1}}>
         <Plate>
           {/* On a touch screen the card itself answers. */}
           <If when={touchFirst && !props.shown} else={card()}>
@@ -318,6 +328,7 @@ export function ReviewPage(props: {video?: string}) {
   if (first.autoplay && learningState().unlocked) hear();
   // A TV's remote waits on the page's main button, card after card.
   let focusMain: (() => void) | undefined;
+  const main = (focus: () => void) => (focusMain = focus);
   effect(() => {
     void [current(), shown()];
     if (!tv()) return;
@@ -352,7 +363,9 @@ export function ReviewPage(props: {video?: string}) {
       Math.abs(g.dx) > SWIPE.from &&
       Math.abs(g.dx) > Math.abs(g.dy),
     onPanResponderRelease: (_, g) => {
-      if (Math.abs(g.dx) >= SWIPE.grades) grade(g.dx > 0 ? REMEMBERED : FORGOT);
+      // A drag far enough, or a quick flick.
+      if (Math.abs(g.dx) >= SWIPE.grades || Math.abs(g.vx) >= SWIPE.flick)
+        grade(g.dx > 0 ? REMEMBERED : FORGOT);
     },
   });
   const useAutoplay = (on: boolean) => {
@@ -381,18 +394,24 @@ export function ReviewPage(props: {video?: string}) {
   };
   const press = (g: number) => () => grade(g);
   const go = () => (shown() ? grade(REMEMBERED) : reveal());
-  cleanup(
-    keymap.bind({
-      // On a TV these press what the remote is on.
-      ...(tv() ? undefined : {space: go, enter: go}),
-      '1': press(1),
-      '2': press(2),
-      '3': press(3),
-      '4': press(4),
-      f: toggleQuiet,
-      r: hear,
-    }),
-  );
+  // The keys are the page's while it is in front: not under the video
+  // watched from it, nor under an explanation or another dialog.
+  const away = PageAway();
+  effect(() => {
+    if (away() || dialogOpen() || explaining()) return;
+    cleanup(
+      keymap.bind({
+        // On a TV these press what the remote is on.
+        ...(tv() ? undefined : {space: go, enter: go}),
+        '1': press(1),
+        '2': press(2),
+        '3': press(3),
+        '4': press(4),
+        f: toggleQuiet,
+        r: hear,
+      }),
+    );
+  });
   /** Of what the review is, a card at a time. */
   const session = (card: () => BookCard) => ({
     get card() {
@@ -411,7 +430,7 @@ export function ReviewPage(props: {video?: string}) {
     get quiet() {
       return quiet();
     },
-    main: (focus: () => void) => (focusMain = focus),
+    main,
     onShow: reveal,
     onGrade: grade,
     onHear: hear,
@@ -458,23 +477,31 @@ export function ReviewPage(props: {video?: string}) {
           </If>
         }
       />
-      <If when={learningState().unlocked} else={column(<Locked />, true)}>
-        <If when={current()} else={column(<Done done={done()} />, true)}>
+      <If
+        when={learningState().unlocked}
+        else={column(<Locked main={main} />, true)}
+      >
+        <If
+          when={current()}
+          else={column(<Done done={done()} main={main} />, true)}
+        >
           {card => (
-            <View style={{flex: 1}} {...swipe.panHandlers}>
-              <If
-                when={card().video}
-                else={column(<PlainReview {...session(card)} />, false)}
-              >
-                <ReviewScene
-                  {...session(card)}
-                  autoplay={autoplay()}
-                  onAutoplay={useAutoplay}
-                  onExplain={explain}
-                  onAnki={touchFirst || tv() ? undefined : anki}
-                />
-              </If>
-            </View>
+            <Reveal fill>
+              <View style={{flex: 1}} {...swipe.panHandlers}>
+                <If
+                  when={card().video}
+                  else={column(<PlainReview {...session(card)} />, false)}
+                >
+                  <ReviewScene
+                    {...session(card)}
+                    autoplay={autoplay()}
+                    onAutoplay={useAutoplay}
+                    onExplain={explain}
+                    onAnki={touchFirst || tv() ? undefined : anki}
+                  />
+                </If>
+              </View>
+            </Reveal>
           )}
         </If>
       </If>

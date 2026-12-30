@@ -40,6 +40,32 @@ fn folder() -> Option<PathBuf> {
     Some(app_root()?.join("logs"))
 }
 
+/// There while logging is off, so that not even the next start writes
+/// before the settings are read.
+fn off_marker() -> Option<PathBuf> {
+    Some(folder()?.join("off"))
+}
+
+fn read_off_marker() {
+    static READ: std::sync::Once = std::sync::Once::new();
+    READ.call_once(|| {
+        if off_marker().is_some_and(|marker| marker.exists()) {
+            LEVEL.store(0, Ordering::Relaxed);
+        }
+    });
+}
+
+fn keep_off_marker(off: bool) {
+    let Some(marker) = off_marker() else {
+        return;
+    };
+    if !off {
+        let _ = std::fs::remove_file(marker);
+    } else if let Some(folder) = marker.parent() {
+        let _ = std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&marker, ""));
+    }
+}
+
 fn tag(level: Level) -> &'static str {
     match level {
         Level::Error => "ERROR",
@@ -94,6 +120,7 @@ fn now_seconds() -> u64 {
 
 /// Whether a line at [level] is written to Lumtub's log.
 fn kept(level: Level) -> bool {
+    read_off_marker();
     level as u8 <= LEVEL.load(Ordering::Relaxed)
 }
 
@@ -122,9 +149,13 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
+    // Local time, as the clock beside the log page shows it.
+    let local = now
+        .as_secs()
+        .saturating_add_signed(crate::learning::local_offset());
     let line = format!(
         "{} {} {}\n",
-        utc(now.as_secs(), now.subsec_millis()),
+        utc(local, now.subsec_millis()).trim_end_matches('Z'),
         tag(level),
         lumtub_platform::redact::redact(&message.to_string())
     );
@@ -143,6 +174,16 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
 pub(crate) fn keep_panics() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
+        // What ended the last run, which a crash could not log itself. A
+        // phone ends apps without their leave, so only a desktop asks.
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(logs) = folder() {
+            std::thread::spawn(move || {
+                if let Some(report) = lumtub_platform::last_run::begin(&logs) {
+                    write(Level::Warn, format_args!("{report}"));
+                }
+            });
+        }
         let before = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
             write(Level::Error, format_args!("panic: {info}"));
@@ -289,7 +330,9 @@ impl Logs {
             "debug" => 4,
             _ => 3,
         };
+        read_off_marker();
         LEVEL.store(value, Ordering::Relaxed);
+        keep_off_marker(value == 0);
         keep_panics();
         #[cfg(windows)]
         crate::crash_dump::install();
@@ -349,6 +392,11 @@ impl Logs {
             text.drain(..from);
         }
         text
+    }
+
+    /// Lumtub quits as it should: the next start has nothing to report.
+    pub fn end_run() {
+        lumtub_platform::last_run::end();
     }
 
     /// The name an export is offered under (`lumtub-log-20261217-0100.txt`).

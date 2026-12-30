@@ -47,6 +47,13 @@ import {PageAway} from '../app/page-away';
 
 /** How many sections rest besides the page shown and the one under it. */
 const RESTING = 2;
+/** The other pages that rest, to be found where they were left. */
+const LISTS: Page['name'][] = [
+  'search',
+  'playlist',
+  'youtubePlaylist',
+  'channel',
+];
 /** How long a section rests before it is built again, in milliseconds. */
 const REST_MS = 10 * 60 * 1000;
 
@@ -131,9 +138,10 @@ export function PageStack(props: {
     }
     layers.set([...resting, ...(under ? [under] : []), current]);
   };
-  /** Whether [p] is a section's own page, which may rest. */
+  /** Whether [p] is a page which may rest: a section's own, or one with a
+   * list to come back to. */
   const rests = (p: Page) =>
-    sectionOf(p) === p.name &&
+    (sectionOf(p) === p.name || LISTS.includes(p.name)) &&
     !untracked(lowResource) &&
     untracked(lifecycle) !== 'background';
   /** Takes the rested layer of [key] out, if it is fresh enough to show;
@@ -219,12 +227,21 @@ export function PageStack(props: {
       const leaving = current;
       const now = Date.now();
       const woken = kept ? undefined : wake(key, now, from);
+      const beneath = kept ? undefined : under;
       current = kept ? under! : (woken ?? layer(to));
       under = route && !back && to.name !== 'watch' ? leaving : undefined;
-      if (under !== leaving && rests(from)) {
-        leaving.restedAt = now;
-        resting.push(leaving);
+      const putToRest = (l: Layer) => {
+        l.restedAt = now;
+        resting.push(l);
         if (resting.length > RESTING) resting.shift();
+      };
+      // The page under one a video is opened from is gone back to as well.
+      if (to.name === 'watch' && beneath && beneath !== current) {
+        if (rests(beneath.page())) putToRest(beneath);
+      }
+      // A page gone back from is over with, a section is not.
+      if (under !== leaving && rests(from)) {
+        if (!back || sectionOf(from) === from.name) putToRest(leaving);
       }
       showPage(current.lists);
       if (kept || woken) {

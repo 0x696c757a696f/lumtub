@@ -155,7 +155,13 @@ pub(crate) async fn say(
         }
     };
     let problem = http::runtime()
-        .spawn_blocking(move || play(&file, volume))
+        .spawn_blocking(move || {
+            let problem = play(&file, volume);
+            if problem.is_empty() && !decodes() {
+                return message(FAILED, &["the sound could not be played"]);
+            }
+            problem
+        })
         .await
         .unwrap_or_else(|_| message(FAILED, &["stopped"]));
     if !problem.is_empty() {
@@ -474,12 +480,60 @@ pub(crate) fn play(file: &Path, volume: f64) -> String {
     let Some(mpv) = sound.as_ref() else {
         return String::new();
     };
+    // What earlier sounds said is not this one's.
+    while mpv.wait(0.0).is_some_and(|e| e.event_id != 0) {}
     mpv.set_property("volume", &format!("{:.0}", volume.clamp(30.0, 100.0)));
     if mpv.command(&["loadfile", &file.to_string_lossy(), "replace"]) {
         String::new()
     } else {
         message(FAILED, &["the sound could not be played"])
     }
+}
+
+/// Whether the sound just loaded can be played: mpv only says so after the
+/// load command. Waits at most a third of a second, off the UI thread.
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+))]
+fn decodes() -> bool {
+    use crate::mpv;
+    let sound = SOUND.lock().expect("lock poisoned by a panic");
+    let Some(player) = sound.as_ref() else {
+        return true;
+    };
+    let until = std::time::Instant::now() + Duration::from_millis(300);
+    while std::time::Instant::now() < until {
+        let Some(event) = player.wait(0.05) else {
+            break;
+        };
+        match event.event_id {
+            mpv::EVENT_FILE_LOADED => return true,
+            mpv::EVENT_END_FILE if !event.data.is_null() => {
+                // SAFETY: an END_FILE event carries an mpv_event_end_file.
+                let end = unsafe { &*(event.data as *const mpv::EventEndFile) };
+                if end.reason == mpv::END_FILE_ERROR {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    true
+}
+
+#[cfg(not(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+)))]
+fn decodes() -> bool {
+    true
 }
 
 #[cfg(not(any(

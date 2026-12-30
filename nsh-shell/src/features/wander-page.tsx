@@ -4,7 +4,7 @@ import {type JSX, Scroll, signal, Text, View} from 'nsh';
 import {isPhone} from '../app/form';
 import {scrollKeys} from '../app/page-scroll';
 import {tv} from '../app/tv';
-import {PageBar, space, type} from '../ui';
+import {smoothWheel, PageBar, space, type} from '../ui';
 import {measuredWidth} from '../ui/measured-width';
 
 /** The widest the pages read, their margins with them. */
@@ -28,6 +28,7 @@ export function WanderPage(props: {
     <View style={{flex: 1}}>
       <PageBar title={props.title} />
       <Scroll
+        smoothWheel={smoothWheel()}
         {...scrollKeys()}
         style={{flex: 1}}
         contentStyle={{

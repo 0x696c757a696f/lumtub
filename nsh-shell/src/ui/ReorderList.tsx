@@ -15,7 +15,7 @@ import {tv} from '../app/tv';
 import {Button} from './Button';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
-import {moving, pressTarget, space} from './tokens';
+import {smoothWheel, moving, pressTarget, space} from './tokens';
 
 /** How near an edge of the list a row held there scrolls it, in points, and
  * how far each time. */
@@ -161,6 +161,7 @@ export function ReorderList<T>(props: {
   );
   return (
     <List
+      smoothWheel={smoothWheel()}
       ref={(view: ListRef) => (list = view)}
       each={props.items}
       keyExtractor={(item: T) => props.keyOf(item)}

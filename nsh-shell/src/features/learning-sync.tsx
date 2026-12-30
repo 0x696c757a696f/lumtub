@@ -7,7 +7,16 @@ import {language, tr, trMessage} from '../app/l10n';
 import {unseen} from '../app/page-away';
 import {say} from '../app/say';
 import {connectCloud, connectSync, syncNow} from '../app/sync';
-import {dismiss, Button, Icon, Modal, space, TextField, type} from '../ui';
+import {
+  smoothWheel,
+  dismiss,
+  Button,
+  Icon,
+  Modal,
+  space,
+  TextField,
+  type,
+} from '../ui';
 import {SettingRow} from './setting-tiles';
 
 /** A service the sync folder can be on: its id, whether it is signed in to
@@ -234,7 +243,11 @@ function SetUp(props: {onClose: () => void}) {
       <If
         when={service()}
         else={
-          <Scroll style={{maxHeight: 420}} contentStyle={{gap: space.xs}}>
+          <Scroll
+            smoothWheel={smoothWheel()}
+            style={{maxHeight: 420}}
+            contentStyle={{gap: space.xs}}
+          >
             <Text
               class="text-muted-foreground"
               style={{fontSize: type.body, paddingBottom: space.sm}}
@@ -257,7 +270,11 @@ function SetUp(props: {onClose: () => void}) {
         }
       >
         {s => (
-          <Scroll style={{maxHeight: 420}} contentStyle={{gap: space.md}}>
+          <Scroll
+            smoothWheel={smoothWheel()}
+            style={{maxHeight: 420}}
+            contentStyle={{gap: space.md}}
+          >
             <If
               when={s().signIn}
               else={
@@ -268,6 +285,7 @@ function SetUp(props: {onClose: () => void}) {
                     }
                     placeholder={s().hint}
                     value={url()}
+                    url
                     disabled={working()}
                     onChange={t => url.set(t)}
                   />

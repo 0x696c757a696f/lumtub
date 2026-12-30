@@ -3,23 +3,18 @@
 // settings, the followed channels and the videos of the playlists, and
 // everything learnt, without watch history. The Rust side (`BackupZip`) reads
 // and merges a picked file, so nothing on this device is lost.
+import {saveExport} from './save-export';
 import {Picker, Storage} from 'nsh';
-import {Application} from 'nsh/desktop';
 import {BackupZip} from 'lumtub-native';
 import {tr, trFileMessage} from './l10n';
-import {SETTINGS_KEYS} from './local-data';
+import {SETTINGS_KEYS, takeUpStored} from './local-data';
 
 /** The largest file taken as a backup. */
 const MAX_FILE = 512 << 20;
 /** How long the message stays before Lumtub starts again. */
 const RESTART_AFTER_MS = 3000;
 /** The keys kept whole; followed channels, playlists and groups are merged. */
-const KEPT = [
-  ...SETTINGS_KEYS,
-  'channelPlayback',
-  'channelSorts',
-  'exploreZones',
-];
+const KEPT = [...SETTINGS_KEYS, 'channelPlayback'];
 const FOLLOWS = 'follows';
 const PLAYLISTS = 'playlists';
 const GROUPS = 'groups';
@@ -36,7 +31,10 @@ export async function exportBackup(): Promise<string> {
     storage,
   };
   try {
-    return `${tr('Backup saved')}\n${await BackupZip.export(JSON.stringify(document))}`;
+    const path = await saveExport(
+      await BackupZip.export(JSON.stringify(document)),
+    );
+    return path ? `${tr('Backup saved')}\n${path}` : '';
   } catch (error) {
     return tr('Export failed: {0}', trFileMessage(error));
   }
@@ -82,7 +80,7 @@ export async function importBackup(): Promise<string | null> {
   }
   for (const {key, value} of got.writes) await Storage.setItem(key, value);
   // Lumtub starts again with what was brought in, after the message shows.
-  setTimeout(() => Application.restart(), RESTART_AFTER_MS);
+  await takeUpStored(RESTART_AFTER_MS);
   const {channels, videos, playlists, learnt} = got;
   return channels + videos + playlists + learnt > 0
     ? tr(

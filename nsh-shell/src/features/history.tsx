@@ -4,7 +4,15 @@ import {Account, type VideoSummary} from 'lumtub-native';
 import {account} from '../app/account';
 import {DAY, formatAgo} from '../app/ago';
 import {titleFor} from '../app/dearrow';
-import {forget, forgetAll, history, HISTORY_LIMIT} from '../app/history';
+import {translatedTitle} from '../app/titles';
+import {spokenTitle, TitleText} from '../ui/TitleText';
+import {
+  forget,
+  forgetAll,
+  history,
+  HISTORY_LIMIT,
+  nameLinked,
+} from '../app/history';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
@@ -22,6 +30,7 @@ import {
   HeadingLine,
   PageHeading,
   Thumbnail,
+  smoothWheel,
 } from '../ui';
 import {Feed} from './feed';
 
@@ -132,6 +141,7 @@ function YoutubeHistory(props: {onOpen: (video: VideoSummary) => void}) {
  * delete button, a selection mode to delete several at once, the watch
  * statistics, and Clear all after a question. */
 export function HistoryPage(props: {onOpen: (video: VideoSummary) => void}) {
+  void nameLinked();
   return (
     <If
       when={account().webSignedIn && youtube()}
@@ -286,7 +296,16 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
     <View style={{flex: 1}}>
       <If when={history().length === 0}>
         <If when={account().webSignedIn}>
-          <View style={{padding: space.lg}}>
+          <View style={{padding: space.lg, gap: space.md}}>
+            <HeadingLine>
+              <PageHeading title={tr('Watch history')} minWidth={200} />
+              <Button
+                label={tr('Watch statistics')}
+                icon="chartLineUp"
+                variant="ghost"
+                onPress={() => navigate({name: 'watchStats'})}
+              />
+            </HeadingLine>
             <Sources />
           </View>
         </If>
@@ -312,6 +331,7 @@ function LocalHistory(props: {onOpen: (video: VideoSummary) => void}) {
       </If>
       <If when={history().length > 0 && selecting()}>
         <List
+          smoothWheel={smoothWheel()}
           each={shown()}
           keyExtractor={v => v.id}
           estimatedItemSize={ROW_ESTIMATE}
@@ -341,10 +361,14 @@ function SelectRow(props: {
   selected: boolean;
   onToggle: () => void;
 }) {
+  const translation = translatedTitle(
+    () => titleFor(props.video),
+    () => props.video,
+  );
   return (
     <Tick
       checked={props.selected}
-      label={titleFor(props.video)}
+      label={spokenTitle(titleFor(props.video), translation())}
       onChange={props.onToggle}
     >
       <View
@@ -359,12 +383,12 @@ function SelectRow(props: {
         <Thumbnail video={props.video} />
       </View>
       <View style={{flex: 1, gap: space.xs}}>
-        <Text
-          class="text-foreground"
-          style={{fontSize: type.body, fontWeight: '500', numberOfLines: 2}}
-        >
-          {titleFor(props.video)}
-        </Text>
+        <TitleText
+          text={titleFor(props.video)}
+          translation={translation()}
+          lines={2}
+          look={{fontSize: type.body, fontWeight: '500'}}
+        />
         <Text
           class="text-muted-foreground"
           style={{fontSize: type.caption, numberOfLines: 1}}

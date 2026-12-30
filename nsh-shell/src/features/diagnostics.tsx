@@ -3,6 +3,7 @@
 // and Playback test open it.
 import {cleanup, Clipboard, platform, signal, Text, View} from 'nsh';
 import {
+  Components,
   Diagnostics,
   type NetworkCheck,
   type PlaybackSample,
@@ -141,6 +142,10 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
   const checks = signal<NetworkCheck[]>([]);
   const testing = signal<string | undefined>(undefined);
   const samples = signal<PlaybackSample[]>([]);
+  const libmpv = signal('');
+  void Components.libmpv()
+    .then(name => libmpv.set(name))
+    .catch(() => {});
   /** Whether a video plays, asked for its figures (`_readNow`). */
   const asked = signal(false);
   const readNow = () => asked.set(inspect());
@@ -153,9 +158,15 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
     if (checking()) return;
     checking.set(true);
     checks.set([]);
+    // Each result shows as it comes: yt-dlp alone can take long.
+    const soFar = setInterval(() => {
+      const found = Diagnostics.networkSoFar();
+      if (found.length > checks().length) checks.set(found);
+    }, 300);
     try {
       checks.set(await Diagnostics.network());
     } finally {
+      clearInterval(soFar);
       checking.set(false);
     }
   };
@@ -195,7 +206,11 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
     }
   };
   const report = () => {
-    const lines = [`Lumtub ${appVersion()} · ${platform.os}`];
+    const lines = [
+      `Lumtub ${appVersion()} · ${platform.os}`,
+      tr('CPU cores {0}', Diagnostics.cpuCores()),
+      libmpv() || 'libmpv',
+    ];
     if (checks().length > 0)
       lines.push(
         '',
@@ -259,6 +274,9 @@ function DiagnosticsDialog(props: {playback: boolean; onClose: () => void}) {
           )}
           onRun={() => void check()}
         />
+        <If when={checking() && checks().length === 0}>
+          <ProgressBar value={0} indeterminate label={tr('Network check')} />
+        </If>
         <Each of={checks()}>
           {c => (
             <Result

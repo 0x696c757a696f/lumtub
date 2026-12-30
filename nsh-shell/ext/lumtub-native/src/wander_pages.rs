@@ -7,8 +7,10 @@
 use lumtub_discover::{wander, wander_store};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
-use crate::search::VideoSummary;
+use crate::search::{self, VideoSummary};
 use crate::wander::{BUILT_IN, WAYS, blocking, choices, core, open, strings};
 
 /// Most groups of one dimension the pool page lists.
@@ -524,11 +526,243 @@ pub(crate) async fn follow() -> f64 {
         }
         number(&answer, "/read")
     };
-    blocking(work).await.unwrap_or(0.0)
+    let read = blocking(work).await.unwrap_or(0.0);
+    discover().await;
+    read
+}
+
+/// One of the searches of a round, as the core plans it.
+#[derive(Debug, Clone, Default)]
+struct Planned {
+    query: String,
+    topic: String,
+    language: String,
+    live: bool,
+    older_than_years: u64,
+    heat: String,
+    min_views: Option<f64>,
+    max_views: Option<f64>,
+    min_seconds: Option<f64>,
+    min_age: Option<f64>,
+}
+
+impl Planned {
+    fn read(search: &Value) -> Planned {
+        let number = |name: &str| search[name].as_f64();
+        Planned {
+            query: text(search, "/query"),
+            topic: text(search, "/topic"),
+            language: text(search, "/language"),
+            live: search["live"].as_bool() == Some(true),
+            older_than_years: search["older_than_years"].as_u64().unwrap_or(0),
+            heat: text(search, "/heat"),
+            min_views: number("min_views"),
+            max_views: number("max_views"),
+            min_seconds: number("min_seconds"),
+            min_age: number("min_age"),
+        }
+    }
+
+    /// Whether a find fits the search: no Short, stream not started or
+    /// members' video, long and old enough, and views its heat keeps.
+    fn takes(&self, v: &VideoSummary, now: f64) -> bool {
+        let older = |age: f64| v.published.is_some_and(|at| now - at > age);
+        v.kind == "video"
+            && v.live == self.live
+            && !v.members
+            && v.starts.is_none()
+            && (self.live || v.seconds.unwrap_or(0.0) >= 90.0)
+            && (self.older_than_years == 0 || older(self.older_than_years as f64 * 365.0 * 86400.0))
+            && self
+                .min_views
+                .is_none_or(|m| v.views.is_some_and(|n| n >= m))
+            && self
+                .max_views
+                .is_none_or(|m| v.views.is_some_and(|n| n <= m))
+            && self
+                .min_seconds
+                .is_none_or(|m| v.seconds.is_some_and(|n| n >= m))
+            && self.min_age.is_none_or(older)
+    }
+}
+
+/// The videos [planned] finds, filtered, and only those spoken in its
+/// language (a camera rarely speaks, so live finds are not asked).
+async fn search(planned: &Planned) -> Result<Vec<VideoSummary>, String> {
+    let (language, hl) = crate::explore::wander_language(&planned.language);
+    let query = match lumtub_discover::search_words::anchor(language) {
+        Some(anchor) => format!("{} {anchor}", planned.query),
+        None => planned.query.clone(),
+    };
+    let hot = planned.heat == "hot";
+    let params = search::Filters {
+        kind: if planned.live { 2 } else { 1 },
+        sort: if hot { 3 } else { 0 },
+        ..search::Filters::default()
+    }
+    .params();
+    let wanted = if planned.live || hot { 20 } else { 40 };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64());
+    let mut found = Vec::new();
+    let mut listed = 0;
+    let mut continuation: Option<String> = None;
+    loop {
+        let body = search::request_in(
+            &query,
+            continuation.as_deref(),
+            params.as_deref(),
+            &hl,
+            None,
+        );
+        let headers = crate::youtube::web_headers();
+        let answer = crate::youtube::innertube("search", &headers, &body).await?;
+        let page = search::page_where(&answer, &hl, |entry, _| {
+            entry.get("is_short").and_then(Value::as_bool) != Some(true)
+        });
+        let count = page.videos.len();
+        listed += count;
+        found.extend(
+            page.videos
+                .into_iter()
+                .filter(|v| planned.takes(v, now) && crate::filters::keep(v)),
+        );
+        continuation = page.continuation;
+        if listed >= wanted || count == 0 || continuation.is_none() {
+            break;
+        }
+    }
+    let found = crate::portrait::without_portraits(found).await;
+    if planned.live || planned.language.is_empty() {
+        return Ok(found);
+    }
+    // -1: a language Explore does not offer, told only as another one.
+    let target = if language == lumtub_extractor::filter::Language::Any {
+        -1
+    } else {
+        language as i64
+    };
+    let asks: Vec<_> = found
+        .into_iter()
+        .map(|v| {
+            tokio::spawn(async move {
+                let told = crate::learning_level_language::check(&v, target).await;
+                told.kept.then(|| own_title(v, told.title))
+            })
+        })
+        .collect();
+    let mut spoken = Vec::new();
+    for ask in asks {
+        spoken.extend(ask.await.ok().flatten());
+    }
+    Ok(spoken)
+}
+
+/// `video` under the uploader's own title, where it was told: a listing's
+/// may be YouTube's translation.
+fn own_title(mut video: VideoSummary, told: String) -> VideoSummary {
+    if !told.is_empty() {
+        video.title = told;
+    }
+    video
+}
+
+/// Seconds since 1970 as a collection writes a date.
+fn stamp(at: f64) -> String {
+    let at = at as i64;
+    let (year, month, day) = crate::downloads::civil(at.div_euclid(86400));
+    let t = at.rem_euclid(86400);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        t / 3600,
+        t / 60 % 60,
+        t % 60
+    )
+}
+
+/// A find as the core keeps it.
+fn found_video(planned: &Planned, v: VideoSummary) -> Value {
+    let mut out = json!({
+        "video_id": v.id,
+        "title": v.title,
+        "channel": v.channel,
+        "channel_id": v.channel_id,
+        "topic": planned.topic,
+        "language": if planned.live { "" } else { planned.language.as_str() },
+        "live": planned.live,
+        "views": v.views.map(|n| n as u64),
+        "seconds": v.seconds.map(|n| n as u64),
+    });
+    if !planned.heat.is_empty() {
+        out["heat"] = planned.heat.as_str().into();
+    }
+    if let Some(at) = v.published {
+        out["published_at"] = stamp(at).into();
+    }
+    out
+}
+
+/// Wander's own round of searches, when one is due (`_discover`): fixed
+/// words over topics and languages the core chooses, never anything about
+/// the user. One round at a time, one search at a time.
+async fn discover() {
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    if BUSY.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let work = crate::youtube::on_core(async {
+        let plan = blocking(|| core(wander_store::lumtub_wander_search_plan, &json!({})))
+            .await
+            .unwrap_or_default();
+        let searches: Vec<Planned> = plan["searches"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(Planned::read)
+            .collect();
+        if searches.is_empty() {
+            return Ok(());
+        }
+        let mut videos = Vec::new();
+        let mut failed = 0;
+        for planned in &searches {
+            let answer = tokio::time::timeout(Duration::from_secs(40), search(planned)).await;
+            match answer {
+                Ok(Ok(found)) => {
+                    videos.extend(found.into_iter().map(|v| found_video(planned, v)));
+                }
+                _ => failed += 1,
+            }
+        }
+        if failed == searches.len() {
+            crate::app_info!("Wander: none of its {failed} searches answered; trying again later");
+            return Ok(());
+        }
+        let count = videos.len();
+        let kept = blocking(move || {
+            core(
+                wander_store::lumtub_wander_found,
+                &json!({ "videos": videos }),
+            )
+        })
+        .await
+        .unwrap_or_default();
+        match kept["error"].as_str() {
+            Some(e) => crate::app_warn!("Wander: what its searches found was not kept: {e}"),
+            None => crate::app_info!(
+                "Wander: {count} videos found by {} searches",
+                searches.len()
+            ),
+        }
+        Ok(())
+    });
+    let _ = work.await;
+    BUSY.store(false, Ordering::Release);
 }
 
 /// Writes the videos in [videos], a JSON list of `{id, title, channel,
-/// channelId}`, as a collection to share in the download folder; its path.
+/// channelId, published}`, as a collection to share in the download folder; its path.
 pub(crate) async fn export(
     title: String,
     author: String,
@@ -553,6 +787,9 @@ pub(crate) async fn export(
                     entry[key] = value.into();
                 }
             }
+            if let Some(at) = v.get("published").and_then(Value::as_f64) {
+                entry["published_at"] = stamp(at).into();
+            }
             entry
         })
         .collect();
@@ -570,9 +807,8 @@ pub(crate) async fn export(
         if let Some(error) = answer.get("error").and_then(Value::as_str) {
             return Err(error.to_owned());
         }
-        let folder = std::path::PathBuf::from(crate::downloads::directory());
-        std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-        let path = folder.join(format!("Lumtub_collection_{today}.json"));
+        let name = format!("Lumtub_collection_{today}.json");
+        let path = crate::local_files::export_staging(&name)?;
         std::fs::write(&path, text(&answer, "/text")).map_err(|e| e.to_string())?;
         Ok(path.display().to_string())
     })
@@ -737,6 +973,26 @@ mod tests {
     }
 
     #[test]
+    fn a_search_takes_what_fits_and_files_it() {
+        let planned = Planned {
+            heat: "cold".into(),
+            language: "it".into(),
+            max_views: Some(100.0),
+            ..Planned::default()
+        };
+        let mut video = crate::wander::summary(&json!({"video_id": "aaaaaaaaaaa"}));
+        video.seconds = Some(600.0);
+        video.views = Some(50.0);
+        video.published = Some(86400.0);
+        assert!(planned.takes(&video, 1e9));
+        let filed = found_video(&planned, video.clone());
+        assert_eq!(filed["published_at"], "1970-01-02T00:00:00Z");
+        assert_eq!(filed["language"], "it");
+        video.views = Some(500.0);
+        assert!(!planned.takes(&video, 1e9));
+    }
+
+    #[test]
     fn the_view_lists_the_built_in_collections_in_order() {
         let view = json!({
             "built_in": [
@@ -754,5 +1010,16 @@ mod tests {
         assert_eq!(listed.sources[0].place, "mine.json");
         assert!(listed.sources[0].url.is_empty());
         assert_eq!(listed.mode, "diverse");
+    }
+
+    #[test]
+    fn a_find_takes_the_uploaders_title_and_a_date_is_written_out() {
+        let video = VideoSummary {
+            title: "Listed".into(),
+            ..VideoSummary::default()
+        };
+        assert_eq!(own_title(video.clone(), String::new()).title, "Listed");
+        assert_eq!(own_title(video, "Own".into()).title, "Own");
+        assert_eq!(stamp(86400.0), "1970-01-02T00:00:00Z");
     }
 }

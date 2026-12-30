@@ -53,6 +53,64 @@ fn count(watch: &mut Watch, added: f64, fps: f64) -> bool {
     true
 }
 
+/// How long the picture stands still while the video plays before it counts
+/// as stopped.
+const FROZEN: Duration = Duration::from_secs(10);
+/// How long at least between two attempts to bring it back.
+const FIX_EVERY: Duration = Duration::from_secs(60);
+
+/// What brings a stopped picture back.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Fix {
+    RestartDecoder,
+    Reopen,
+}
+
+/// A picture that stopped while the sound plays on (`_watchPicture`).
+#[derive(Default)]
+pub(crate) struct Frozen {
+    seen: Option<(f64, Instant)>,
+    fixed: Option<Instant>,
+    restarted: bool,
+}
+
+impl Frozen {
+    /// The picture shown is the one of time `pts`, while the video plays on
+    /// screen; none when that cannot be told now.
+    pub(crate) fn look(&mut self, pts: Option<f64>, now: Instant) -> Option<Fix> {
+        let Some(pts) = pts else {
+            self.seen = None;
+            return None;
+        };
+        match self.seen {
+            Some((last, since)) if last == pts => {
+                if now.duration_since(since) < FROZEN
+                    || self
+                        .fixed
+                        .is_some_and(|at| now.duration_since(at) < FIX_EVERY)
+                {
+                    return None;
+                }
+                self.fixed = Some(now);
+                self.seen = None;
+                // A restart that brought nothing back needs the video again.
+                Some(if std::mem::replace(&mut self.restarted, true) {
+                    Fix::Reopen
+                } else {
+                    Fix::RestartDecoder
+                })
+            }
+            _ => {
+                if self.seen.is_some() {
+                    self.restarted = false;
+                }
+                self.seen = Some((pts, now));
+                None
+            }
+        }
+    }
+}
+
 /// Frame drops of the video playing.
 #[module]
 pub struct PictureHealth;
@@ -81,6 +139,10 @@ impl PictureHealth {
             dropped - before
         };
         if !count(&mut watch, added, fps) {
+            return 0.0;
+        }
+        // "Quality first" keeps the picture's height.
+        if crate::formats::strategy() == "quality" {
             return 0.0;
         }
         step_down(height, &available).unwrap_or(0.0)
@@ -113,5 +175,18 @@ mod tests {
         assert!(!count(&mut watch, 30.0, 30.0));
         assert!(!count(&mut watch, 5.0, 30.0));
         assert_eq!(watch.streak, 0);
+    }
+
+    #[test]
+    fn a_still_picture_restarts_the_decoder_then_reopens() {
+        let mut frozen = Frozen::default();
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        assert_eq!(frozen.look(Some(1.0), at(0)), None);
+        assert_eq!(frozen.look(Some(1.0), at(11)), Some(Fix::RestartDecoder));
+        assert_eq!(frozen.look(Some(1.0), at(12)), None);
+        assert_eq!(frozen.look(Some(1.0), at(30)), None);
+        assert_eq!(frozen.look(Some(1.0), at(72)), Some(Fix::Reopen));
+        assert_eq!(frozen.look(None, at(80)), None);
     }
 }

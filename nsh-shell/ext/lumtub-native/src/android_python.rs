@@ -144,7 +144,9 @@ impl Python {
     /// folder; the caller adds yt-dlp's arguments.
     pub(crate) fn command(&self, script: &Path) -> tokio::process::Command {
         let mut command = tokio::process::Command::new(&self.program);
-        command.arg(script);
+        command
+            .arg(script)
+            .args(lumtub_extractor::ytdlp_tls::ISOLATION);
         if let Some(plugins) = &self.plugins {
             command.arg("--plugin-dirs").arg(plugins);
         }

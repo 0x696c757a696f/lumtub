@@ -18,7 +18,7 @@ import {
   languageLabels,
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
-import {dismiss, Button, Modal, Tick, type} from '../ui';
+import {smoothWheel, dismiss, Button, Modal, Tick, type} from '../ui';
 import {SettingRow} from './setting-tiles';
 
 /** The Flutter app's `SubtitleMode.label`s. */
@@ -115,7 +115,12 @@ export function KnownLanguagesRow() {
           )}
         </Text>
         <View style={{height: 360}}>
-          <List each={items()} keyExtractor={l => l.code} style={{flex: 1}}>
+          <List
+            smoothWheel={smoothWheel()}
+            each={items()}
+            keyExtractor={l => l.code}
+            style={{flex: 1}}
+          >
             {l => (
               <Tick
                 checked={ticked().includes(l().code)}

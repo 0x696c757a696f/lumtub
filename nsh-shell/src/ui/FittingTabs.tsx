@@ -13,6 +13,7 @@ import {tv} from '../app/tv';
 import {M3_RING, m3Look} from './m3';
 import {Pressable} from './Pressable';
 import {moving, space, type} from './tokens';
+import {sideScrolled} from '../app/wheel-back';
 
 /** One tab of [FittingTabs]. */
 export interface TabItem {
@@ -237,7 +238,7 @@ export function FittingTabs(props: {
           <If
             when={fills()}
             else={
-              <Scroll horizontal scrollbar={false}>
+              <Scroll horizontal scrollbar={false} onScroll={sideScrolled}>
                 <View style={{flexDirection: 'row'}}>
                   <Each of={props.tabs} key={(t: TabItem) => t.id}>
                     {tab}

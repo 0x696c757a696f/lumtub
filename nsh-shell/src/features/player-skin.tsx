@@ -3,6 +3,7 @@ import {
   colorScheme,
   effect,
   Image,
+  type ImageAsset,
   type JSX,
   signal,
   Text,
@@ -11,6 +12,7 @@ import {
   untracked,
   type ViewStyle,
   View,
+  screenReaderEnabled,
 } from 'nsh';
 import {Button, Slider} from 'nsh/base';
 import {type SkinPlayer, Skins} from 'lumtub-native';
@@ -18,7 +20,9 @@ import {skin, warmNow} from '../app/appearance';
 import {clock, clockAt} from '../app/clock';
 import {tr} from '../app/l10n';
 import {lowResource} from '../app/looks';
+import {tip} from '../ui/Tip';
 import {Dark} from '../ui/Dark';
+import {drawing, forgetDrawing} from '../ui/drawing';
 import {Icon} from '../ui/Icon';
 import {skinRevision, skinSurface} from '../ui/Surface';
 import {motionReduced} from '../ui/tokens';
@@ -53,26 +57,28 @@ export function skinFrameInset(): number {
   return skinPlayer()?.framed ? FRAME_PADDING : 0;
 }
 
-const pictures = new Map<string, string>();
+const pictures = new Map<string, ImageAsset | null>();
 const MAX_PICTURES = 64;
 
-/** `Skins.playerPicture` as an image's address, the newest ones kept. */
-function picture(part: string, width = 0): string {
+/** `Skins.playerPicture` as a picture, the newest ones kept. */
+function picture(part: string, width = 0): ImageAsset | null {
   const dark = colorScheme() === 'dark';
   const key = `${skin()}|${skinRevision()}|${dark}|${warmNow()}|${part}|${width}`;
-  let url = pictures.get(key);
-  if (url === undefined) {
-    const svg = Skins.playerPicture(skin(), part, dark, width);
-    url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
-    if (pictures.size >= MAX_PICTURES)
-      pictures.delete(pictures.keys().next().value ?? '');
-    pictures.set(key, url);
+  let made = pictures.get(key);
+  if (made === undefined) {
+    made = drawing(Skins.playerPicture(skin(), part, dark, width));
+    if (pictures.size >= MAX_PICTURES) {
+      const [oldest, drawn] = pictures.entries().next().value!;
+      pictures.delete(oldest);
+      forgetDrawing(drawn);
+    }
+    pictures.set(key, made);
   }
-  return url;
+  return made;
 }
 
 function Drawn(props: {
-  src: string;
+  src: ImageAsset | null;
   left: number;
   top: number;
   width: number;
@@ -80,7 +86,7 @@ function Drawn(props: {
 }) {
   return (
     <Image
-      src={props.src}
+      src={props.src ?? ''}
       accessible={false}
       style={{
         position: 'absolute',
@@ -127,6 +133,7 @@ function GelButton(props: {
   return (
     <Button
       accessibilityLabel={props.label}
+      tooltip={tip(props.label)}
       class="rounded-full focus-visible:ring-2 focus-visible:ring-ring"
       style={{width: props.size, height: props.size}}
       onPress={() => props.onPress()}
@@ -294,7 +301,7 @@ function Deck(props: PlayingNow & {look: SkinPlayer}) {
               value={Math.min(at(), Math.max(props.length, 1))}
               min={0}
               max={Math.max(props.length, 1)}
-              step={1}
+              step={screenReaderEnabled() ? 10 : 1}
               disabled={props.length <= 0}
               onChange={e =>
                 dragging.set(Array.isArray(e.value) ? e.value[0] : e.value)
@@ -476,7 +483,7 @@ function Lcd(props: PlayingNow & {look: SkinPlayer}) {
               }}
             >
               <Image
-                src={picture('column')}
+                src={picture('column') ?? ''}
                 accessible={false}
                 style={{
                   position: 'absolute',
@@ -534,7 +541,9 @@ export function SkinUnderPicture(
   // are drawn after it and so stay lit (`lightsOffHole`).
   return (
     <View style={props.fill ? {flex: 1} : undefined}>
-      <Dark />
+      <If when={props.on}>
+        <Dark />
+      </If>
       <View
         style={style()}
         onLayout={e =>

@@ -45,14 +45,17 @@ pub struct Playable {
     /// The heights this video can be played at here, tallest first, for
     /// the quality menu.
     pub qualities: Vec<Quality>,
-    /// The subtitles, in the order the menu lists them; the player's
-    /// `subtitle` command takes a place in this list.
     /// "Most replayed" as an SVG picture to lay above the progress bar
     /// (`_HeatPainter`); empty for a video without one.
     pub heatmap: String,
     /// The frames the seek bar previews; none for a video without them.
     pub storyboard: Option<Storyboard>,
+    /// The subtitles, in the order the menu lists them; the player's
+    /// `subtitle` command takes a place in this list.
     pub subtitles: Vec<Subtitle>,
+    /// The language spoken, as far as YouTube's answer tells; empty when it
+    /// does not.
+    pub language: String,
     /// The languages the sound comes in, the original first; empty when
     /// the video has one.
     pub audio_languages: Vec<AudioLanguage>,
@@ -179,17 +182,39 @@ fn qualities(info: &Value, settings: &Settings) -> (Vec<Quality>, Option<Lost>) 
         .iter()
         .map(|&height| {
             let fps = summary.frame_rates.get(&height).copied().unwrap_or(0);
+            let named = short_side(info, height);
             Quality {
                 height: f64::from(height),
                 label: if fps > 30 {
-                    format!("{height}P{fps}")
+                    format!("{named}P{fps}")
                 } else {
-                    format!("{height}P")
+                    format!("{named}P")
                 },
             }
         })
         .collect();
     (qualities, summary.lost)
+}
+
+/// The size a picture [height] lines tall is named by (lib/video_codec.dart
+/// `shortSide`): a vertical one goes by its width, taken as the usual size
+/// within 4 % of it.
+fn short_side(info: &Value, height: u32) -> u32 {
+    let width = info["formats"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|f| f["height"].as_u64() == Some(u64::from(height)))
+        .find_map(|f| f["width"].as_u64())
+        .and_then(|w| u32::try_from(w).ok())
+        .filter(|w| *w > 0 && *w < height);
+    let Some(width) = width else {
+        return height;
+    };
+    [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320]
+        .into_iter()
+        .find(|usual: &u32| usual.abs_diff(width) * 25 <= *usual)
+        .unwrap_or(width)
 }
 
 /// That the tallest picture is in codecs the rules disable.
@@ -230,6 +255,8 @@ pub(crate) struct Addresses {
     pub(crate) storyboard: Option<Storyboard>,
     /// A live stream's addresses; `video` is its HLS or split picture.
     pub(crate) live: Option<lumtub_player::playback_relay::Live>,
+    /// A live stream that has just ended, played from its fragments.
+    pub(crate) ended: Option<lumtub_player::playback_relay::Ended>,
 }
 
 impl Addresses {
@@ -240,14 +267,12 @@ impl Addresses {
 
     /// The address of subtitle [index] of [Playable::subtitles].
     pub(crate) fn subtitle(&self, index: usize) -> Option<String> {
-        self.subtitles
-            .get(index)
-            .or_else(|| {
-                (index == self.subtitles.len())
-                    .then_some(self.speech.as_ref())
-                    .flatten()
-            })
-            .cloned()
+        self.subtitles.get(index).cloned().or_else(|| {
+            crate::speech::address(
+                self.speech.as_deref()?,
+                index.checked_sub(self.subtitles.len())?,
+            )
+        })
     }
 }
 
@@ -376,6 +401,7 @@ pub(crate) fn log_range(id: &str, info: &Value, settings: &Settings) {
 /// [Playable] without its number and the addresses; none when it does not
 /// hold a video and an audio format with plain addresses.
 pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
+    crate::scrobble::note_music(info);
     let formats = info.get("requested_formats").and_then(Value::as_array);
     fn url(format: &Value) -> Option<&str> {
         format
@@ -384,6 +410,11 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .filter(|u| u.starts_with("https://"))
     }
     let live = lumtub_player::playback_relay::live(info, settings);
+    let ended = lumtub_player::playback_relay::ended(info);
+    // Without the fragments its addresses never get past the first seconds.
+    if ended.is_none() && lumtub_player::resolved::post_live(info) {
+        return None;
+    }
     let video = formats
         .into_iter()
         .flatten()
@@ -428,6 +459,9 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         heatmap: lumtub_player::resolved::heatmap(info)
             .map_or_else(String::new, |values| heat_svg(&values)),
         storyboard: storyboard::of(info),
+        language: info
+            .as_object()
+            .map_or_else(String::new, |info| subtitles::language_spoken(info, &menu)),
         subtitles: menu,
         audio_languages: audio_languages(info, &settings.audio_language),
     };
@@ -457,6 +491,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         loudness: None,
         storyboard: playable.storyboard.clone(),
         live,
+        ended,
     };
     Some((playable, addresses))
 }
@@ -517,9 +552,16 @@ pub(crate) fn screen() -> (u32, u32) {
 
 /// [pick] for YouTube's `/player` answer [player] under [settings].
 pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
-    let (mut playable, mut addresses) = pick(&quick::info(player, settings)?, settings)?;
+    let mut info = quick::info(player, settings)?;
+    if let Some(text) = player.pointer("/videoDetails/shortDescription") {
+        info["description"] = text.clone();
+    }
+    let (mut playable, mut addresses) = pick(&info, settings)?;
     (playable.subtitles, addresses.subtitles) =
         split(subtitles::with_offers(subtitles::from_player(player)));
+    if let Some(info) = info.as_object() {
+        playable.language = subtitles::language_spoken(info, &playable.subtitles);
+    }
     addresses.loudness = crate::volume_balance::loudness_in(player);
     Some((playable, addresses))
 }
@@ -540,6 +582,18 @@ mod tests {
                 {"url": "https://v.example/audio", "vcodec": "none", "acodec": "mp4a.40.2"}
             ]
         })
+    }
+
+    #[test]
+    fn a_vertical_picture_is_named_by_its_width() {
+        let info = serde_json::json!({"formats": [
+            {"height": 1920, "width": 1080},
+            {"height": 854, "width": 480},
+            {"height": 720, "width": 1280},
+        ]});
+        assert_eq!(super::short_side(&info, 1920), 1080);
+        assert_eq!(super::short_side(&info, 854), 480);
+        assert_eq!(super::short_side(&info, 720), 720);
     }
 
     #[test]
@@ -581,6 +635,21 @@ mod tests {
     }
 
     #[test]
+    fn a_live_stream_that_just_ended_needs_its_fragments() {
+        let mut info = info();
+        info["live_status"] = json!("post_live");
+        assert!(pick(&info, &Settings::default()).is_none());
+        for format in info["requested_formats"].as_array_mut().expect("array") {
+            let url = "https://rr1.googlevideo.com/a?live=1";
+            format["url"] = json!(url);
+            format["fragments"] = json!([{"url": format!("{url}&sq=0")}]);
+        }
+        let (_, addresses) = pick(&info, &Settings::default()).expect("a pick");
+        assert_eq!(addresses.ended.expect("ended").streams.len(), 2);
+        assert!(addresses.live.is_none());
+    }
+
+    #[test]
     fn plain_http_and_missing_parts_are_refused() {
         let mut plain = info();
         plain["requested_formats"][0]["url"] = json!("http://v.example/video");
@@ -607,6 +676,7 @@ mod tests {
             loudness: None,
             storyboard: None,
             live: None,
+            ended: None,
         });
         for n in 1..=KEPT {
             keep(Addresses {
@@ -620,6 +690,7 @@ mod tests {
                 loudness: None,
                 storyboard: None,
                 live: None,
+                ended: None,
             });
         }
         assert!(addresses(first).is_none());

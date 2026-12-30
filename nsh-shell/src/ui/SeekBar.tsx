@@ -7,6 +7,8 @@ export function SeekBar(props: {
   position: number;
   length: number;
   onSeek: (seconds: number) => void;
+  /** Where the drag is, while it goes on. */
+  onDrag?: (seconds: number) => void;
 }) {
   return (
     <ValueSlider
@@ -16,6 +18,7 @@ export function SeekBar(props: {
       max={Math.max(props.length, 1)}
       step={1}
       disabled={props.length <= 0}
+      onChange={props.onDrag}
       onChangeEnd={props.onSeek}
     />
   );

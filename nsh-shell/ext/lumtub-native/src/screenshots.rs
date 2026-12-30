@@ -21,7 +21,10 @@ impl Screenshots {
     /// `local_ms` (milliseconds since 1970 in local time) goes; the folder
     /// is made. Empty when there is no pictures folder.
     pub fn path(title: String, position: f64, local_ms: f64) -> String {
-        let Some(pictures) = crate::downloads::user_folder("PICTURES", "Pictures") else {
+        // Android has no user folders to ask for; its pictures are here.
+        let android = cfg!(target_os = "android").then(|| "/storage/emulated/0/Pictures".into());
+        let Some(pictures) = crate::downloads::user_folder("PICTURES", "Pictures").or(android)
+        else {
             return String::new();
         };
         let folder = Path::new(&pictures).join("Lumtub");

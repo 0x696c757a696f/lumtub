@@ -1,4 +1,4 @@
-import {type JSX, signal, Text, View} from 'nsh';
+import {cleanup, type JSX, signal, Text, View} from 'nsh';
 import {
   LevelPicks,
   LevelTest,
@@ -22,6 +22,7 @@ import {
   reasons,
   refreshPicks,
 } from '../app/level-videos';
+import {exploreRegion} from '../app/explore-filters';
 import {navigate} from '../app/nav';
 import {notInterested} from '../app/not-interested';
 import {learningMode, useSwitch} from '../app/preferences';
@@ -136,8 +137,7 @@ function Banner(props: {
 export function LevelVideosPage(props: {
   onOpen: (video: VideoSummary) => void;
 }) {
-  const chinese = () => interfaceLanguage().startsWith('zh');
-  const language = () => kept().language ?? studyLanguage(chinese());
+  const language = () => kept().language ?? studyLanguage();
   const kind = signal<Kind>(
     LevelPicks.tierOf(language(), levelIn(language())) === 0 ||
       blockOf(language()) !== ''
@@ -151,6 +151,7 @@ export function LevelVideosPage(props: {
     undefined,
   );
   const loading = signal(false);
+  cleanup(() => LevelVideos.stop());
   const block = () => blockOf(language());
   const measured = () => kind() !== 'lessons' && block() === '';
   const free = () =>
@@ -178,21 +179,29 @@ export function LevelVideosPage(props: {
       rounds(),
     ].join('|');
 
-  const load = async (limit: number) => {
+  /** The videos asked for so far: a part of them may still be on its way. */
+  let wanted = PAGE;
+  const load = async (limit: number, resume = false) => {
+    wanted = limit;
     loading.set(true);
+    const asked = key();
     try {
+      LevelVideos.fromRegion(exploreRegion());
       const page = await findVideos(
         language(),
         kind(),
         band(),
         rounds(),
         limit,
+        resume,
       );
-      found.set(page);
+      // A search since left behind says nothing of the new one.
+      if (asked === key()) found.set(page);
       const hidden = new Set(notInterested().videos);
       return {
         videos: page.videos.map(v => v.video).filter(v => !hidden.has(v.id)),
         continuation: page.more ? 'more' : null,
+        partial: page.partial,
       };
     } finally {
       loading.set(false);
@@ -274,9 +283,13 @@ export function LevelVideosPage(props: {
               height={pills() ? PILL : undefined}
               items={EXPLAINED.map(l => ({
                 value: l,
-                title: tr('Explained in {0}', packName(l)),
+                title: tr('Explained in {0}', tr(LevelVideos.explainedName(l))),
               }))}
               value={explainedIn()}
+              changed={
+                explainedIn() !==
+                LevelVideos.explainedIn(null, interfaceLanguage())
+              }
               onChange={l =>
                 set(() => (LevelVideos.choose(null, l), refreshPicks()))
               }
@@ -397,7 +410,9 @@ export function LevelVideosPage(props: {
               onPress={() =>
                 block() === 'learningOff'
                   ? useSwitch(learningMode, true)
-                  : void downloadPack(language())
+                  : learningState().unlocked
+                    ? void downloadPack(language())
+                    : showLocked()
               }
             />
           }
@@ -555,6 +570,9 @@ export function LevelVideosPage(props: {
 
   /** What stands in the list's place when native videos cannot be measured. */
   const blocked = (): JSX.Element => {
+    const progress = () =>
+      learningState().packs.find(p => p.language === language())?.progress ??
+      -1;
     const busy = () =>
       ['downloading', 'loading'].includes(
         learningState().packs.find(p => p.language === language())?.state ?? '',
@@ -592,13 +610,20 @@ export function LevelVideosPage(props: {
                 : {
                     label: tr('Download'),
                     icon: 'downloadSimple',
-                    onPress: () => void downloadPack(language()),
+                    onPress: () =>
+                      learningState().unlocked
+                        ? void downloadPack(language())
+                        : showLocked(),
                   }
             }
           />
         </If>
         <If when={block() === 'dictionary' && busy()}>
-          <ProgressBar value={0} indeterminate label={tr('Loading…')} />
+          <ProgressBar
+            value={Math.max(0, progress())}
+            indeterminate={progress() < 0}
+            label={tr('Loading…')}
+          />
         </If>
         {toGraded()}
       </View>
@@ -615,7 +640,13 @@ export function LevelVideosPage(props: {
             skeletonRows={2}
             key={key()}
             first={() => load(PAGE)}
-            next={page => (found()?.more ? load(PAGE * (page + 1)) : null)}
+            next={() => {
+              if (found()?.partial) return load(wanted, true);
+              // Only Keep looking goes past the budget of new videos.
+              const spent =
+                kind() !== 'graded' && (check()?.budgetSpent || refused());
+              return found()?.more && !spent ? load(wanted + PAGE) : null;
+            }}
             items={(page: {videos: VideoSummary[]}) => page.videos}
             empty={empty()}
             header={() => header()}

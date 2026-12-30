@@ -2,7 +2,7 @@ import {signal, Text, View} from 'nsh';
 import {type Playable, Speech} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {recognizeSpeech, speechJob} from '../app/speech';
-import {Button, Spinner, space, type} from '../ui';
+import {Button, ProgressBar, space, type} from '../ui';
 
 /** What is said while the audio is fetched or recognized, with the parts
  * done when there are several (lib/ui/subtitle_panel.dart `SpeechOffer`). */
@@ -84,9 +84,19 @@ export function SpeechOffer(props: {
       >
         {job => (
           <View
-            style={{flexDirection: 'row', alignItems: 'center', gap: space.md}}
+            style={{
+              alignSelf: 'stretch',
+              alignItems: 'center',
+              gap: space.sm,
+            }}
           >
-            <Spinner />
+            <View style={{width: '100%', maxWidth: 240}}>
+              <ProgressBar
+                value={job().total ? (job().done * 100) / job().total : 0}
+                indeterminate={job().total === 0}
+                label={speechStage(job())}
+              />
+            </View>
             <Text
               class="text-muted-foreground"
               style={{fontSize: type.caption}}

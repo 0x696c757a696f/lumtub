@@ -1,7 +1,7 @@
 // The rows that change how the whole app looks, for the Appearance group
 // and the Skins page (lib/ui/pages/settings_sections.dart, skins_page.dart):
 // light and dark, the warm light, and what shows through the window.
-import {platform, signal, Text, View} from 'nsh';
+import {signal, Text, View} from 'nsh';
 import {WarmLight} from 'lumtub-native';
 import {
   darkChoice,
@@ -24,7 +24,6 @@ import {
 } from '../app/glass';
 import {windowFrame} from '../app/form';
 import {tr} from '../app/l10n';
-import {tv} from '../app/tv';
 import {Button, Chips, Choice, dismiss, Icon, Modal, space, type} from '../ui';
 import {type Entry, headerEntry, tipEntry} from './setting-section';
 import {PlainRow, SettingRow, SlideRow, SwitchRow} from './setting-tiles';
@@ -306,16 +305,14 @@ export function warmEntries(): Entry[] {
   ];
 }
 
-/** Whether the window can show what is behind it: a desktop's, or an
- * Android phone's wallpaper, not a TV's (`WindowGlass.possible`). */
+/** Whether the window can show what is behind it: a desktop's
+ * (`WindowGlass.possible`). Android's wallpaper needs a see-through activity
+ * window, which the shell's runtime does not give. */
 export function glassPossible(): boolean {
-  return windowFrame || (platform.os === 'android' && !tv());
+  return windowFrame;
 }
 
-export const glassTitle = () =>
-  platform.os === 'android'
-    ? tr('See the wallpaper through the app')
-    : tr('See the desktop through the window');
+export const glassTitle = () => tr('See the desktop through the window');
 
 function glassNote(): string {
   if (!glassOn())

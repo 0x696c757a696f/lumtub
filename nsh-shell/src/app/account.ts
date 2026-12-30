@@ -3,7 +3,7 @@
 // likes, comments, saves and subscriptions the user asks for. The sign-ins
 // and everything made with them are on the Rust side (`Account`); this reads
 // its state while a sign-in or a sync is going on.
-import {signal} from 'nsh';
+import {effect, lifecycle, platform, signal, untracked} from 'nsh';
 import {
   Account,
   type AccountState,
@@ -51,6 +51,7 @@ export function refresh(): void {
     before.webSignIns !== now.webSignIns
   )
     updateBell();
+  if (before.webSignIns !== now.webSignIns) forgetPlaylists();
   if (wasSigningIn && now.googleState === 'signedIn')
     say(tr('Signed in as {0}', now.googleName ?? tr('YouTube account')));
   wasSigningIn = now.googleState === 'signingIn';
@@ -69,6 +70,19 @@ export function startAccount(): void {
     Account.open(tr('Lumtub wants to use your saved YouTube sign-in')),
   );
   refresh();
+  updateBell();
+  // A phone's app in the background counts nothing.
+  if (platform.os === 'android' || platform.os === 'ios')
+    effect(() => {
+      const shown = lifecycle() !== 'background';
+      untracked(() => setBellVisible(shown));
+    });
+}
+
+/** Is told when another channel is acted as. */
+let onSwitched: (() => void) | undefined;
+export function whenSwitched(told: () => void): void {
+  onSwitched = told;
 }
 
 /** Why nothing can be done as the account, said; whether it can (`_writable`). */
@@ -101,6 +115,7 @@ export function webSignIn(presence: boolean): void {
 export function webSignOut(forget: boolean): void {
   Account.webSignOut();
   clearRatings();
+  forgetPlaylists();
   if (forget) forgetSynced();
   refresh();
 }
@@ -158,8 +173,10 @@ export async function switchChannel(
     return;
   }
   clearRatings();
+  forgetPlaylists();
   refresh();
   await syncAccount(previous);
+  onSwitched?.();
 }
 
 // Syncing.
@@ -335,15 +352,25 @@ export async function remotePlaylists(): Promise<RemotePlaylist[]> {
 export const youtubePlaylists = signal<RemotePlaylist[]>([]);
 export const youtubePlaylistsLoading = signal(false);
 let playlistsRead = false;
+/** Counts the accounts and channels whose lists were dropped. */
+let playlistsOf = 0;
+
+function forgetPlaylists(): void {
+  playlistsOf++;
+  playlistsRead = false;
+  youtubePlaylists.set([]);
+}
 
 /** Reads the account's YouTube playlists again (`loadYoutubePlaylists`). */
 export async function loadYoutubePlaylists(): Promise<void> {
   if (!account().webSignedIn || youtubePlaylistsLoading()) return;
   playlistsRead = true;
   youtubePlaylistsLoading.set(true);
+  const of = playlistsOf;
   try {
     const found = await Account.playlists();
-    if (account().webSignedIn) youtubePlaylists.set(found);
+    if (of !== playlistsOf) playlistsRead = false;
+    else if (account().webSignedIn) youtubePlaylists.set(found);
   } catch {
     // Not read: the section shows Watch later and Liked videos only.
   } finally {

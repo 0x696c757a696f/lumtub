@@ -4,7 +4,7 @@
 // translation, with `{0}`, `{1}` for what is filled in. Only the file of
 // the language shown is read. Which language "Follow system" means, and
 // each one's own name, come from the Rust side (`Languages`).
-import {locale, signal, Storage, untracked} from 'nsh';
+import {locale, platform, signal, Storage, untracked} from 'nsh';
 import {setLocale} from 'nsh/i18n';
 import {
   Church,
@@ -38,6 +38,17 @@ export const languageChoice = signal('system');
 /** The languages Settings offers, simplified Chinese and English first. */
 export function languages(): LanguageName[] {
   return Languages.list(offered);
+}
+
+/** A Mac's names for the keys in [text] (`keyNames`). */
+export function keyNames(text: string): string {
+  return platform.os === 'macos'
+    ? text
+        .replaceAll('Ctrl + ', '⌘ + ')
+        .replaceAll('Ctrl+', '⌘')
+        .replaceAll('Alt + ', '⌥ + ')
+        .replaceAll('Alt+', '⌥')
+    : text;
 }
 
 /** `text` in the language shown, with `{0}`, `{1}` filled from `args`. */
@@ -153,7 +164,11 @@ export function trMessage(error: unknown): string {
   const [text, ...args] = (
     raw.includes('\u001f') ? raw : Failures.request(raw)
   ).split('\u001f');
-  return tr(plainError(text ?? ''), ...args);
+  const said = plainError(text ?? '');
+  // Here what fills the sentence is a sentence of ours too.
+  return said === "Couldn't save sign-in credentials: {0}"
+    ? tr(said, ...args.map(arg => tr(arg)))
+    : tr(said, ...args);
 }
 
 /** [trMessage] for a file or folder that could not be used. */

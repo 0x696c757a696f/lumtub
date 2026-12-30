@@ -1,0 +1,11 @@
+--- a/crates/nsh-platform-android/src/keymap.rs
++++ b/crates/nsh-platform-android/src/keymap.rs
+@@ -847,6 +847,8 @@
+         131..=142 => FUNCTION[(code - 131) as usize],
+         143 => "NumLock",
+         164 => "AudioVolumeMute",
++        // `KEYCODE_INFO`: a TV remote's Info key.
++        165 => "Info",
+         187 => "AppSwitch",
+         _ => return None,
+     })

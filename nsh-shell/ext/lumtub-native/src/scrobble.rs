@@ -479,6 +479,7 @@ impl Scrobble {
         );
         let listening = &mut now.listening;
         if listening.video != video || listening.seen != seen {
+            let music = tags(&video);
             if listening.video != video {
                 *listening = Listening::default();
             }
@@ -491,7 +492,10 @@ impl Scrobble {
                 title,
                 channel,
                 description,
-                ..Video::default()
+                track: music.track,
+                artists: music.artists,
+                album: music.album,
+                in_music_category: music.music,
             });
             listening.threshold = threshold((length * 1000.0) as i64) as f64 / 1000.0;
         }
@@ -526,6 +530,63 @@ impl Scrobble {
             });
         }
     }
+}
+
+/// What YouTube says of a video as music.
+#[derive(Clone, Default, PartialEq)]
+struct Tags {
+    track: Option<String>,
+    artists: Vec<String>,
+    album: Option<String>,
+    music: bool,
+}
+
+/// The videos whose music tags are kept, oldest out first.
+const MAX_TAGGED: usize = 20;
+static TAGGED: std::sync::Mutex<Vec<(String, Tags)>> = std::sync::Mutex::new(Vec::new());
+
+/// Keeps what yt-dlp's answer `info` says of the video as music: its
+/// category and song tags (`MusicTags.fromJson`).
+pub(crate) fn note_music(info: &serde_json::Value) {
+    let text = |v: &serde_json::Value| {
+        v.as_str()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(str::to_owned)
+    };
+    let list = |key: &str| info[key].as_array().into_iter().flatten();
+    let artists: Vec<String> = if info["artists"].is_array() {
+        list("artists").filter_map(text).collect()
+    } else {
+        text(&info["artist"])
+            .map(|a| a.split(',').map(|n| n.trim().to_owned()).collect())
+            .unwrap_or_default()
+    };
+    let found = Tags {
+        track: text(&info["track"]),
+        artists,
+        album: text(&info["album"]),
+        music: list("categories").any(|c| c == "Music"),
+    };
+    let Some(id) = text(&info["id"]) else {
+        return;
+    };
+    if found == Tags::default() {
+        return;
+    }
+    let mut tagged = TAGGED.lock().expect("lock poisoned by a panic");
+    tagged.retain(|(known, _)| *known != id);
+    if tagged.len() >= MAX_TAGGED {
+        tagged.remove(0);
+    }
+    tagged.push((id, found));
+}
+
+/// The music tags kept for video `id`; empty ones when none were.
+fn tags(id: &str) -> Tags {
+    let tagged = TAGGED.lock().expect("lock poisoned by a panic");
+    let found = tagged.iter().find(|(known, _)| known == id);
+    found.map(|(_, tags)| tags.clone()).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -615,5 +676,15 @@ mod tests {
             done["track_metadata"]["additional_info"]["origin_url"],
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         );
+    }
+
+    #[test]
+    fn yt_dlps_music_tags_are_kept_for_the_video() {
+        note_music(&json!({"id": "v", "artist": "A, B", "track": " T ", "categories": ["Music"]}));
+        let kept = tags("v");
+        assert_eq!(kept.artists, ["A", "B"]);
+        assert_eq!(kept.track.as_deref(), Some("T"));
+        assert!(kept.music);
+        assert!(tags("w").artists.is_empty());
     }
 }

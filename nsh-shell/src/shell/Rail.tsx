@@ -1,4 +1,4 @@
-import {Text, token, View, type ViewRef} from 'nsh';
+import {Scroll, Text, token, View, type ViewRef} from 'nsh';
 import {createGlide, type Glide} from '../ui/Glide';
 import {
   markedSection,
@@ -15,10 +15,10 @@ import {
   moving,
   Pressable,
   skinSurface,
+  smoothWheel,
   space,
   Surface,
   type,
-  tip,
 } from '../ui';
 import {pressScale} from '../ui/press-scale';
 import {tr} from '../app/l10n';
@@ -113,7 +113,13 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
     return selected() ? 'selected-foreground' : 'rail-foreground';
   };
   const fill = () => {
-    if (material() || tabs()) return '';
+    if (material()) return '';
+    // A skin's tab is washed under the pointer and while held.
+    if (tabs()) {
+      return selected() && plated()
+        ? 'group-active:bg-tab-foreground/20'
+        : 'group-hover:bg-tab-foreground/10 group-active:bg-tab-foreground/20';
+    }
     if (!selected()) return 'group-hover:bg-ink-hover';
     if (gliding()) return '';
     return plated() ? 'bg-nav-selected' : 'bg-selected';
@@ -143,7 +149,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
       look="card"
       role="tab"
       accessibilityLabel={tr(props.entry.label)}
-      tooltip={tip(named() ? undefined : tr(props.entry.label))}
+      tip={named() ? undefined : tr(props.entry.label)}
       selected={selected()}
       onPress={go}
       onPressDown={press.down}
@@ -153,15 +159,18 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
         width: props.bottom
           ? undefined
           : (railIconsOnly() ? NARROW_RAIL_WIDTH : namedWidth()) - 2 * space.sm,
-        flex: props.bottom ? 1 : undefined,
-        paddingHorizontal: props.bottom ? 3 : 0,
+        flex: props.bottom && !atTop() ? 1 : undefined,
+        // Tabs at the top share the room, and scroll where it is too little.
+        flexGrow: props.bottom && atTop() ? 1 : undefined,
+        flexShrink: props.bottom && atTop() ? 0 : undefined,
+        paddingHorizontal: props.bottom ? (atTop() ? space.sm : 3) : 0,
         height: props.bottom ? '100%' : undefined,
         paddingVertical: props.bottom ? 3 : 0,
       }}
     >
       <View
         ref={(view: ViewRef) => !props.bottom && choose(view)}
-        class={`rounded-(--radius) ${moving('transition-colors')} ${props.bottom ? '' : press.class()} ${fill()}`}
+        class={`rounded-(--radius) ${moving('transition-colors')} ${material() ? '' : press.class()} ${fill()}`}
         onLayout={e => {
           plate.measure(e.bounds.size.width, e.bounds.size.height);
           if (glides()) props.glide.laid();
@@ -216,7 +225,9 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
                 : props.bottom
                   ? type.small
                   : type.caption,
-              fontWeight: selected() ? '700' : '400',
+              fontWeight: selected() ? '700' : tabs() ? '500' : '400',
+              letterSpacing:
+                tabs() && token('tabs-caps') === 1 ? 0.6 : undefined,
               lineHeight: props.bottom ? undefined : 17,
               numberOfLines: 1,
             }}
@@ -251,24 +262,33 @@ export function Rail() {
   });
   return (
     <Surface part="sideBar" style={{flex: 1}}>
-      <View
-        ref={glide.container}
-        onLayout={glide.laid}
-        role="tablist"
+      {/* A short window scrolls to the lower pages. */}
+      <Scroll
+        scrollbar={false}
+        smoothWheel={smoothWheel()}
         style={{
+          flex: 1,
           width: railIconsOnly() ? NARROW_RAIL_WIDTH : namedWidth(),
-          paddingTop: space.md,
-          gap: space.xs,
-          alignItems: 'center',
         }}
       >
-        <If when={!skinRail()}>
-          <glide.Mark class="bg-selected rounded-(--radius)" />
-        </If>
-        <Each of={shown(RAIL_ENTRIES)}>
-          {entry => <Entry entry={entry()} bottom={false} glide={glide} />}
-        </Each>
-      </View>
+        <View
+          ref={glide.container}
+          onLayout={glide.laid}
+          role="tablist"
+          style={{
+            paddingTop: space.md,
+            gap: space.xs,
+            alignItems: 'center',
+          }}
+        >
+          <If when={!skinRail()}>
+            <glide.Mark class="bg-selected rounded-(--radius)" />
+          </If>
+          <Each of={shown(RAIL_ENTRIES)}>
+            {entry => <Entry entry={entry()} bottom={false} glide={glide} />}
+          </Each>
+        </View>
+      </Scroll>
     </Surface>
   );
 }
@@ -308,7 +328,18 @@ export function BottomBar() {
   // side bar's surface.
   return (
     <If when={tabs()} else={<View class="bg-background">{items()}</View>}>
-      <Surface part="tabBar">{items()}</Surface>
+      <Surface part="tabBar">
+        <If when={token('tabs-top') === 1} else={items()}>
+          <Scroll
+            horizontal
+            scrollbar={false}
+            style={{height: token('tab-height')}}
+            contentStyle={{flexGrow: 1}}
+          >
+            <View style={{flexGrow: 1}}>{items()}</View>
+          </Scroll>
+        </If>
+      </Surface>
     </If>
   );
 }

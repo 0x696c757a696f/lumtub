@@ -1,6 +1,7 @@
 import {Picker} from 'nsh';
+import {saveExport} from '../app/save-export';
 import {YouTube} from 'lumtub-native';
-import {followAll, follows} from '../app/follows';
+import {fillPictures, followAll, follows} from '../app/follows';
 import {tr, trFileMessage} from '../app/l10n';
 
 /** The largest file taken as a follow list export, as the core reads it. */
@@ -34,7 +35,7 @@ export async function importFollows(): Promise<string | null> {
     );
   let found;
   try {
-    found = YouTube.importFollows(
+    found = await YouTube.importFollows(
       new Uint8Array(await file.file.arrayBuffer()),
     );
   } catch {
@@ -46,6 +47,7 @@ export async function importFollows(): Promise<string | null> {
     );
   }
   const outcome = followAll(found.channels);
+  void fillPictures();
   return tr(
     'Imported: {0} added, {1} already followed, {2} skipped',
     outcome.added,
@@ -60,11 +62,15 @@ export async function exportFollows(): Promise<string> {
   const channels = follows();
   if (channels.length === 0) return tr('No followed channels to export');
   try {
-    const path = await YouTube.exportFollows(
-      channels.map(c => c.id),
-      channels.map(c => c.name),
+    const path = await saveExport(
+      await YouTube.exportFollows(
+        channels.map(c => c.id),
+        channels.map(c => c.name),
+      ),
     );
-    return `${tr('Exported {0} channels', channels.length)}\n${path}`;
+    return path
+      ? `${tr('Exported {0} channels', channels.length)}\n${path}`
+      : '';
   } catch (e) {
     return tr('Export failed: {0}', trFileMessage(e));
   }

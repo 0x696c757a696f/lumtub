@@ -1,4 +1,11 @@
-import {fontScale, Text, View, type ViewRef, windowSize} from 'nsh';
+import {
+  fontScale,
+  type PressEvent,
+  Text,
+  View,
+  type ViewRef,
+  windowSize,
+} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {type ColorRole, tint} from './colors';
 import {DifficultyBadge} from './DifficultyBadge';
@@ -7,7 +14,7 @@ import {heldOk} from './held-ok';
 import {pressScale} from './press-scale';
 import {pressMotion, space, STATE_LAYER, type} from './tokens';
 import {RippleButton} from './Ripple';
-import {WithVideoMenu} from './VideoMenu';
+import {WithTvVideoMenu, WithVideoMenu} from './VideoMenu';
 import {MembersBadge, spokenFacts, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {openFrom} from '../app/stage';
@@ -16,6 +23,7 @@ import {
   age,
   audience,
   lead,
+  PlaylistStrip,
   readReason,
   ReasonTag,
   WatchedLine,
@@ -109,161 +117,183 @@ export function VideoRow(props: {
   };
   const press = pressScale();
   let thumbnail: ViewRef | undefined;
+  let row: ViewRef | undefined;
   const open = () => {
     openFrom(thumbnail, () => props.onOpen(video()));
   };
   const ok = tv() ? heldOk(open) : undefined;
-  return (
-    <WithVideoMenu
+  const line = (hold?: (e: PressEvent) => void) => (
+    <View {...ok?.keys} class={press.class()}>
+      <RippleButton
+        accessibilityLabel={[
+          spokenTitle(titleFor(video()), translation()),
+          why()?.text ?? '',
+          video().kind === 'playlist' ? tr('Playlist') : '',
+          ...spokenFacts(video()),
+          video().channel,
+          facts(),
+          props.watched ? tr('Watched {0}', props.watched) : '',
+        ]
+          .filter(part => part)
+          .join(', ')}
+        ref={(view: ViewRef) => (row = view)}
+        onPress={open}
+        onLongPress={hold}
+        onPressDown={press.down}
+        onPressUp={press.up}
+        class={`${corner()} ${STATE_LAYER} ${pressMotion()} focus-visible:ring-2 focus-visible:ring-ring`}
+        style={{
+          flexDirection: 'row',
+          gap: props.small ? space.sm : space.md,
+          minHeight: props.text ? TEXT_ROW : undefined,
+          paddingHorizontal: space.xs,
+          paddingVertical: props.small ? space.xs : space.sm,
+          alignItems: 'flex-start',
+        }}
+      >
+        <If when={props.number}>
+          <View
+            style={{
+              width: 28,
+              marginRight: -space.md,
+              height: props.text ? 20 : (picture() * 9) / 16,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+          >
+            <Text
+              class="text-muted-foreground"
+              style={{
+                fontSize: type.caption,
+                fontVariant: ['tabular-nums'],
+                numberOfLines: 1,
+              }}
+            >
+              {String(props.number)}
+            </Text>
+          </View>
+        </If>
+        <If when={!props.text}>
+          <View
+            ref={(view: ViewRef) => (thumbnail = view)}
+            class={`bg-raised ${corner()}`}
+            style={{
+              width: picture(),
+              height: (picture() * 9) / 16,
+              overflow: 'hidden',
+            }}
+          >
+            <Thumbnail video={video()} />
+            <If when={video().kind === 'playlist'}>
+              <PlaylistStrip video={video()} narrow />
+            </If>
+            <If when={status() || video().length}>
+              <DurationBadge
+                label={status() || video().length}
+                live={video().live}
+                right={4}
+                bottom={4}
+              />
+            </If>
+            <If when={video().members}>
+              <MembersBadge />
+            </If>
+            <DifficultyBadge id={video().id} inset={4} />
+            <WatchedBar id={video().id} />
+          </View>
+        </If>
+        <View style={{flex: 1, gap: space.xs}}>
+          <TitleText
+            text={titleFor(video())}
+            translation={translation()}
+            lines={props.text ? 1 : 2}
+            look={{
+              fontSize: props.small ? type.caption : type.body,
+              lineHeight: props.small ? 16 : 19,
+              fontWeight: '500',
+            }}
+          />
+          <View>
+            <If
+              when={props.small}
+              else={
+                <>
+                  <If when={props.text ? '' : lead(video())}>
+                    {text => <Fact text={text()} />}
+                  </If>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: space.sm,
+                    }}
+                  >
+                    <If when={props.text ? status() : ''}>
+                      {text => (
+                        <Fact
+                          strong
+                          text={text()}
+                          tone={video().live ? 'live' : 'primary'}
+                        />
+                      )}
+                    </If>
+                    <If when={props.text && video().members}>
+                      <Fact strong text={tr('Members only')} tone="members" />
+                    </If>
+                    <If when={why()}>
+                      {reason => (
+                        <ReasonTag label={reason().label} tip={reason().text} />
+                      )}
+                    </If>
+                    <Fact
+                      text={
+                        props.text
+                          ? join(
+                              lead(video()),
+                              facts(),
+                              status() ? '' : video().length,
+                            )
+                          : facts()
+                      }
+                    />
+                  </View>
+                </>
+              }
+            >
+              <If when={starts()}>
+                {text => <Fact text={text()} tone="primary" />}
+              </If>
+              <Fact text={video().channel || tr('YouTube')} />
+              <If when={facts()}>{text => <Fact text={text()} />}</If>
+            </If>
+          </View>
+          <If when={props.watched}>{when => <WatchedLine when={when()} />}</If>
+        </View>
+      </RippleButton>
+    </View>
+  );
+  return ok ? (
+    <WithTvVideoMenu
       video={video()}
       onOpen={open}
       onRemove={props.onRemove}
       removeLabel={props.removeLabel}
-      open={ok?.menu()}
-      onOpenChange={ok && (open => ok.menu.set(open))}
+      open={ok.menu()}
+      onOpenChange={open => ok.menu.set(open)}
+      disabled={video().kind === 'playlist'}
     >
-      <View {...ok?.keys} class={press.class()}>
-        <RippleButton
-          accessibilityLabel={[
-            spokenTitle(titleFor(video()), translation()),
-            why()?.text ?? '',
-            ...spokenFacts(video()),
-            video().channel,
-            facts(),
-            props.watched ? tr('Watched {0}', props.watched) : '',
-          ]
-            .filter(part => part)
-            .join(', ')}
-          onPress={open}
-          onPressDown={press.down}
-          onPressUp={press.up}
-          class={`${corner()} ${STATE_LAYER} ${pressMotion()} focus-visible:ring-2 focus-visible:ring-ring`}
-          style={{
-            flexDirection: 'row',
-            gap: props.small ? space.sm : space.md,
-            minHeight: props.text ? TEXT_ROW : undefined,
-            paddingHorizontal: space.xs,
-            paddingVertical: props.small ? space.xs : space.sm,
-            alignItems: 'flex-start',
-          }}
-        >
-          <If when={props.number}>
-            <View
-              style={{
-                width: 28,
-                marginRight: -space.md,
-                height: props.text ? 20 : (picture() * 9) / 16,
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                class="text-muted-foreground"
-                style={{
-                  fontSize: type.caption,
-                  fontVariant: ['tabular-nums'],
-                  numberOfLines: 1,
-                }}
-              >
-                {String(props.number)}
-              </Text>
-            </View>
-          </If>
-          <If when={!props.text}>
-            <View
-              ref={(view: ViewRef) => (thumbnail = view)}
-              class={`bg-raised ${corner()}`}
-              style={{
-                width: picture(),
-                height: (picture() * 9) / 16,
-                overflow: 'hidden',
-              }}
-            >
-              <Thumbnail video={video()} />
-              <If when={status() || video().length}>
-                <DurationBadge
-                  label={status() || video().length}
-                  live={video().live}
-                  right={4}
-                  bottom={4}
-                />
-              </If>
-              <If when={video().members}>
-                <MembersBadge />
-              </If>
-              <DifficultyBadge id={video().id} inset={4} />
-              <WatchedBar id={video().id} />
-            </View>
-          </If>
-          <View style={{flex: 1, gap: space.xs}}>
-            <TitleText
-              text={titleFor(video())}
-              translation={translation()}
-              lines={props.text ? 1 : 2}
-              look={{
-                fontSize: props.small ? type.caption : type.body,
-                lineHeight: props.small ? 16 : 19,
-                fontWeight: '500',
-              }}
-            />
-            <View>
-              <If
-                when={props.small}
-                else={
-                  <>
-                    <If when={props.text ? '' : lead(video())}>
-                      {text => <Fact text={text()} />}
-                    </If>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: space.sm,
-                      }}
-                    >
-                      <If when={props.text ? status() : ''}>
-                        {text => (
-                          <Fact
-                            strong
-                            text={text()}
-                            tone={video().live ? 'live' : 'primary'}
-                          />
-                        )}
-                      </If>
-                      <If when={props.text && video().members}>
-                        <Fact strong text={tr('Members only')} tone="members" />
-                      </If>
-                      <If when={why()}>
-                        {reason => <ReasonTag label={reason().label} />}
-                      </If>
-                      <Fact
-                        text={
-                          props.text
-                            ? join(
-                                lead(video()),
-                                facts(),
-                                status() ? '' : video().length,
-                              )
-                            : facts()
-                        }
-                      />
-                    </View>
-                  </>
-                }
-              >
-                <If when={starts()}>
-                  {text => <Fact text={text()} tone="primary" />}
-                </If>
-                <Fact text={video().channel || tr('YouTube')} />
-                <If when={facts()}>{text => <Fact text={text()} />}</If>
-              </If>
-            </View>
-            <If when={props.watched}>
-              {when => <WatchedLine when={when()} />}
-            </If>
-          </View>
-        </RippleButton>
-      </View>
+      {line()}
+    </WithTvVideoMenu>
+  ) : (
+    <WithVideoMenu
+      video={video()}
+      disabled={video().kind === 'playlist'}
+      onOpen={open}
+      onRemove={props.onRemove}
+      removeLabel={props.removeLabel}
+      returnFocus={() => row?.focus()}
+    >
+      {line}
     </WithVideoMenu>
   );
 }

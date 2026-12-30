@@ -1,0 +1,13 @@
+--- a/crates/nsh-platform-android/src/keymap.rs
++++ b/crates/nsh-platform-android/src/keymap.rs
+@@ -849,6 +849,10 @@ fn named_key(code: i32) -> Option<&'static str> {
+         164 => "AudioVolumeMute",
+         // `KEYCODE_INFO`: a TV remote's Info key.
+         165 => "Info",
++        // `KEYCODE_CHANNEL_UP`/`_DOWN`: a TV remote's channel keys page a
++        // list, as PageUp and PageDown do.
++        166 => "PageUp",
++        167 => "PageDown",
+         187 => "AppSwitch",
+         _ => return None,
+     })

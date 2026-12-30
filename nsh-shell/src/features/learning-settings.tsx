@@ -1,9 +1,10 @@
-import {type JSX, Scroll, signal, Text, View} from 'nsh';
+import {computed, type JSX, Scroll, signal, Text, View} from 'nsh';
 import {KnownImport, Learning, type PackRow} from 'lumtub-native';
 import {DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH} from '../app/learning-notices';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
-import {askLearning} from '../app/learning-buy';
+import {touchFirst} from '../app/form';
+import {askLearning, buyLearningPack} from '../app/learning-buy';
 import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {levelIn} from '../app/learning-study';
 import {showLocked} from '../app/learning-buy';
@@ -15,6 +16,7 @@ import {
 } from '../app/preferences';
 import {say} from '../app/say';
 import {
+  smoothWheel,
   dismiss,
   AlertDialog,
   Button,
@@ -355,7 +357,11 @@ function PackRows() {
           />
         }
       >
-        <Scroll style={{flexShrink: 1}} contentStyle={{gap: space.md}}>
+        <Scroll
+          smoothWheel={smoothWheel()}
+          style={{flexShrink: 1}}
+          contentStyle={{gap: space.md}}
+        >
           <If when={learningState().licenseStopped}>
             <View
               role="alert"
@@ -379,6 +385,15 @@ function PackRows() {
                 >
                   {stopped(learningState().stopReason)}
                 </Text>
+                <If when={learningState().stopReason === 'devices'}>
+                  <View style={{flexDirection: 'row'}}>
+                    <Button
+                      label={tr('Devices')}
+                      icon="key"
+                      onPress={() => askLearning({name: 'devices', code: ''})}
+                    />
+                  </View>
+                </If>
               </View>
             </View>
           </If>
@@ -392,7 +407,24 @@ function PackRows() {
                 >
                   {trialLine()}
                 </Text>
-                <View style={{flexDirection: 'row'}}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: space.sm,
+                  }}
+                >
+                  <Button
+                    label={tr('Buy the learning pack')}
+                    icon="sparkle"
+                    variant="primary"
+                    onPress={() => void buyLearningPack()}
+                  />
+                  <Button
+                    label={tr('I bought it: unlock')}
+                    icon="key"
+                    onPress={() => askLearning({name: 'claim'})}
+                  />
                   <Button
                     label={tr('Have a license code? Enter it')}
                     icon="key"
@@ -426,6 +458,12 @@ function PackRows() {
                   )}
                 </Text>
               </View>
+              <Button
+                label={tr('Devices')}
+                icon="key"
+                variant="ghost"
+                onPress={() => askLearning({name: 'devices', code: ''})}
+              />
               <Button
                 label={tr('Remove')}
                 icon="trash"
@@ -716,21 +754,26 @@ export function learningEntries(): Entry[] {
         () => <PackRows />,
         '学习包 learning dictionary license 词典 授权码 设备',
       ),
-      entry(
-        tr('Pause while the mouse is on a subtitle line'),
-        () => (
-          <FlagRow
-            icon="pauseCircle"
-            flag="hoverPause"
-            title={tr('Pause while the mouse is on a subtitle line')}
-            subtitle={tr(
-              'Read and tap the words at ease; it plays on when the mouse leaves',
-            )}
-            checked={s().hoverPause}
-          />
-        ),
-        '悬停暂停 鼠标 字幕 hover pause',
-      ),
+      // A finger has no pointer to rest on a line.
+      ...(touchFirst
+        ? []
+        : [
+            entry(
+              tr('Pause while the mouse is on a subtitle line'),
+              () => (
+                <FlagRow
+                  icon="pauseCircle"
+                  flag="hoverPause"
+                  title={tr('Pause while the mouse is on a subtitle line')}
+                  subtitle={tr(
+                    'Read and tap the words at ease; it plays on when the mouse leaves',
+                  )}
+                  checked={s().hoverPause}
+                />
+              ),
+              '悬停暂停 鼠标 字幕 hover pause',
+            ),
+          ]),
       entry(
         tr('Show pinyin and kana above subtitles'),
         () => (
@@ -916,7 +959,7 @@ export function learningEntries(): Entry[] {
             key={(p: PackRow) => p.language}
           >
             {p => {
-              const pick = () => levelPick(p().language);
+              const pick = computed(() => levelPick(p().language));
               return (
                 <PickRow
                   icon="graduationCap"

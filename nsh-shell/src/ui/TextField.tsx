@@ -68,6 +68,10 @@ export function TextField(props: {
   digits?: number;
   /** A number that may have a fraction. */
   decimal?: boolean;
+  /** An email address: its keyboard, nothing capitalised. */
+  email?: boolean;
+  /** A web address: its keyboard, nothing capitalised. */
+  url?: boolean;
   /** No label drawn: its placeholder says what it is for. */
   bare?: boolean;
   /** The label of several empty lines stands on the first
@@ -119,8 +123,14 @@ export function TextField(props: {
               ? 'number-pad'
               : props.decimal
                 ? 'decimal-pad'
-                : undefined
+                : props.email
+                  ? 'email-address'
+                  : props.url
+                    ? 'url'
+                    : undefined
           }
+          // As Flutter's fields: the platform's default is sentences.
+          autoCapitalize="none"
           maxLength={props.digits ?? props.limit}
           onFocusIn={() => {
             focused.set(true);

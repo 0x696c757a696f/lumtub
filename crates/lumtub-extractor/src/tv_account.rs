@@ -223,7 +223,7 @@ async fn get(url: &str) -> Option<String> {
         .await
         .ok()?;
     response.status().is_success().then_some(())?;
-    response.text().await.ok()
+    lumtub_net::http::read_text(response).await
 }
 
 /// The TV app's current client, read from its page and script; the known

@@ -19,6 +19,7 @@ const INSTALLER: &str = "io.github.lumtub.nsh.ApkInstaller";
 const BOT_GUARD: &str = "io.github.lumtub.nsh.BotGuardPage";
 const DOWNLOADS: &str = "io.github.lumtub.nsh.SharedDownloads";
 const SIGN_IN_WAIT: &str = "io.github.lumtub.nsh.SignInService";
+const FRAME_RATE: &str = "io.github.lumtub.nsh.FrameRate";
 const HOME_ICON: &str = "io.github.lumtub.nsh.HomeIcon";
 const DEVICE_SEARCH: &str = "io.github.lumtub.nsh.DeviceSearch";
 
@@ -292,6 +293,27 @@ fn set_orientation(env: &mut JNIEnv<'_>, activity: &JObject<'_>, wanted: i32) ->
         &[JValue::Int(wanted)],
     )?;
     Ok(())
+}
+
+/// Asks for the screen's highest refresh rate or gives it back
+/// (FrameRate.java). UI thread.
+pub(crate) fn smooth_screen(on: bool) {
+    let asked = nsh_android::with_env(|env| {
+        let Some(activity) = nsh_android::presenting_activity(env)? else {
+            return Ok(());
+        };
+        let rate = class(env, FRAME_RATE)?;
+        env.call_static_method(
+            &rate,
+            "smooth",
+            "(Landroid/app/Activity;Z)V",
+            &[JValue::Object(activity.as_obj()), JValue::Bool(on.into())],
+        )
+        .map(|_| ())
+    });
+    if let Err(err) = asked {
+        crate::app_warn!("The screen's refresh rate was not asked for: {err}");
+    }
 }
 
 /// Hides the navigation bar, a swipe from the edge showing it for a moment,

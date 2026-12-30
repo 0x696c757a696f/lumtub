@@ -202,6 +202,9 @@ pub struct ExploreOptions {
     pub left_out: Vec<String>,
     /// The list is asked for by hand while it shows: not from memory.
     pub anew: bool,
+    /// How much further than at first a language is looked for (Keep
+    /// looking after none was found): 0, 1, ...
+    pub depth: f64,
 }
 
 impl ExploreOptions {
@@ -217,6 +220,9 @@ impl ExploreOptions {
 /// Videos the language check goes over before a load that kept none
 /// gives up (`VideoLanguages.giveUpAfterDefault`).
 const GIVE_UP_AFTER: usize = 240;
+
+/// The deepest a language is looked for.
+const MAX_DEPTH: usize = 20;
 
 /// What a load's language check went over (`LanguageCheck`).
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
@@ -236,10 +242,11 @@ impl Heard {
     /// in a quarter of that with nearly all told as another language (the
     /// search brings another language's videos, and reading on costs
     /// seconds for nothing).
-    pub(crate) fn gives_up(&self) -> bool {
+    pub(crate) fn gives_up(&self, depth: usize) -> bool {
+        let after = GIVE_UP_AFTER * (depth.min(MAX_DEPTH) + 1);
         self.kept == 0
-            && (self.asked >= GIVE_UP_AFTER
-                || (self.asked >= GIVE_UP_AFTER / 4
+            && (self.asked >= after
+                || (self.asked >= after / 4
                     && (self.heard + self.by_channel) * 4 >= self.asked * 3))
     }
 }
@@ -540,6 +547,49 @@ impl Plan {
 fn order_key(score: f64) -> std::cmp::Reverse<i64> {
     let bits = score.to_bits() as i64;
     std::cmp::Reverse(bits ^ (((bits >> 63) as u64) >> 1) as i64)
+}
+
+/// Explore's language for one of Wander's ISO 639 codes, and the code
+/// YouTube is asked in: the interface it offers for the language, else
+/// the code itself (`_wanderLanguage`).
+pub(crate) fn wander_language(code: &str) -> (Language, String) {
+    let named = match code {
+        "nb" => "no",
+        "fil" => "tl",
+        other => other,
+    };
+    match LANGUAGES
+        .iter()
+        .find(|(l, _)| format!("{l:?}").eq_ignore_ascii_case(named))
+    {
+        Some((l, _)) if *l != Language::Any => (*l, hl(*l).to_owned()),
+        _ => (Language::Any, code.to_owned()),
+    }
+}
+
+/// Explore's language for a code ("tl", "fil", "nb"), none for one it does
+/// not offer.
+pub(crate) fn coded_language(code: &str) -> Option<Language> {
+    let (language, _) = wander_language(code);
+    (language != Language::Any).then_some(language)
+}
+
+/// The codes of the languages videos can be asked for in, in Explore's order.
+pub(crate) fn language_codes() -> Vec<String> {
+    LANGUAGES
+        .iter()
+        .skip(1)
+        .map(|(l, _)| format!("{l:?}").to_ascii_lowercase())
+        .collect()
+}
+
+/// The English name of the language coded `code`, empty for none.
+pub(crate) fn language_name(code: &str) -> &'static str {
+    let found = coded_language(code);
+    LANGUAGES
+        .iter()
+        .find(|(l, _)| Some(*l) == found)
+        .map_or("", |(_, name)| name)
 }
 
 /// The language of the interface tagged `ui` ("it", "pt-BR"), as far as
@@ -1279,13 +1329,16 @@ mod tests {
             by_channel,
             unanswered: 0,
         };
-        assert!(!went(59, 0, 59, 0).gives_up());
+        assert!(!went(59, 0, 59, 0).gives_up(0));
         // Nearly all told as another language.
-        assert!(went(60, 0, 40, 5).gives_up());
-        assert!(!went(60, 0, 20, 5).gives_up());
-        assert!(!went(239, 0, 0, 0).gives_up());
-        assert!(went(240, 0, 0, 0).gives_up());
-        assert!(!went(400, 1, 300, 0).gives_up());
+        assert!(went(60, 0, 40, 5).gives_up(0));
+        assert!(!went(60, 0, 20, 5).gives_up(0));
+        assert!(!went(239, 0, 0, 0).gives_up(0));
+        assert!(went(240, 0, 0, 0).gives_up(0));
+        assert!(!went(400, 1, 300, 0).gives_up(0));
+        // Keep looking goes further.
+        assert!(!went(479, 0, 0, 0).gives_up(1));
+        assert!(went(480, 0, 0, 0).gives_up(1));
     }
 
     #[test]

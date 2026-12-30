@@ -1,4 +1,6 @@
 import {openUrl, platform, Text, View} from 'nsh';
+import {EASE_POINTS, EXPAND} from '../app/motion';
+import {expanding, Reveal} from '../ui/Reveal';
 import type {} from 'lumtub-native';
 import {tr, trMessage} from '../app/l10n';
 import {say} from '../app/say';
@@ -131,40 +133,53 @@ export function UpdateNotice() {
         : tr('Update available: {0}', version());
   const action = () =>
     ready()
-      ? {label: tr('Restart now'), run: () => void restartToUpdate()}
+      ? {
+          label: ANDROID ? tr('Install') : tr('Restart now'),
+          run: () => void restartToUpdate(),
+        }
       : downloadsItself()
         ? {label: tr('Start download'), run: () => void downloadUpdate()}
         : {label: tr('Open page'), run: () => void openUrl(u().page)};
   return (
     <If when={u().notice}>
-      <View
-        role="status"
-        class="bg-accent border border-border rounded-(--radius-lg)"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.md,
-          marginHorizontal: space.lg,
-          marginTop: space.sm,
-          paddingVertical: space.xs,
-          paddingLeft: space.md,
-          paddingRight: space.xs,
-        }}
-      >
-        <Icon name="arrowCircleDown" size={20} tone="primary" />
-        <Text class="text-foreground" style={{flex: 1, fontSize: type.body}}>
-          {text()}
-        </Text>
-        <Button label={action().label} variant="ghost" onPress={action().run} />
-        <Button
-          label={tr('Close')}
-          icon="x"
-          iconOnly
-          variant="ghost"
-          size="sm"
-          onPress={dismissUpdateNotice}
-        />
-      </View>
+      <Reveal>
+        <View
+          role="status"
+          class="bg-accent border border-border rounded-(--radius-lg)"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.md,
+            marginHorizontal: space.lg,
+            marginTop: space.sm,
+            paddingVertical: space.xs,
+            paddingLeft: space.md,
+            paddingRight: space.xs,
+          }}
+        >
+          <Icon name="arrowCircleDown" size={20} tone="primary" />
+          <Text class="text-foreground" style={{flex: 1, fontSize: type.body}}>
+            {text()}
+          </Text>
+          <Button
+            label={action().label}
+            variant="ghost"
+            onPress={action().run}
+          />
+          <Button
+            label={tr('Close')}
+            icon="x"
+            iconOnly
+            variant="ghost"
+            size="sm"
+            onPress={() => {
+              // It folds away instead of going at once (`AnimatedSize`).
+              expanding(EXPAND.tile, EASE_POINTS, true);
+              dismissUpdateNotice();
+            }}
+          />
+        </View>
+      </Reveal>
     </If>
   );
 }

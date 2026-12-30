@@ -8,7 +8,9 @@ import type {
   PostSummary,
   VideoSummary,
 } from 'lumtub-native';
+import {takeBack} from './back-hold';
 import {touchFirst} from './form';
+import {restoreQueue} from './queue';
 import {tv} from './tv';
 
 /** What the player plays: a video, or a downloaded or local file. */
@@ -19,6 +21,8 @@ export type WatchTarget = {video: VideoSummary} | {playable: Playable};
 export const playing = signal<WatchTarget | undefined>(undefined);
 /** Where the playing video is, in seconds. */
 export const playingAt = signal(0);
+/** How long it is, 0 while unknown. */
+export const playingLength = signal(0);
 
 /** A youtu.be link that starts at [seconds] (lib/timestamp_link.dart);
  * none for a live stream or at the very start. */
@@ -94,6 +98,7 @@ export type Page =
   | {name: 'skins'}
   | {name: 'watchStats'}
   | {name: 'logs'}
+  | {name: 'licenses'}
   | {name: 'support'}
   | {name: 'gallery'}
   | {name: 'vocabulary'}
@@ -138,9 +143,11 @@ export function previousPage(): Page | undefined {
 
 /** Goes back a page; false when there is nowhere to go. */
 export function back(): boolean {
+  if (takeBack()) return true;
   const previous = backStack.pop();
   if (!previous) return false;
   popped = previous;
+  if (previous.name === 'watch') restoreQueue(previous);
   page.set(previous);
   return true;
 }
@@ -169,6 +176,25 @@ export function sectionOf(p: Page): Section | null {
   }
 }
 
+/** The pages of Settings: its own and the ones it opens. */
+const SETTINGS_PAGES: Page['name'][] = [
+  'settings',
+  'skins',
+  'logs',
+  'licenses',
+  'support',
+  'watchStats',
+];
+
+/** Settings were opened over the watch page, and Back leads there. */
+export function overWatch(): boolean {
+  let p = page();
+  let i = backStack.length - 1;
+  if (!SETTINGS_PAGES.includes(p.name)) return false;
+  while (SETTINGS_PAGES.includes(p.name) && i >= 0) p = backStack[i--]!;
+  return p.name === 'watch';
+}
+
 /** The rail entry the navigation marks: under the watch page, that of the
  * page it was opened from, as the Flutter app keeps its mode there. */
 export function markedSection(): Section | null {
@@ -187,6 +213,18 @@ export function markedSection(): Section | null {
  * the window made a small picture in picture over the others. */
 export type PlayerLayout = 'normal' | 'theater' | 'fill' | 'pip';
 export const playerLayout = signal<PlayerLayout>('normal');
+
+/** Theater mode is chosen: kept for the session, apart from full screen and
+ * from leaving the watch page (lib/theater_mode.dart). */
+let theater = false;
+export function setTheater(on: boolean): void {
+  theater = on;
+  playerLayout.set(framedLayout());
+}
+/** The layout the watch page goes back to when the player stops filling. */
+export function framedLayout(): PlayerLayout {
+  return theater ? 'theater' : 'normal';
+}
 
 /** Whether the player is full screen, its window in [mode]. A phone or
  * tablet has no window to set: there the player filling the screen is it. */

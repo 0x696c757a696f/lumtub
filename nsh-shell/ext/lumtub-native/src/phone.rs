@@ -29,6 +29,12 @@ pub struct Phone;
 
 #[module]
 impl Phone {
+    /// The app left the screen or came back: lookups for lists wait while it
+    /// is away.
+    pub fn app_hidden(on: bool) {
+        crate::list_lookups::hidden(on);
+    }
+
     /// Where a sideways swipe of [dx] points over a picture [width] wide
     /// seeks to, from [from] seconds into a video [duration] long: across
     /// the whole picture is the whole video, or 3 minutes of a longer one.
@@ -143,6 +149,18 @@ impl Phone {
         cx.set_status_bar(StatusBarSetting::default().hidden(hidden).animated(true));
         #[cfg(target_os = "android")]
         drop(cx.run_on_main_thread(move || crate::android_phone::hide_navigation(hidden)));
+    }
+
+    /// Shows the app at the screen's highest refresh rate, or with [on]
+    /// false at the system's choice, once the app has its window (Android,
+    /// not a TV's: it goes dark as its mode changes).
+    pub fn smooth_screen(on: bool, cx: &mut ModuleCx) {
+        #[cfg(target_os = "android")]
+        if !crate::tv::is_tv() {
+            drop(cx.run_on_main_thread(move || crate::android_phone::smooth_screen(on)));
+        }
+        #[cfg(not(target_os = "android"))]
+        let _ = (on, cx);
     }
 
     /// Shows a sign-in's page [url] over the app until the sign-in ends or

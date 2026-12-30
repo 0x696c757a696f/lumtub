@@ -3,13 +3,14 @@
 // videos, so the page leads with them.
 import {Image, type JSX, signal, Text, View} from 'nsh';
 import type {BookOverview} from 'lumtub-native';
-import {textGrowth} from '../app/form';
+import {isPhone, textGrowth} from '../app/form';
 import {tick} from '../app/haptics';
 import {language, tr} from '../app/l10n';
 import {learningState} from '../app/learning';
 import {reviewToday} from '../app/learning-study';
 import {navigate} from '../app/nav';
 import {
+  Grow,
   Button,
   type ColorRole,
   display,
@@ -171,7 +172,10 @@ function TodayCard(props: {fill: boolean}) {
       scene.words += 1;
       by.set(card.video, scene);
     }
-    return [...by.entries()].slice(0, 3);
+    // The videos with the most of today's words.
+    return [...by.entries()]
+      .sort((a, b) => b[1].words - a[1].words)
+      .slice(0, 3);
   };
   const perRow = () => {
     if (width() >= THREE_FROM && textGrowth() <= 1.35) return 3;
@@ -450,7 +454,7 @@ function Bars(props: {counts: number[]}) {
                 justifyContent: 'flex-end',
               }}
             >
-              <View
+              <Grow
                 style={{
                   height: `${height(n())}%`,
                   borderTopLeftRadius: 6,
@@ -564,10 +568,12 @@ function Heat(props: {counts: number[]}) {
   );
 }
 
+/** Half a year rather than a week, kept for the session. */
+const months = signal(false);
+
 /** Reviews by day: the last seven days as bars, or half a year as squares,
  * with this week against the last below (`_ActivityCard`). */
 function ActivityCard(props: {overview: BookOverview; fill: boolean}) {
-  const months = signal(false);
   const all = () => props.overview.activity;
   const sum = (from: number, to?: number) =>
     all()
@@ -582,28 +588,30 @@ function ActivityCard(props: {overview: BookOverview; fill: boolean}) {
       {text}
     </Text>
   );
+  const pills = () => (
+    <View style={{flexDirection: 'row', gap: space.xs}}>
+      <Each of={[false, true]}>
+        {six => (
+          <Button
+            label={six() ? tr('Six months') : tr('Last 7 days')}
+            variant={months() === six() ? 'picked' : 'chip'}
+            active={months() === six()}
+            height={PILL}
+            onPress={() => {
+              tick();
+              months.set(six());
+            }}
+          />
+        )}
+      </Each>
+    </View>
+  );
   return (
     <Card
       title={tr('Study activity')}
       fill={props.fill}
-      trailing={
-        <View style={{flexDirection: 'row', gap: space.xs}}>
-          <Each of={[false, true]}>
-            {six => (
-              <Button
-                label={six() ? tr('Six months') : tr('Last 7 days')}
-                variant={months() === six() ? 'picked' : 'chip'}
-                active={months() === six()}
-                height={PILL}
-                onPress={() => {
-                  tick();
-                  months.set(six());
-                }}
-              />
-            )}
-          </Each>
-        </View>
-      }
+      // On a phone the title would be cut beside them: they go under it.
+      trailing={isPhone() ? undefined : pills()}
       foot={
         <View style={{gap: space.sm}}>
           <View
@@ -642,6 +650,7 @@ function ActivityCard(props: {overview: BookOverview; fill: boolean}) {
         </View>
       }
     >
+      <If when={isPhone()}>{pills()}</If>
       <View style={{height: DAYS_HEIGHT, marginTop: space.xs}}>
         <If when={months()} else={<Bars counts={all().slice(-7)} />}>
           <Heat counts={all()} />

@@ -1,6 +1,7 @@
 // The cards of Wander's stage (lib/ui/wander/wander_view.dart): the
 // invitation before the first pick, a postcard with its video, one still
 // being picked, and a note where there is none.
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {
   fontScale,
   Image,
@@ -181,6 +182,7 @@ function Picture(props: {pick: WanderPick; onPlay: () => void}) {
             objectFit: 'cover',
           }}
         />
+        <PictureWarmth />
         <View
           style={{
             position: 'absolute',

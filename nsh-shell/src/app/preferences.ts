@@ -29,6 +29,9 @@ import {
   Translate,
 } from 'lumtub-native';
 import {keep} from './keep';
+import {orderVideos} from './list-order';
+import {playlist} from './playlists';
+import {followOrder} from './queue';
 
 const DEFAULTS = JSON.parse(Preferences.defaults()) as Record<string, unknown>;
 /** The signals kept across runs, by the names the Rust side gives them. */
@@ -1051,14 +1054,27 @@ export function useVideoOrder(id: string, order: string): void {
   delete rest[id];
   videoOrders.set(order === 'added' ? rest : {...rest, [id]: order});
   save();
+  const saved = playlist(id)?.items;
+  if (!saved) return;
+  const items = orderVideos(saved, order);
+  followOrder(id, () =>
+    reversedPlaylists().includes(id) ? [...items].reverse() : items,
+  );
 }
 
 /** Shows list [id] last to first, or as it is (`setReversed`). */
 export function useReversed(id: string, reversed: boolean): void {
+  if (reversedPlaylists().includes(id) !== reversed)
+    followOrder(id, now => [...now].reverse());
   reversedPlaylists.set([
     ...reversedPlaylists().filter(other => other !== id),
     ...(reversed ? [id] : []),
   ]);
+  save();
+}
+
+export function useLogLevel(level: LogLevel): void {
+  logLevel.set(level);
   save();
 }
 
@@ -1193,11 +1209,14 @@ function applyLook(look: SubtitleLook): boolean {
 }
 
 /** Draws the first subtitle as [change] says, on a playing video too. */
-export function useSubtitleLook(change: Partial<SubtitleLook>): void {
+export function useSubtitleLook(
+  change: Partial<SubtitleLook>,
+  preview = false,
+): void {
   const next = {...subtitleLook(), ...change};
   if (!applyLook(next)) return;
   subtitleLook.set(next);
-  save();
+  if (!preview) save();
 }
 
 /** Shows the second subtitle in [tag] from now on ("" for none). */
@@ -1237,11 +1256,14 @@ export function rememberSubtitle(
 }
 
 /** Draws the second subtitle as [change] says, on a playing video too. */
-export function useSecondLook(change: {
-  font?: string;
-  color?: number;
-  opacity?: number;
-}): void {
+export function useSecondLook(
+  change: {
+    font?: string;
+    color?: number;
+    opacity?: number;
+  },
+  preview = false,
+): void {
   const next = {
     font: change.font ?? secondFont(),
     color: change.color ?? secondColor(),
@@ -1253,7 +1275,7 @@ export function useSecondLook(change: {
   secondOpacity.set(next.opacity);
   // The playing video restyles on a change of the first one's look.
   subtitleLook.set({...subtitleLook()});
-  save();
+  if (!preview) save();
 }
 
 /** The default style of both subtitles (`withDefaultSubtitleStyle`). */
@@ -1268,10 +1290,10 @@ export function restoreSubtitleStyle(): void {
 }
 
 /** Draws the second subtitle at [scale], on a playing video too. */
-export function useSecondScale(scale: number): void {
+export function useSecondScale(scale: number, preview = false): void {
   if (!SubtitleStyle.setSecond(scale)) return;
   secondScale.set(scale);
-  save();
+  if (!preview) save();
 }
 
 /** The dub's language: the first subtitle language's, else the

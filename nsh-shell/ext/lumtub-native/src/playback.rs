@@ -125,7 +125,10 @@ const CACHE_MIB: std::ops::RangeInclusive<u32> = 16..=1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Settings {
+    /// The decoder tried first.
     pub(crate) hwdec: &'static str,
+    /// The decoders tried after it, in order; an empty one ends them.
+    hwdec_then: [&'static str; DECODERS_AFTER],
     pub(crate) interpolation: bool,
     pub(crate) sync: &'static str,
     pub(crate) volume_max: u32,
@@ -140,6 +143,8 @@ pub(crate) struct Settings {
     pub(crate) cache: &'static str,
 }
 
+/// The most decoders tried after the first.
+const DECODERS_AFTER: usize = 7;
 /// The buffering modes (`_cacheModes`), automatic first.
 const CACHE_MODES: [&str; 3] = ["auto", "yes", "no"];
 
@@ -147,6 +152,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hwdec: DECODERS[1],
+            hwdec_then: [""; DECODERS_AFTER],
             interpolation: false,
             sync: SYNCS[0],
             volume_max: VOLUME_MAXES[0],
@@ -167,7 +173,36 @@ impl Default for Settings {
     }
 }
 
+/// The decoders `list` names, with commas between them: the first and
+/// those after it. None when one is not offered or named twice, when they
+/// are too many, or when "no" stands among others.
+fn ordered(list: &str) -> Option<(&'static str, [&'static str; DECODERS_AFTER])> {
+    let mut names = list.split(',');
+    let name = names.next()?;
+    let first = DECODERS.iter().copied().find(|d| *d == name)?;
+    let mut then = [""; DECODERS_AFTER];
+    for (place, name) in names.enumerate() {
+        let found = DECODERS.iter().copied().find(|d| *d == name)?;
+        let twice = found == first || then[..place.min(DECODERS_AFTER)].contains(&found);
+        if first == "no" || found == "no" || twice {
+            return None;
+        }
+        *then.get_mut(place)? = found;
+    }
+    Some((first, then))
+}
+
 impl Settings {
+    /// mpv's `--hwdec`: the decoders in the order they are tried.
+    pub(crate) fn decoders(&self) -> String {
+        let after = self.hwdec_then.iter().take_while(|d| !d.is_empty());
+        std::iter::once(&self.hwdec)
+            .chain(after)
+            .copied()
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
     /// The settings named, or none when one is not offered.
     #[cfg(test)]
     fn of(hwdec: &str, scale: &str, deband: bool, filter: &str) -> Option<Self> {
@@ -177,8 +212,10 @@ impl Settings {
     /// These settings with decoder [hwdec], [scale], [deband] and
     /// normalization [filter]; none when one is not offered.
     fn with_main(self, hwdec: &str, scale: &str, deband: bool, filter: &str) -> Option<Self> {
+        let (first, then) = ordered(hwdec)?;
         Some(Self {
-            hwdec: DECODERS.iter().copied().find(|d| *d == hwdec)?,
+            hwdec: first,
+            hwdec_then: then,
             scale: SCALES.into_iter().find(|s| *s == scale)?,
             deband,
             filter: FILTERS.into_iter().find(|f| *f == filter)?,
@@ -226,7 +263,7 @@ impl Settings {
             self.sync
         };
         vec![
-            ("hwdec", self.hwdec.into()),
+            ("hwdec", self.decoders()),
             ("scale", self.scale.into()),
             ("deband", if self.deband { "yes" } else { "no" }.into()),
             ("af", self.filter.into()),
@@ -445,6 +482,12 @@ mod tests {
         assert!(Settings::of("auto-safe", "nearest", false, "").is_none());
         assert!(Settings::of("auto-safe", "spline36", false, "lavfi=[anull]").is_none());
         assert!(Settings::of("rkmpp", "spline36", false, "").is_none());
+        let several = format!("{},{}", DECODERS[2], DECODERS[1]);
+        let kept = Settings::of(&several, "spline36", false, "").expect("both are offered");
+        assert_eq!((kept.hwdec, kept.decoders()), (DECODERS[2], several));
+        assert!(Settings::of(&format!("{0},{0}", DECODERS[1]), "spline36", false, "").is_none());
+        assert!(Settings::of(&format!("{},no", DECODERS[1]), "spline36", false, "").is_none());
+        assert!(Settings::of(&format!("no,{}", DECODERS[1]), "spline36", false, "").is_none());
     }
 
     #[test]

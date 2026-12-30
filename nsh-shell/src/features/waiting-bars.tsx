@@ -5,8 +5,8 @@
 import {cleanup, effect} from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {type VideoSummary} from 'lumtub-native';
-import {channelChoice} from '../app/channel-playback';
-import {isFullScreen, playerLayout} from '../app/nav';
+import {channelChoice, sessionVolume} from '../app/channel-playback';
+import {framedLayout, isFullScreen, playerLayout} from '../app/nav';
 import {defaultSpeed, defaultVolume, learningMode} from '../app/preferences';
 import {tv} from '../app/tv';
 import {LearningEdge, LockColumn, PlayerBars} from './player-bars';
@@ -38,13 +38,13 @@ export function WaitingBars(props: {
   const win = currentWindow();
   const fill = () => {
     const on = playerLayout() !== 'fill';
-    playerLayout.set(on ? 'fill' : 'normal');
+    playerLayout.set(on ? 'fill' : framedLayout());
     if (!on) win.setMode('normal');
   };
   const fullScreen = () => {
     const on = !isFullScreen(win.state()?.mode);
     win.setMode(on ? 'fullScreen' : 'normal');
-    playerLayout.set(on ? 'fill' : 'normal');
+    playerLayout.set(on ? 'fill' : framedLayout());
   };
   const lock = () => (
     <If when={!props.failed && (tv() || isFullScreen(win.state()?.mode))}>
@@ -88,6 +88,7 @@ export function WaitingBars(props: {
         sleeping={false}
         onShow={IDLE}
         onHover={IDLE}
+        onFocus={IDLE}
         onToggle={IDLE}
         onNext={props.onNext}
         onSeek={IDLE}
@@ -114,7 +115,8 @@ export function WaitingBars(props: {
   );
   // What the player will open with: Settings', or the channel's own.
   const chosen = () => channelChoice(props.channelKey);
-  const volumeNow = () => chosen()?.volume ?? defaultVolume();
+  const volumeNow = () =>
+    chosen()?.volume ?? sessionVolume() ?? defaultVolume();
   const speedNow = () => chosen()?.rate ?? defaultSpeed();
   let focusPlay: () => void = IDLE;
   // A TV's remote waits on Play, as over the player.

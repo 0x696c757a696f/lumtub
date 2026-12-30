@@ -5,7 +5,7 @@ import {heldOk} from './held-ok';
 import {skinSurface} from './Surface';
 import {moving, space, type} from './tokens';
 import {Thumbnail} from './Thumbnail';
-import {WithVideoMenu} from './VideoMenu';
+import {WithTvVideoMenu} from './VideoMenu';
 import {MembersBadge, statusOf} from './VideoBadges';
 import {WatchedBar} from './WatchedBar';
 import {openFrom} from '../app/stage';
@@ -14,7 +14,7 @@ import {titleFor} from '../app/dearrow';
 import {translatedTitle} from '../app/titles';
 import {tvStop, TV} from '../app/tv';
 import {withFacts} from '../app/video-facts';
-import {age, readReason} from './VideoCard';
+import {age, audience, PlaylistStrip, readReason} from './VideoCard';
 import {spokenTitle, TitleText} from './TitleText';
 
 /** The video whose card has the remote's focus, for the details above the
@@ -76,7 +76,7 @@ export function TvVideoCard(props: {
   const inner = () => Math.max(0, props.width - pad() * 2);
   const badge = () => statusOf(video()) || video().length;
   return (
-    <WithVideoMenu
+    <WithTvVideoMenu
       video={video()}
       width={props.width}
       onOpen={open}
@@ -84,6 +84,7 @@ export function TvVideoCard(props: {
       removeLabel={props.removeLabel}
       open={ok.menu()}
       onOpenChange={open => ok.menu.set(open)}
+      disabled={video().kind === 'playlist'}
     >
       <View
         {...stop.props}
@@ -92,7 +93,9 @@ export function TvVideoCard(props: {
         accessibilityLabel={[
           spokenTitle(titleFor(video()), translation()),
           readReason(props.reason)?.text ?? '',
+          video().kind === 'playlist' ? tr('Playlist') : '',
           video().channel,
+          video().kind === 'playlist' ? audience(video()) : '',
           age(video()),
           badge(),
           video().members ? tr('Members only') : '',
@@ -129,7 +132,12 @@ export function TvVideoCard(props: {
           }}
         >
           <Thumbnail video={video()} />
-          <WatchedBar id={video().id} />
+          <If
+            when={video().kind === 'playlist'}
+            else={<WatchedBar id={video().id} />}
+          >
+            <PlaylistStrip video={video()} />
+          </If>
           <If when={video().members}>
             <MembersBadge top />
           </If>
@@ -157,10 +165,14 @@ export function TvVideoCard(props: {
             class="text-muted-foreground"
             style={{fontSize: type.caption, lineHeight: 16, numberOfLines: 1}}
           >
-            {video().channel || tr('YouTube')}
+            {video().kind === 'playlist'
+              ? video().channel
+                ? tr('{0} · Playlist', video().channel)
+                : tr('Playlist')
+              : video().channel || tr('YouTube')}
           </Text>
         </View>
       </View>
-    </WithVideoMenu>
+    </WithTvVideoMenu>
   );
 }

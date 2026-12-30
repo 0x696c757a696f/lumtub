@@ -78,6 +78,25 @@ const PAGES_AT_ONCE: usize = 2;
 /// The most channels asked for their picture in one go, and at once.
 const MAX_PICTURES: usize = 60;
 const PICTURES_AT_ONCE: usize = 3;
+/// The most videos a search on a video's title lists as up next, and the
+/// most characters of the title searched: long titles make poor queries.
+const BY_TITLE: usize = 12;
+const BY_TITLE_QUERY: usize = 60;
+
+/// What a search on [title] finds beside video [id] (`videosOr`).
+async fn by_title(id: &str, title: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
+    let query: String = title.chars().take(BY_TITLE_QUERY).collect();
+    if query.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let body = search::request_in(&query, None, None, language, None);
+    let answer = innertube("search", &web_headers(), &body).await?;
+    let mut videos = search::filtered(search::page(&answer, language)).videos;
+    videos.retain(|v| v.kind == "video" && v.id != id);
+    videos.truncate(BY_TITLE);
+    Ok(videos)
+}
+
 /// How many zones the mixed "All" searches at once (`exploreMixQueries`).
 const MAX_MIX: usize = 6;
 /// Wider searches a zone goes on with at most, one after another.
@@ -86,6 +105,57 @@ const MAX_WIDER: usize = 32;
 /// channel search answers first with only the featured video, a filtered
 /// tab can have no match on a page.
 const MAX_EMPTY_PAGES: usize = 5;
+/// The same for a search in a channel's posts, few of which have the words
+/// (`app/posts_loader.dart`).
+const MAX_EMPTY_POST_PAGES: usize = 25;
+/// The most entries asked of yt-dlp when it lists instead.
+const YTDLP_ROWS: usize = 60;
+
+/// `first`, or what yt-dlp lists at `url` when YouTube's own listing failed
+/// or gave no rows (`YoutubeListing.orElse`). Without a yt-dlp that works,
+/// `first` stays.
+async fn or_ytdlp(
+    first: Result<SearchPage, String>,
+    url: &str,
+    language: &str,
+) -> Result<SearchPage, String> {
+    if first.as_ref().is_ok_and(|page| !page.videos.is_empty()) {
+        return first;
+    }
+    let route = proxy::route().await;
+    match crate::ytdlp::listing(url, YTDLP_ROWS, route.ytdlp.as_deref()).await {
+        Ok(entries) => {
+            let videos = search::rows(&entries, language);
+            if videos.is_empty() {
+                first
+            } else {
+                Ok(SearchPage {
+                    videos,
+                    continuation: None,
+                })
+            }
+        }
+        Err(error) => {
+            crate::app_warn!("yt-dlp listing failed: {error}");
+            first
+        }
+    }
+}
+
+/// yt-dlp's address of a channel's `tab`, none for a tab it does not list.
+fn tab_address(id: &str, tab: &str) -> Option<String> {
+    let path = match tab {
+        "videos" | "shorts" | "releases" | "playlists" => tab,
+        "live" => "streams",
+        _ => return None,
+    };
+    Some(format!("https://www.youtube.com/channel/{id}/{path}"))
+}
+
+/// The most rows of a channel's Playlists tab read whole, and the most
+/// pages of each.
+const MAX_SHELVES: usize = 8;
+const SHELF_PAGES: usize = 5;
 
 /// What a search adds to its words to be answered only with videos
 /// published before generative AI (`beforeAiOperator`).
@@ -241,24 +311,57 @@ pub(crate) async fn read_source(
                 &channel::request(id, "videos", "", None),
             )
             .await?;
-            let page = channel::page(&answer, id, "videos", language);
-            let mut videos = page.videos;
-            // A channel's own tab does not name it on each video.
-            for video in videos.iter_mut().filter(|v| v.channel_id.is_empty()) {
-                video.channel.clone_from(&page.channel.name);
-                video.channel_id.clone_from(id);
-            }
-            videos
+            channel::page(&answer, id, "videos", language)
+                .named(id, "")
+                .videos
         }
         home::Fetch::Search(query) => {
+            let key = format!("{query}\0{}\0{language}", weekly.unwrap_or_default());
+            if let Some(kept) = home_searches().get(&key, std::time::Instant::now()) {
+                return Ok(kept);
+            }
             let body = search::request_with(query, None, weekly);
-            search::page(&innertube("search", &headers, &body).await?, language).videos
+            let videos =
+                search::page(&innertube("search", &headers, &body).await?, language).videos;
+            home_searches().keep(key, videos.clone(), std::time::Instant::now());
+            videos
         }
         home::Fetch::Account(limit) => {
             let pages = limit.div_ceil(ACCOUNT_PAGE);
             crate::account_web::feed(crate::account_web::HOME, pages, *limit, language).await?
         }
     })
+}
+
+/// The home feed's searches of the last [HOME_SEARCH_LIFE], empty ones too,
+/// the oldest first and at most [HOME_SEARCHES]: the feed gathers again when
+/// the account's feed arrives and on refresh.
+#[derive(Default)]
+struct HomeSearches(Vec<(String, std::time::Instant, Vec<VideoSummary>)>);
+
+const HOME_SEARCH_LIFE: Duration = Duration::from_secs(30 * 60);
+const HOME_SEARCHES: usize = 16;
+
+impl HomeSearches {
+    fn get(&mut self, key: &str, now: std::time::Instant) -> Option<Vec<VideoSummary>> {
+        self.0
+            .retain(|(_, at, _)| now.duration_since(*at) < HOME_SEARCH_LIFE);
+        let found = self.0.iter().find(|(kept, _, _)| kept == key);
+        found.map(|(_, _, videos)| videos.clone())
+    }
+
+    fn keep(&mut self, key: String, videos: Vec<VideoSummary>, now: std::time::Instant) {
+        self.0.retain(|(kept, _, _)| *kept != key);
+        if self.0.len() >= HOME_SEARCHES {
+            self.0.remove(0);
+        }
+        self.0.push((key, now, videos));
+    }
+}
+
+fn home_searches() -> std::sync::MutexGuard<'static, HomeSearches> {
+    static KEPT: std::sync::Mutex<HomeSearches> = std::sync::Mutex::new(HomeSearches(Vec::new()));
+    KEPT.lock().expect("lock poisoned by a panic")
 }
 
 /// Seconds since 1970, which "3 hours ago" is counted back from.
@@ -327,9 +430,26 @@ async fn comments_answer(name: &str, body: &Value, language: &str) -> Result<Val
         && let Ok(answer) = crate::web_session::post(name, body.clone(), language, false).await
         && answer.status == 200
     {
-        return Ok(answer.json());
+        // Signed in, YouTube can answer with nothing: then it is asked
+        // signed out.
+        let answer = answer.json();
+        if has_comments(&answer) {
+            return Ok(answer);
+        }
+        crate::app_warn!("Signed in, YouTube answered no comments; trying signed out");
     }
     innertube(name, &web_headers(), body).await
+}
+
+/// Whether [answer] has comments, posts or a way to them.
+fn has_comments(answer: &Value) -> bool {
+    let read = comments::read(answer, "");
+    let (top, count, _) = comments::sorted(answer, false);
+    !read.comments.is_empty()
+        || read.continuation.is_some()
+        || top.is_some()
+        || !count.is_empty()
+        || !lumtub_extractor::posts::page(answer).posts.is_empty()
 }
 
 pub(crate) fn web_headers() -> Vec<(String, String)> {
@@ -403,9 +523,15 @@ impl YouTube {
     }
 
     /// The channels in follow list export [file] (NewPipe, FreeTube,
-    /// Google Takeout, OPML), at most as many as can be followed.
-    pub fn import_follows(file: Vec<u8>) -> channel::FollowImport {
-        channel::import(&file, MAX_FOLLOWS)
+    /// Google Takeout, OPML), at most as many as can be followed; parsed
+    /// off the UI thread.
+    pub async fn import_follows(file: Vec<u8>) -> Result<channel::FollowImport, String> {
+        on_core(async move {
+            tokio::task::spawn_blocking(move || channel::import(&file, MAX_FOLLOWS))
+                .await
+                .map_err(|e| e.to_string())
+        })
+        .await
     }
 
     /// Saves the followed channels ([ids] with their [names]) as a NewPipe
@@ -416,10 +542,9 @@ impl YouTube {
             let channels: Vec<(String, String)> =
                 ids.into_iter().zip(names).take(MAX_FOLLOWS).collect();
             let text = channel::newpipe_export(&channels);
-            let folder = std::path::PathBuf::from(crate::downloads::directory());
-            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
             let day = crate::downloads::today();
-            let path = folder.join(format!("Lumtub_subscriptions_{day}.json"));
+            let name = format!("Lumtub_subscriptions_{day}.json");
+            let path = crate::local_files::export_staging(&name)?;
             std::fs::write(&path, text).map_err(|e| e.to_string())?;
             Ok(path.to_string_lossy().into_owned())
         };
@@ -448,8 +573,14 @@ impl YouTube {
         }
         on_core(async move {
             let body = search::request(&query, continuation.as_deref());
-            let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::searched(search::page(&answer, &language), &query))
+            let mut page = innertube("search", &web_headers(), &body)
+                .await
+                .map(|answer| search::page(&answer, &language));
+            if continuation.is_none() {
+                let url = format!("ytsearch{YTDLP_ROWS}:{query}");
+                page = or_ytdlp(page, &url, &language).await;
+            }
+            Ok(search::searched(page?, &query))
         })
         .await
     }
@@ -513,8 +644,19 @@ impl YouTube {
         let params = filters.params();
         on_core(async move {
             let body = search::request_with(&query, continuation.as_deref(), params.as_deref());
-            let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::searched(search::page(&answer, &language), &query))
+            let mut page = innertube("search", &web_headers(), &body)
+                .await
+                .map(|answer| search::page(&answer, &language));
+            if continuation.is_none() {
+                let mut with = vec![("search_query", query.as_str())];
+                with.extend(params.as_deref().map(|sp| ("sp", sp)));
+                if let Ok(url) =
+                    reqwest::Url::parse_with_params("https://www.youtube.com/results", with)
+                {
+                    page = or_ytdlp(page, url.as_str(), &language).await;
+                }
+            }
+            Ok(search::searched(page?, &query))
         })
         .await
     }
@@ -557,8 +699,10 @@ impl YouTube {
             .map(|q| q.trim().chars().take(MAX_QUERY).collect())
             .collect();
         let plan = explore::Plan::new(mode, &options);
-        let periods = plan.periods(search::period_code(&period));
-        let filters = search::Filters::of(mode, 0, plan.duration()).with_quality(&options.quality);
+        // The mode's own period where the chosen one does not count.
+        let filters = search::Filters::of(mode, search::period_code(&period), plan.duration())
+            .with_quality(&options.quality);
+        let periods = plan.periods(filters.date);
         let words = plan.words_in(&language).filter(|_| !plan.lists_upcoming());
         let asked = periods.clone();
         // A wider search goes over the first period only.
@@ -655,6 +799,7 @@ impl YouTube {
                     videos.append(&mut plan.spoken_only(&mut list, turn).await);
                 }
                 plan.log_heard(&list);
+                crate::learning_level_language::with_facts(&mut videos, &language);
                 return Ok(explore::ExplorePage {
                     videos: portrait::without_portraits(videos).await,
                     continuation: page.continuation,
@@ -757,14 +902,17 @@ impl YouTube {
                         more = true;
                     }
                 }
-                let videos = plan.spoken_only(&mut heard, turn).await;
+                let mut videos = plan.spoken_only(&mut heard, turn).await;
+                crate::learning_level_language::with_facts(&mut videos, &language);
                 let looking = Instant::now();
                 let videos = portrait::without_portraits(videos).await;
                 heard.spend(looking.elapsed());
                 shown.append(&mut heard.few_of(videos));
                 // A search that brings another language's videos is read no
                 // further unasked: the next one is.
-                lost = heard.done() && heard.stage == stage && heard.heard.gives_up();
+                lost = heard.done()
+                    && heard.stage == stage
+                    && heard.heard.gives_up(options.depth.max(0.0) as usize);
                 if lost && stage + 1 < stages {
                     plan.log_heard(&heard);
                     stage += 1;
@@ -845,7 +993,8 @@ impl YouTube {
         .await
     }
 
-    /// Channel `id`'s name, picture and subscribers with the first page of
+    /// Channel `id`'s name (`name` until its page says it), picture and
+    /// subscribers with the first page of
     /// its `tab` (`videos`, `shorts`, `live`, `releases`, `playlists`,
     /// `posts`, or `search` for YouTube's channel search for `query`) in
     /// YouTube's order `sort` ("Popular", "Oldest", "Last video added";
@@ -857,8 +1006,10 @@ impl YouTube {
     /// `length` (`short`, `medium`, `long`; `any` or none keeps all).
     /// Rejects with a sentence to show when YouTube cannot be reached or
     /// `id` is not a channel id.
+    #[allow(clippy::too_many_arguments)]
     pub async fn channel(
         id: String,
+        name: String,
         tab: String,
         sort: Option<String>,
         query: Option<String>,
@@ -874,19 +1025,45 @@ impl YouTube {
         let words: Vec<String> = if tab == "search" {
             Vec::new()
         } else {
-            query.split_whitespace().map(str::to_lowercase).collect()
+            query
+                .split_whitespace()
+                .map(lumtub_extractor::filter::fold_name)
+                .collect()
         };
         on_core(async move {
             let headers = web_headers();
             let mut body = channel::request(&id, &tab, &query, continuation.as_deref());
             let mut read = None::<ChannelPage>;
-            for round in 0..MAX_EMPTY_PAGES {
+            let mut shelves = Vec::new();
+            // Posts come in the interface language; the channel's header is
+            // read in English.
+            let hl = crate::web_session::youtube_hl(&language);
+            let rounds = if tab == "posts" && !words.is_empty() {
+                MAX_EMPTY_POST_PAGES
+            } else {
+                MAX_EMPTY_PAGES
+            };
+            let mut failed = None;
+            for round in 0..rounds {
+                if tab == "posts" && continuation.is_some() {
+                    body["context"]["client"]["hl"] = hl.clone().into();
+                }
                 let answer = if tab == "posts" {
-                    comments_answer("browse", &body, "en").await?
+                    comments_answer("browse", &body, &language).await
                 } else {
-                    innertube("browse", &headers, &body).await?
+                    innertube("browse", &headers, &body).await
+                };
+                let answer = match answer {
+                    Ok(answer) => answer,
+                    Err(error) => {
+                        failed = Some(error);
+                        break;
+                    }
                 };
                 let mut page = channel::page(&answer, &id, &tab, &language);
+                if tab == "playlists" && continuation.is_none() && sort.is_none() {
+                    shelves = lumtub_extractor::listing::page(&answer).shelves;
+                }
                 if round == 0
                     && continuation.is_none()
                     && let Some(sorted) = sort.as_deref().and_then(|s| channel::sorted(&answer, s))
@@ -895,6 +1072,15 @@ impl YouTube {
                     let again = channel::page(&answer, &id, &tab, &language);
                     page.videos = again.videos;
                     page.continuation = again.continuation;
+                }
+                if tab == "posts" && continuation.is_none() && hl != "en" {
+                    let mut said = body.clone();
+                    said["context"]["client"]["hl"] = hl.clone().into();
+                    if let Ok(answer) = comments_answer("browse", &said, &language).await {
+                        let again = channel::page(&answer, &id, &tab, &language);
+                        page.posts = again.posts;
+                        page.continuation = again.continuation;
+                    }
                 }
                 page.videos.retain(|v| {
                     channel::matches(&v.title, &words)
@@ -919,7 +1105,62 @@ impl YouTube {
                     _ => break,
                 }
             }
-            read.ok_or_else(|| message("Nothing found in this channel", &[]))
+            // yt-dlp lists a tab newest first only, and only its start.
+            if continuation.is_none()
+                && sort.is_none()
+                && read.as_ref().is_none_or(|page| page.videos.is_empty())
+                && shelves.is_empty()
+                && let Some(url) = tab_address(&id, &tab)
+            {
+                let none = Ok(SearchPage {
+                    videos: Vec::new(),
+                    continuation: None,
+                });
+                let mut listed = or_ytdlp(none, &url, &language).await?.videos;
+                listed.retain(|v| {
+                    channel::matches(&v.title, &words)
+                        && (v.kind != "video"
+                            || channel_order::admits(length.as_deref().unwrap_or("any"), v.seconds))
+                });
+                if !listed.is_empty() {
+                    let page = read.get_or_insert_default();
+                    page.videos = listed;
+                    page.continuation = None;
+                    failed = None;
+                }
+            }
+            if let Some(error) = failed {
+                return Err(error);
+            }
+            // A row shows only its first items: each whole row is read
+            // after the page that showed it.
+            if let Some(page) = &mut read {
+                let mut seen: HashSet<String> = page.videos.iter().map(|v| v.id.clone()).collect();
+                for shelf in shelves.into_iter().take(MAX_SHELVES) {
+                    let mut token = None::<String>;
+                    for _ in 0..SHELF_PAGES {
+                        let mut body = channel::request(&id, "", "", token.as_deref());
+                        if token.is_none() {
+                            body["browseId"] = shelf["browseId"].clone();
+                            body["params"] = shelf["params"].clone();
+                        }
+                        // A row that cannot be read keeps what the page showed.
+                        let Ok(answer) = innertube("browse", &headers, &body).await else {
+                            break;
+                        };
+                        let row = search::page(&answer, &language);
+                        page.videos.extend(row.videos.into_iter().filter(|v| {
+                            channel::matches(&v.title, &words) && seen.insert(v.id.clone())
+                        }));
+                        token = row.continuation;
+                        if token.is_none() {
+                            break;
+                        }
+                    }
+                }
+            }
+            read.map(|page| page.named(&id, &name))
+                .ok_or_else(|| message("Nothing found in this channel", &[]))
         })
         .await
     }
@@ -936,6 +1177,7 @@ impl YouTube {
     /// be read.
     pub async fn channel_ordered(
         id: String,
+        name: String,
         tab: String,
         sort: String,
         length: String,
@@ -956,7 +1198,8 @@ impl YouTube {
                 videos,
                 continuation,
                 ..ChannelPage::default()
-            });
+            }
+            .named(&id, &name));
         }
         channel_order::reset_read();
         on_core(async move {
@@ -1000,8 +1243,9 @@ impl YouTube {
             }
             let whole = whole && known.is_empty();
             let key_kept = key.clone();
+            let of = id.clone();
             let ordered = tokio::task::spawn_blocking(move || {
-                let mut ordered = channel_order::order(&id, &tab, order, &found, whole, &language);
+                let mut ordered = channel_order::order(&of, &tab, order, &found, whole, &language);
                 ordered.retain(|v| channel_order::admits(&length, v.seconds));
                 channel_order::keep(key_kept, ordered);
             })
@@ -1013,7 +1257,7 @@ impl YouTube {
             let mut page = first.unwrap_or_default();
             page.videos = videos;
             page.continuation = continuation;
-            Ok(page)
+            Ok(page.named(&id, &name))
         })
         .await
     }
@@ -1026,14 +1270,20 @@ impl YouTube {
     /// Where `text` opens when it is a YouTube link (a video, playlist,
     /// channel, handle or post), none when it is words to search for.
     /// Rejects with a sentence to show when a handle or post leads nowhere.
-    pub async fn link(text: String) -> Result<Option<crate::link::LinkTarget>, String> {
+    pub async fn link(
+        text: String,
+        language: String,
+    ) -> Result<Option<crate::link::LinkTarget>, String> {
         let Some(link) = text
             .get(..text.len().min(MAX_QUERY))
             .and_then(crate::link::parse)
         else {
             return Ok(None);
         };
-        on_core(crate::link::open(link)).await.map(Some)
+        let language = short_tag(language);
+        on_core(async move { crate::link::open(link, &language).await })
+            .await
+            .map(Some)
     }
 
     /// The videos of YouTube playlist or album `id`, or those after
@@ -1051,8 +1301,14 @@ impl YouTube {
         let language = short_tag(language);
         on_core(async move {
             let body = channel::request(&format!("VL{id}"), "", "", continuation.as_deref());
-            let answer = innertube("browse", &web_headers(), &body).await?;
-            Ok(search::page(&answer, &language))
+            let mut page = innertube("browse", &web_headers(), &body)
+                .await
+                .map(|answer| search::page(&answer, &language));
+            if continuation.is_none() {
+                let url = format!("https://www.youtube.com/playlist?list={id}");
+                page = or_ytdlp(page, &url, &language).await;
+            }
+            page
         })
         .await
     }
@@ -1211,7 +1467,24 @@ impl YouTube {
             Ok(details::read(&answer, &asked, &tag, now()))
         })
         .await;
-        local_video::details(&id, answer, &language).await
+        let mut details = local_video::details(&id, answer, &language).await?;
+        if details.related.is_empty() {
+            let (title, tag) = (details.title.clone(), language);
+            let found = on_core(async move { by_title(&id, &title, &tag).await });
+            details.related = found.await.unwrap_or_default();
+        }
+        Ok(details)
+    }
+
+    /// Videos a search on [title] finds beside video [id], for up next when
+    /// its details were not read.
+    pub async fn related_by_title(
+        id: String,
+        title: String,
+        language: String,
+    ) -> Result<Vec<VideoSummary>, String> {
+        let language = short_tag(language);
+        on_core(async move { by_title(&id, &title, &language).await }).await
     }
 
     /// The first page of comments under video `id`, top comments first or
@@ -1381,6 +1654,7 @@ impl YouTube {
                 None => {}
             }
         }
+        *tried() = (id.clone(), Vec::new());
         let ask = crate::reconnect::ask(&id);
         let ready = if ask == Ask::Quick && relay::order(false, subtitles).is_empty() {
             crate::ahead::taken(&id, &settings).await
@@ -1393,6 +1667,7 @@ impl YouTube {
                 .await
                 .inspect_err(|e| resolve_failed(&id, e))?,
         };
+        crate::reconnect::opened_with(&addresses.video);
         playable.source = stream::keep(addresses) as f64;
         if let Some(note) = refused {
             playable.note = note;
@@ -1406,9 +1681,21 @@ fn is_language(code: &str) -> bool {
     code.len() <= 16 && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
+/// The video being opened and the servers that could not give it either.
+static TRIED: Mutex<(String, Vec<&'static str>)> = Mutex::new((String::new(), Vec::new()));
+
+fn tried() -> std::sync::MutexGuard<'static, (String, Vec<&'static str>)> {
+    TRIED.lock().expect("lock poisoned by a panic")
+}
+
+/// The servers also asked for the video opened last, for its failure text.
+pub(crate) fn servers_tried() -> Vec<String> {
+    tried().1.iter().map(|&s| s.to_owned()).collect()
+}
+
 /// Why video [id] did not resolve, in the log.
 fn resolve_failed(id: &str, error: &str) {
-    if error == message(NOT_STARTED, &[]) {
+    if YouTube::waits_for_start(error.to_owned()) {
         crate::app_info!("{id} has not started");
         return;
     }
@@ -1427,11 +1714,23 @@ pub(crate) async fn found(
 ) -> Result<(Playable, stream::Addresses), String> {
     on_core(async move {
         let route = proxy::route().await;
-        let first = relay::order(false, subtitles);
+        let mut first = relay::order(false, subtitles);
         if let Some((playable, mut addresses)) = relay::resolve(first.clone(), &id, &settings).await
         {
             addresses.proxy = route.mpv;
             return Ok((playable, addresses));
+        }
+        // YouTube's addresses were refused each way: the others' go first.
+        if ask == Ask::Servers {
+            let rest: Vec<_> = relay::order(true, subtitles)
+                .into_iter()
+                .filter(|k| !first.contains(k))
+                .collect();
+            first.extend(rest.iter().copied());
+            if let Some((playable, mut addresses)) = relay_in_time(rest, &id, &settings).await {
+                addresses.proxy = route.mpv;
+                return Ok((playable, addresses));
+            }
         }
         let found = match from_youtube(&id, &settings, route.ytdlp.as_deref(), ask).await {
             Ok(found) => found,
@@ -1439,7 +1738,11 @@ pub(crate) async fn found(
                 use lumtub_extractor::failure::{FailureKind::*, classify};
                 let kind = classify(&[e.as_str()]).kind;
                 if kind == Upcoming {
-                    return Err(message(NOT_STARTED, &[]));
+                    let start = crate::video_facts::scheduled_start(&id).await;
+                    return Err(match start {
+                        Some(at) => message(NOT_STARTED, &[&at.to_string()]),
+                        None => message(NOT_STARTED, &[]),
+                    });
                 }
                 if !matches!(
                     kind,
@@ -1454,7 +1757,8 @@ pub(crate) async fn found(
                 crate::app_warn!(
                     "YouTube would not play {id} ({kind:?}); trying Piped and Invidious"
                 );
-                match relay::resolve(rest, &id, &settings).await {
+                let asked: Vec<_> = first.iter().chain(&rest).copied().collect();
+                match relay_in_time(rest, &id, &settings).await {
                     Some(found) => found,
                     // What a yt-dlp behind YouTube's latest change looks
                     // like: the video is tried again with a newer one.
@@ -1464,15 +1768,45 @@ pub(crate) async fn found(
                         let ytdlp = route.ytdlp.as_deref();
                         from_youtube(&id, &settings, ytdlp, ask).await?
                     }
-                    None => return Err(e),
+                    None => {
+                        let mut tried = tried();
+                        if tried.0 == id {
+                            tried.1 = asked
+                                .iter()
+                                .map(|k| match k {
+                                    relay::Kind::Piped => "Piped",
+                                    relay::Kind::Invidious => "Invidious",
+                                })
+                                .collect();
+                        }
+                        return Err(e);
+                    }
                 }
             }
         };
         let (playable, mut addresses) = found;
+        addresses.loudness = addresses.loudness.or_else(|| learned_loudness(&id));
         addresses.proxy = route.mpv;
         Ok((playable, addresses))
     })
     .await
+}
+
+/// [relay::resolve], given up on after [RELAY_WAIT].
+async fn relay_in_time(
+    kinds: Vec<relay::Kind>,
+    id: &str,
+    settings: &lumtub_player::format_policy::Settings,
+) -> Option<(Playable, stream::Addresses)> {
+    let (id, settings) = (id.to_owned(), settings.clone());
+    let asked = tokio::spawn(async move { relay::resolve(kinds, &id, &settings).await });
+    match tokio::time::timeout(RELAY_WAIT, asked).await {
+        Ok(found) => found.ok()?,
+        Err(_) => {
+            crate::app_info!("Piped and Invidious took too long; not waiting for them");
+            None
+        }
+    }
 }
 
 /// YouTube's `/player` answer for [id] as the core's quick start asks it,
@@ -1495,6 +1829,46 @@ pub(crate) async fn player_for_list(id: &str) -> Option<Value> {
     let asked_as = crate::visitor::for_list().await;
     let renew = asked_as.is_none();
     let answer = player_as(id, asked_as, renew).await.ok()?;
+    crate::list_lookups::answered(crate::visitor::bot_check(&answer));
+    Some(answer)
+}
+
+/// YouTube's apps besides the one a quick start asks as.
+#[derive(Clone, Copy)]
+pub(crate) enum App {
+    Tv,
+    Web,
+}
+
+/// [player_for_list] asked as another of YouTube's apps.
+pub(crate) async fn player_for_list_as(id: &str, app: App) -> Option<Value> {
+    use lumtub_extractor::tv_account::{TV_CLIENT_VERSION, TV_USER_AGENT};
+    if !crate::list_lookups::turn().await {
+        return None;
+    }
+    let mut headers = web_headers();
+    let mut client = serde_json::json!({
+        "clientName": "WEB",
+        "clientVersion": search::CLIENT_VERSION,
+        "hl": "en",
+        "timeZone": "UTC",
+        "utcOffsetMinutes": 0,
+    });
+    if let App::Tv = app {
+        for (name, value) in &mut headers {
+            match name.as_str() {
+                "User-Agent" => TV_USER_AGENT.clone_into(value),
+                "X-YouTube-Client-Name" => "7".clone_into(value),
+                "X-YouTube-Client-Version" => TV_CLIENT_VERSION.clone_into(value),
+                _ => {}
+            }
+        }
+        client["clientName"] = "TVHTML5".into();
+        client["clientVersion"] = TV_CLIENT_VERSION.into();
+        client["userAgent"] = TV_USER_AGENT.into();
+    }
+    let body = serde_json::json!({"context": {"client": client}, "videoId": id});
+    let answer = innertube("player", &headers, &body).await.ok()?;
     crate::list_lookups::answered(crate::visitor::bot_check(&answer));
     Some(answer)
 }
@@ -1532,33 +1906,108 @@ async fn player_as(
     innertube("player", &headers, &body).await
 }
 
+/// How long a live stream's playlist is waited for before yt-dlp is asked.
+const MASTER_TIMEOUT: Duration = Duration::from_secs(4);
+/// How long Piped and Invidious are waited for once YouTube refused a
+/// video; their servers go on being measured for the next one.
+const RELAY_WAIT: Duration = Duration::from_secs(12);
 /// How long quick starts stay off once two visitors in a row got addresses
 /// YouTube cuts short (`StreamResolver.quickRefusedFor`): yt-dlp's own
 /// clients play meanwhile.
-const CUT_FOR: Duration = Duration::from_secs(5 * 60);
+const CUT_FOR: Duration = Duration::from_secs(60);
 static CUT_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// [player], asked again as a new visitor when YouTube would cut its
 /// streams short; none when it would again.
 async fn uncut(id: &str) -> Option<Result<Value, String>> {
+    let asked_as = crate::visitor::for_start().await;
     let first = player(id).await;
     if !matches!(&first, Ok(answer) if quick::cut_short(answer)) {
         return Some(first);
     }
     crate::app_info!("YouTube cuts this visitor's streams short; starts ask as a new one");
-    crate::visitor::forget();
+    crate::visitor::forget_only(asked_as.as_ref());
     let again = player(id).await;
     if !matches!(&again, Ok(answer) if quick::cut_short(answer)) {
         return Some(again);
     }
     *CUT_UNTIL.lock().expect("lock poisoned by a panic") = Some(Instant::now() + CUT_FOR);
+    crate::ytdlp::ask_default_clients(Some(CUT_FOR));
     None
+}
+
+/// The live stream [player] is about, from the playlist it names; none when
+/// it is not live or is left to yt-dlp.
+async fn live_start(
+    player: &Value,
+    settings: &lumtub_player::format_policy::Settings,
+) -> Option<(Playable, stream::Addresses)> {
+    use lumtub_extractor::{live_start, stream_config};
+    let address = live_start::manifest(player)?;
+    let answer = async {
+        let response = lumtub_net::http::client()
+            .get(address)
+            .header("User-Agent", stream_config::current().quick.user_agent())
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        lumtub_net::http::read_capped_to(response, live_start::MAX_BYTES).await
+    };
+    let master = tokio::time::timeout(MASTER_TIMEOUT, answer).await.ok()??;
+    let info = live_start::info(player, &String::from_utf8_lossy(&master), settings)?;
+    stream::log_range(info["id"].as_str().unwrap_or_default(), &info, settings);
+    stream::pick(&info, settings)
+}
+
+/// The measured loudness of the videos asked about last: a quick start's
+/// answer tells it even when the video is then left to yt-dlp, whose answer
+/// does not (`onLoudness`).
+static LOUDNESS: Mutex<Vec<(String, f64)>> = Mutex::new(Vec::new());
+const LOUDNESS_KEPT: usize = 16;
+
+fn note_loudness(id: &str, player: &Value) {
+    let Some(loudness) = crate::volume_balance::loudness_in(player) else {
+        return;
+    };
+    let mut kept = LOUDNESS.lock().expect("lock poisoned by a panic");
+    kept.retain(|(of, _)| of != id);
+    if kept.len() >= LOUDNESS_KEPT {
+        kept.remove(0);
+    }
+    kept.push((id.to_owned(), loudness));
+}
+
+fn learned_loudness(id: &str) -> Option<f64> {
+    let kept = LOUDNESS.lock().expect("lock poisoned by a panic");
+    kept.iter().find(|(of, _)| of == id).map(|&(_, l)| l)
+}
+
+/// Whether YouTube cuts streams short here for now, so that visionOS's
+/// addresses are no way past a refusal (`visionCut`).
+pub(crate) fn cut_short_now() -> bool {
+    CUT_UNTIL
+        .lock()
+        .expect("lock poisoned by a panic")
+        .is_some_and(|until| Instant::now() < until)
 }
 
 /// [id] as the core's quick start plays it; none when it is left to yt-dlp.
 pub(crate) async fn quick_start(
     id: &str,
     settings: &lumtub_player::format_policy::Settings,
+) -> Option<(Playable, stream::Addresses)> {
+    quick_or_taller(id, settings, &mut false).await
+}
+
+/// [quick_start]; [taller] says whether [id] is live with a picture above
+/// 1080p that what was found does not have.
+async fn quick_or_taller(
+    id: &str,
+    settings: &lumtub_player::format_policy::Settings,
+    taller: &mut bool,
 ) -> Option<(Playable, stream::Addresses)> {
     let started = Instant::now();
     let off = CUT_UNTIL
@@ -1572,6 +2021,16 @@ pub(crate) async fn quick_start(
     };
     match answer {
         Ok(player) => {
+            note_loudness(id, &player);
+            *taller = lumtub_extractor::live_start::above(&player, 1080);
+            if let Some(found) = live_start(&player, settings).await {
+                *taller &= found.0.height <= 1080.0;
+                crate::app_info!(
+                    "quick start of live {id} in {} ms",
+                    started.elapsed().as_millis()
+                );
+                return Some(found);
+            }
             if let Some(found) = stream::from_player(&player, settings) {
                 if let Some(info) = quick::info(&player, settings) {
                     stream::log_range(id, &info, settings);
@@ -1599,6 +2058,27 @@ pub(crate) async fn quick_start(
     None
 }
 
+/// Live `id` with picture above 1080p, which only comes as separate
+/// streams that yt-dlp lists when asked for them; none when the settings
+/// cap the height there or the stream has nothing taller.
+async fn taller_live(
+    id: &str,
+    settings: &lumtub_player::format_policy::Settings,
+    proxy: Option<&str>,
+) -> Option<(Playable, stream::Addresses)> {
+    // Nor in Low resource mode or with low resource use first: it is a
+    // request of its own for more than either wants.
+    if (1..=1080).contains(&settings.max_height)
+        || crate::looks::low_resource()
+        || crate::formats::strategy() == "lowResource"
+    {
+        return None;
+    }
+    let info = crate::ytdlp::live_info(id, settings, proxy).await.ok()?;
+    lumtub_player::stream_pick::live_split(&info, settings, 1080)?;
+    stream::pick(&info, settings)
+}
+
 /// [id] from YouTube: the core's quick start, else yt-dlp; after YouTube
 /// refused the addresses, as [ask] says.
 async fn from_youtube(
@@ -1610,22 +2090,34 @@ async fn from_youtube(
     match ask {
         Ask::Quick => {}
         Ask::NewVisitor => crate::visitor::forget(),
-        Ask::YtDlp => crate::app_info!("YouTube refused {id} twice; asking yt-dlp"),
+        Ask::YtDlp | Ask::Servers => {
+            crate::app_info!("YouTube refused {id} again; asking yt-dlp")
+        }
     }
-    if ask != Ask::YtDlp
-        && let Some(found) = quick_start(id, settings).await
-    {
+    let ytdlp_first = matches!(ask, Ask::YtDlp | Ask::Servers);
+    // yt-dlp is only waited for a second time where YouTube lists more.
+    let mut more = false;
+    if !ytdlp_first && let Some(found) = quick_or_taller(id, settings, &mut more).await {
+        if more && let Some(taller) = taller_live(id, settings, proxy).await {
+            return Ok(taller);
+        }
         return Ok(found);
     }
     let (info, note) = match crate::account::info(id, settings, proxy).await {
         Ok(answer) => answer,
         // Its addresses may play this time; an error surely does not.
-        Err(error) if ask == Ask::YtDlp => {
+        Err(error) if ytdlp_first => {
             return quick_start(id, settings).await.ok_or(error);
         }
         Err(error) => return Err(error),
     };
     stream::log_range(id, &info, settings);
+    if more
+        && info["live_status"] == "is_live"
+        && let Some(taller) = taller_live(id, settings, proxy).await
+    {
+        return Ok(taller);
+    }
     let (mut playable, addresses) =
         stream::pick(&info, settings).ok_or_else(|| message("This video isn't available", &[]))?;
     if let Some(note) = note {
@@ -1636,6 +2128,18 @@ async fn from_youtube(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn home_searches_are_kept_half_an_hour_and_sixteen_at_most() {
+        let mut kept = HomeSearches::default();
+        let now = Instant::now();
+        for query in 0..=HOME_SEARCHES {
+            kept.keep(query.to_string(), Vec::new(), now);
+        }
+        assert!(kept.get("0", now).is_none());
+        assert!(kept.get("1", now).is_some());
+        assert!(kept.get("1", now + HOME_SEARCH_LIFE).is_none());
+    }
+
     #[test]
     fn channels_whose_feed_failed_are_named() {
         let (feeds, failed) = super::split_feeds(vec![

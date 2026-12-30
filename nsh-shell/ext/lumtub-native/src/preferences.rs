@@ -22,7 +22,7 @@ use crate::translate::Translate;
 use crate::translate_config::Config;
 use crate::tuning::{PICTURE, PlayerTuning};
 
-use Rule::{Among, AtLeast, Choice, Clamp, Flag, Text, Whole};
+use Rule::{Among, AtLeast, Choice, Clamp, Flag, List, Text, Whole};
 
 /// The most speeds kept.
 const MAX_SPEEDS: usize = 30;
@@ -101,7 +101,7 @@ const RULES: &[(&str, Rule)] = &[
     ),
     ("audioQuality", Choice("best", &["best", "medium", "low"])),
     ("hdr", Choice("auto", &["auto", "sdr", "hdr"])),
-    ("hwdec", Choice(playback::DECODERS[1], playback::DECODERS)),
+    ("hwdec", List(playback::DECODERS[1], playback::DECODERS)),
     ("interpolation", Flag(false)),
     ("videoSync", Choice("audio", &playback::SYNCS)),
     ("volumeMax", Among(100.0, &playback::VOLUME_MAXES)),
@@ -326,7 +326,6 @@ const PLAYER_KEYS: &[&str] = &[
     "secondaryOpacity",
     "pipSubtitles",
     "miniPlayerSubtitles",
-    "learningMode",
     "pauseEachLine",
     "blurSecondary",
     "sponsorBlock",
@@ -480,7 +479,7 @@ fn read(kept: &Map<String, Value>, tv: bool) -> Map<String, Value> {
     let low = lumtub_platform::memory::low();
     let saved = of("cacheMemoryMb").as_f64();
     let phone = cfg!(any(target_os = "android", target_os = "ios"));
-    if low && saved.is_none_or(|m| m == CACHE_MIB || m == 100.0) {
+    if low && saved.is_none_or(|m| m == 100.0) {
         set("cacheMemoryMb", 32.into());
     } else if phone && saved == Some(100.0) {
         set("cacheMemoryMb", (CACHE_MIB as i32).into());

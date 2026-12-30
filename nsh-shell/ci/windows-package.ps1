@@ -59,6 +59,14 @@ Copy-Item (Join-Path $Libmpv 'licenses/*') $licenses
 Copy-Item (Join-Path $Libmpv 'manifest.txt') $licenses
 Copy-Item LICENSE, NOTICE $Folder
 
+# yt-dlp solves YouTube's challenges with this instead of starting Deno
+# (ytdlp.rs `solver`). A folder packaged before has it.
+if (-not (Test-Path -LiteralPath (Join-Path $Folder 'lumtub_solver.dll'))) {
+  cargo build --release --locked --manifest-path native/lumtub_core/Cargo.toml -p lumtub-solver
+  if ($LASTEXITCODE -ne 0) { throw 'lumtub_solver.dll was not built.' }
+  Copy-Item -LiteralPath 'native/lumtub_core/target/release/lumtub_solver.dll' -Destination $Folder
+}
+
 # A fresh Windows has no Visual C++ runtime. The redistributable DLLs come
 # from the Visual Studio that built the app, so they are never older than it
 # needs; every one a bundled program imports must be there.

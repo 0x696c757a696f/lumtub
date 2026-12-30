@@ -20,7 +20,7 @@ use crate::mpv::Mpv;
 /// The overlay's id among libmpv's OSD overlays.
 const OVERLAY: &str = "61";
 /// How often the overlay is drawn again.
-const FRAME: Duration = Duration::from_millis(33);
+const FRAME: Duration = Duration::from_millis(16);
 /// Later than this past on time, a live message flies at once.
 const MOST_BEHIND_MS: f64 = 15_000.0;
 /// The most messages taken from one `danmakuAdd`.
@@ -455,11 +455,57 @@ fn draw_pictures(mpv: &Mpv, placed: &[Placement], size: f64, shown: &mut usize) 
     *shown = count;
 }
 
+/// The moment a replay shows: mpv's position, which steps once a frame of
+/// the video, carried by the time passed since (`ReplayClock`).
+#[derive(Default)]
+struct ReplayClock {
+    shown: f64,
+    /// The speed added to make up what it is behind, over half a second.
+    catch_up: f64,
+    reported: Option<f64>,
+    running: bool,
+}
+
+impl ReplayClock {
+    /// The moment to show in ms, [elapsed] ms after the last one, with mpv
+    /// now at [reported].
+    fn at(&mut self, reported: f64, elapsed: f64, playing: bool, rate: f64) -> f64 {
+        let rate = if rate > 0.0 { rate } else { 1.0 };
+        let new = self.reported != Some(reported);
+        self.reported = Some(reported);
+        if !playing || !self.running {
+            self.running = playing;
+            self.catch_up = 0.0;
+            if !playing || new {
+                self.shown = reported;
+            }
+            return self.shown;
+        }
+        self.shown += elapsed * (rate + self.catch_up);
+        if new {
+            let behind = reported - self.shown;
+            if behind.abs() > 300.0 {
+                // A seek, or a stall: there at once.
+                self.shown = reported;
+                self.catch_up = 0.0;
+            } else {
+                // Never going backwards.
+                self.catch_up = (behind / 500.0).clamp(-0.5 * rate, 0.5 * rate);
+            }
+        }
+        self.shown
+    }
+}
+
 /// Draws the bullets on [mpv] until [stop].
 fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
     let mut shown = false;
     let mut pictures_shown = 0;
     let mut last = Instant::now();
+    // What the overlay holds: a still picture (paused) is not sent again.
+    let mut sent = String::new();
+    let mut replay = ReplayClock::default();
+    let mut still = false;
     while !stop.load(Ordering::SeqCst) {
         std::thread::sleep(FRAME);
         let elapsed = last.elapsed().as_secs_f64() * 1000.0;
@@ -477,8 +523,14 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
                 let now = if live {
                     state.clock
                 } else {
-                    mpv.double("time-pos").unwrap_or(0.0) * 1000.0
+                    replay.at(
+                        mpv.double("time-pos").unwrap_or(0.0) * 1000.0,
+                        elapsed,
+                        !paused && mpv.string("core-idle", 8).is_none_or(|i| i != "yes"),
+                        mpv.double("speed").unwrap_or(1.0),
+                    )
                 };
+                still = paused;
                 if live {
                     // A live chat keeps growing: what left the picture is
                     // forgotten.
@@ -498,6 +550,13 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
         };
         match frame {
             Some((events, placed)) => {
+                if shown && placed.is_empty() && events == sent {
+                    // Nothing moves on a paused video: looked at less often.
+                    if still {
+                        std::thread::sleep(FRAME * 6);
+                    }
+                    continue;
+                }
                 let (w, h) = (WIDTH.to_string(), HEIGHT.to_string());
                 mpv.command(&[
                     "osd-overlay",
@@ -511,6 +570,7 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
                     "no",
                 ]);
                 draw_pictures(mpv, &placed, size, &mut pictures_shown);
+                sent = events;
                 shown = true;
             }
             None if shown => {
@@ -663,5 +723,14 @@ mod tests {
         ]));
         assert!(mpv.command(&["overlay-remove", "0"]));
         mpv.destroy();
+    }
+
+    #[test]
+    fn a_replay_glides_between_the_video_s_frames() {
+        let mut clock = ReplayClock::default();
+        assert_eq!(clock.at(1000.0, 16.0, true, 1.0), 1000.0);
+        assert_eq!(clock.at(1000.0, 16.0, true, 1.0), 1016.0);
+        assert_eq!(clock.at(9000.0, 16.0, true, 1.0), 9000.0);
+        assert_eq!(clock.at(9000.0, 16.0, false, 1.0), 9000.0);
     }
 }

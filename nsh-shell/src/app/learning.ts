@@ -14,6 +14,8 @@ const WATCHING = 500;
 const QUIET = 3;
 
 let started = false;
+/** Whether the pack was last told the interface is Chinese. */
+let chinese = false;
 let watching: ReturnType<typeof setInterval> | undefined;
 let noticing: ReturnType<typeof setTimeout> | undefined;
 
@@ -22,10 +24,13 @@ const current = signal<LearningState | undefined>(undefined);
 
 /** The pack's state; starts the pack the first time it is read. */
 export function learningState(): LearningState {
-  if (!started) {
+  const zh = language().startsWith('zh');
+  if (!started || zh !== chinese) {
+    const first = !started;
     started = true;
-    current.set(Learning.start(language().startsWith('zh')));
-    followPacks();
+    chinese = zh;
+    current.set(Learning.start(zh));
+    if (first) followPacks();
   }
   return current() ?? Learning.state();
 }

@@ -267,6 +267,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends libasound2t64 libpulse0
           gh release download "$LAST_FLUTTER" --repo "$GITHUB_REPOSITORY" --pattern '*_linux-x64.AppImage' \
             --output "$RUNNER_TEMP/released.AppImage"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_linux-x64.AppImage' \
+            --output "$RUNNER_TEMP/last.AppImage"
           xvfb-run -a -s "-screen 0 1600x1000x24" \
             ci/upgrade.sh "$RUNNER_TEMP/released.AppImage" "$RUNNER_TEMP/libmpv"
 
@@ -312,7 +314,7 @@ jobs:
           docker run --rm -v "$PWD/nsh-shell:/nsh-shell:ro" -v "$RUNNER_TEMP:/packages:ro" \
             "$(docker inspect --format '{{.Config.Image}}' lumtub-jammy)" \
             /nsh-shell/ci/linux-upgrade.sh /packages/released.AppImage \
-            "/packages/appimage/Lumtub_${LUMTUB_VERSION}_${TEST}linux-x64.AppImage"
+            "/packages/appimage/Lumtub_${LUMTUB_VERSION}_${TEST}linux-x64.AppImage" /packages/last.AppImage
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -1314,8 +1316,12 @@ jobs:
           $old = Join-Path $env:RUNNER_TEMP 'old'
           gh release download $env:LAST_FLUTTER --repo $env:GITHUB_REPOSITORY --dir $old --pattern '*_windows-x64-setup.exe' --pattern '*_windows-x64.zip'
           if ($LASTEXITCODE -ne 0) { throw 'The released packages were not downloaded.' }
+          $last = Join-Path $env:RUNNER_TEMP 'last'
+          gh release download --repo $env:GITHUB_REPOSITORY --dir $last --pattern '*_windows-x64-setup.exe' --pattern '*_windows-x64.zip'
+          if ($LASTEXITCODE -ne 0) { throw 'The latest release was not downloaded.' }
           $new = Join-Path $env:RUNNER_TEMP 'formal/Lumtub_9.9.9-upgrade_windows-x64'
-          ./nsh-shell/ci/windows-upgrade.ps1 -OldSetup "$old/*-setup.exe" -OldZip "$old/*.zip" -Setup "$new-setup.exe" -Zip "$new.zip"
+          ./nsh-shell/ci/windows-upgrade.ps1 -OldSetup "$old/*-setup.exe" -OldZip "$old/*.zip" `
+            -LastSetup "$last/*-setup.exe" -LastZip "$last/*.zip" -Setup "$new-setup.exe" -Zip "$new.zip"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()

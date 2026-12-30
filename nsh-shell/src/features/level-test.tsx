@@ -1,5 +1,6 @@
 // 水平测试 (lib/ui/learning/level_test_page.dart): the words a learner
 // knows, asked one at a time, and the level they point to.
+import {Reveal} from '../ui/Reveal';
 import {
   cleanup,
   effect,
@@ -18,6 +19,7 @@ import {back} from '../app/nav';
 import {grown, isPhone, textGrowth, touchFirst} from '../app/form';
 import {tv} from '../app/tv';
 import {
+  smoothWheel,
   Button,
   display,
   ErrorBanner,
@@ -112,7 +114,11 @@ function Heading(props: {text: string}) {
 }
 
 /** The languages that have a test, each with the level set in it (`_pick`). */
-function Languages(props: {codes: string[]; onPick: (code: string) => void}) {
+function Languages(props: {
+  codes: string[];
+  main: (focus: () => void) => void;
+  onPick: (code: string) => void;
+}) {
   const now = (code: string) => {
     const level = ownLevel(code);
     return level && tr('Now: {0}', level);
@@ -123,13 +129,14 @@ function Languages(props: {codes: string[]; onPick: (code: string) => void}) {
         <Heading text={tr('Which language?')} />
       </View>
       <Each of={props.codes}>
-        {code => (
+        {(code, i) => (
           <View
             class="bg-low rounded-(--radius-lg) border border-border"
             style={{overflow: 'hidden'}}
           >
             <Pressable
               accessibilityLabel={packName(code())}
+              focus={i() === 0 ? props.main : undefined}
               onPress={() => props.onPick(code())}
               style={{
                 minHeight: tv() ? 64 : 54,
@@ -174,7 +181,10 @@ function Languages(props: {codes: string[]; onPick: (code: string) => void}) {
 }
 
 /** The test is not here and could not be fetched (`_note`). */
-function Missing(props: {onRetry: () => void}) {
+function Missing(props: {
+  main: (focus: () => void) => void;
+  onRetry: () => void;
+}) {
   return (
     <Plate style={{alignSelf: 'center'}}>
       <View
@@ -203,6 +213,7 @@ function Missing(props: {onRetry: () => void}) {
           label={tr('Try again')}
           variant="primary"
           height={tv() ? undefined : 44}
+          focus={props.main}
           onPress={props.onRetry}
         />
       </View>
@@ -211,7 +222,11 @@ function Missing(props: {onRetry: () => void}) {
 }
 
 /** What the test is, before it starts (`_intro`). */
-function Intro(props: {beta: boolean; onStart: () => void}) {
+function Intro(props: {
+  beta: boolean;
+  main: (focus: () => void) => void;
+  onStart: () => void;
+}) {
   const mark = () => (tv() ? 52 : 44);
   return (
     <Plate pad={tv() ? space.xxl : space.xxl + space.xs}>
@@ -278,6 +293,7 @@ function Intro(props: {beta: boolean; onStart: () => void}) {
           label={tr('Start the test')}
           variant="primary"
           height={48}
+          focus={props.main}
           onPress={felt(props.onStart)}
         />
       </View>
@@ -344,12 +360,22 @@ function Asking(props: {
           style={{width: '100%', alignItems: 'center'}}
           onLayout={e => width.set(e.bounds.size.width)}
         >
-          <Text
-            class="text-foreground"
-            style={{fontSize: fitted(), fontWeight: '700', numberOfLines: 1}}
-          >
-            {shown()}
-          </Text>
+          <Each of={[props.view.word]} key={w => w}>
+            {() => (
+              <Reveal>
+                <Text
+                  class="text-foreground"
+                  style={{
+                    fontSize: fitted(),
+                    fontWeight: '700',
+                    numberOfLines: 1,
+                  }}
+                >
+                  {shown()}
+                </Text>
+              </Reveal>
+            )}
+          </Each>
           {/* Measures the word at its full size. */}
           <View
             accessible={false}
@@ -608,6 +634,7 @@ export function LevelTestPage(props: {language?: string}) {
   const height = signal(0);
   const scrolled = (children: () => JSX.Element, top?: boolean) => (
     <Scroll
+      smoothWheel={smoothWheel()}
       style={{flex: 1}}
       contentStyle={{
         minHeight: height(),
@@ -623,7 +650,11 @@ export function LevelTestPage(props: {language?: string}) {
       case 'pick':
         return scrolled(
           () => (
-            <Languages codes={languages} onPick={code => void load(code)} />
+            <Languages
+              codes={languages}
+              main={main}
+              onPick={code => void load(code)}
+            />
           ),
           true,
         );
@@ -634,9 +665,13 @@ export function LevelTestPage(props: {language?: string}) {
           </View>
         ));
       case 'missing':
-        return scrolled(() => <Missing onRetry={() => void load(picked())} />);
+        return scrolled(() => (
+          <Missing main={main} onRetry={() => void load(picked())} />
+        ));
       case 'intro':
-        return scrolled(() => <Intro beta={beta()} onStart={start} />);
+        return scrolled(() => (
+          <Intro beta={beta()} main={main} onStart={start} />
+        ));
       case 'asking':
         return (
           <View style={{flex: 1, paddingVertical: around()}}>
@@ -688,7 +723,10 @@ export function LevelTestPage(props: {language?: string}) {
               (stage() === 'done' ? WIDTH.done : WIDTH.page) - 2 * around(),
           }}
         >
-          {body()}
+          {/* A stage fades in over the one before. */}
+          <Each of={[stage()]} key={s => s}>
+            {() => <Reveal fill>{body()}</Reveal>}
+          </Each>
         </View>
       </View>
     </View>

@@ -1,5 +1,6 @@
 import {Image, signal} from 'nsh';
 import type {ChatPart} from 'lumtub-native';
+import {rests, tip} from './Tip';
 import {type} from './tokens';
 
 /** One emoji of a text (lib/ui/emoji_text.dart `emojiSpans`): its picture,
@@ -11,6 +12,8 @@ function EmojiPicture(props: {part: ChatPart; size: number}) {
       <Image
         src={props.part.picture}
         accessibilityLabel={props.part.text}
+        tooltip={tip(props.part.text)}
+        onMouseEnter={rests}
         onError={() => missing.set(true)}
         style={{
           width: props.size,

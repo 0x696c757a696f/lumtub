@@ -146,6 +146,12 @@ pub(crate) fn download(text: &str) -> String {
             "YouTube refused the request (403); try again later or use another proxy"
         }
         DownloadError::Unreachable => "Can't reach YouTube; check the network or proxy",
+        // A file's error, or one of the app's own sentences, says more than
+        // the general one.
+        DownloadError::Other if text.contains("(os error ") => return file(text),
+        DownloadError::Other if !text.is_empty() && !text.starts_with("ERROR:") => {
+            return text.to_owned();
+        }
         DownloadError::Other => "The download failed; see the logs for details",
     };
     message(said, &[])
@@ -162,7 +168,14 @@ fn reason(
     disabled: &str,
 ) -> String {
     let servers = tried.join(", ");
-    if post_quantum && kind == FailureKind::Unknown {
+    // Required post-quantum encryption is what keeps a connection from
+    // being made or a stream from being read (`underRequiredQuantum`).
+    if post_quantum
+        && matches!(
+            kind,
+            FailureKind::Network | FailureKind::Forbidden | FailureKind::Unknown
+        )
+    {
         return message(
             "Post-quantum encryption is set to Require, and YouTube's video servers don't offer it yet, so Lumtub refused to connect. Set Settings › Network › Post-quantum encryption to Prefer to play videos",
             &[],
@@ -295,6 +308,16 @@ impl Failures {
         tried: Vec<String>,
         disabled: String,
     ) -> PlaybackFailure {
+        let tried = if tried.is_empty() {
+            crate::youtube::servers_tried()
+        } else {
+            tried
+        };
+        let disabled = if disabled.is_empty() {
+            crate::formats::disabled_names()
+        } else {
+            disabled
+        };
         playback_failure(&messages, signed_in, post_quantum, &tried, &disabled)
     }
 }
@@ -332,6 +355,10 @@ mod tests {
 
     #[test]
     fn a_failed_download_is_explained() {
+        assert_eq!(
+            download("No downloadable formats found"),
+            "No downloadable formats found"
+        );
         assert!(download("ERROR: No space left on device").starts_with("The disk is full"));
     }
 

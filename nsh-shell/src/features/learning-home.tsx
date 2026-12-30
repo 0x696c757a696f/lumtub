@@ -1,4 +1,13 @@
-import {type JSX, resource, Scroll, signal, Text, View} from 'nsh';
+import {
+  effect,
+  type JSX,
+  resource,
+  Scroll,
+  signal,
+  Text,
+  untracked,
+  View,
+} from 'nsh';
 import {
   type BookCard,
   Learning,
@@ -12,6 +21,7 @@ import {
   Reviews,
   type VideoSummary,
 } from 'lumtub-native';
+import {PageAway} from '../app/page-away';
 import {scrollKeys} from '../app/page-scroll';
 import {formatAgo} from '../app/ago';
 import {clockOf} from '../app/clock';
@@ -29,6 +39,7 @@ import {
   watchMoment,
 } from '../app/learning-study';
 import {askLearning, showLocked} from '../app/learning-buy';
+import {exploreRegion} from '../app/explore-filters';
 import {
   bandName,
   blockOf,
@@ -41,6 +52,7 @@ import {say} from '../app/say';
 import {navigate} from '../app/nav';
 import {videoOf} from '../app/queue';
 import {tick} from '../app/haptics';
+import {firstFrameDrawn} from '../app/first-frame';
 import {grown, isPhone, textGrowth} from '../app/form';
 import {tv} from '../app/tv';
 import {
@@ -58,6 +70,7 @@ import {
   type,
   SkeletonGrid,
   Thumbnail,
+  smoothWheel,
 } from '../ui';
 import {PackCard} from './learning-buy';
 import {PickTile} from './pick-tile';
@@ -138,8 +151,10 @@ function ContinueCard(props: {
     props.width - 2 * pad() < 580 * Math.min(textGrowth(), 1.35);
   /** Large text on a phone has the picture over it. */
   const over = () => narrow() && textGrowth() > 1.5;
+  // Read again when the page is shown again, after studying.
+  const away = PageAway();
   return (
-    <If when={LearningLog.study()}>
+    <If when={(away(), LearningLog.study())}>
       {study => (
         <Panel pad={pad()}>
           <View
@@ -333,6 +348,11 @@ function LevelStart(props: {language: string}) {
   );
 }
 
+/** The kind picked and the last videos found, kept for the session: coming
+ * back to the page does not search again. */
+const choice = signal(0);
+let lastFound: {key: string; value: Awaited<ReturnType<typeof findVideos>>};
+
 /** What to hear today (`_LevelPicks`): videos measured against what the
  * learner knows, by kind, difficulty and length, in cards that fill the
  * row, with the full list one tap away. */
@@ -340,9 +360,8 @@ function Picks(props: {
   language: string;
   columns: number;
   width: number;
-  onOpen: (video: VideoSummary) => void;
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
 }) {
-  const choice = signal(0);
   const band = signal(1);
   const length = signal('any');
   /** Videos the learner said were too hard or too easy, left out meanwhile. */
@@ -367,11 +386,15 @@ function Picks(props: {
         explainedIn(),
         interfaceLanguage(),
       ].join('|'),
-    async () => {
+    async key => {
       answered.set([]);
-      return kind() === 'native' && blocked()
-        ? undefined
-        : findVideos(props.language, kind(), band(), 1, PAGE);
+      if (kind() === 'native' && blocked()) return undefined;
+      if (lastFound?.key === key) return lastFound.value;
+      LevelVideos.fromRegion(exploreRegion());
+      const value = await findVideos(props.language, kind(), band(), 1, PAGE);
+      // A refused or empty answer is asked again next time.
+      if (value?.videos.length) lastFound = {key, value};
+      return value;
     },
   );
   const fits = (v: LevelVideo) =>
@@ -386,7 +409,6 @@ function Picks(props: {
     choice() === 0 &&
     kind() === 'native' &&
     !found.loading() &&
-    !found.error() &&
     measured().length < shown();
   const backup = resource(
     () =>
@@ -564,7 +586,12 @@ function Picks(props: {
                     <PickTile
                       found={found()}
                       width={card()}
-                      onOpen={props.onOpen}
+                      onOpen={video =>
+                        props.onOpen(
+                          video,
+                          items().map(v => v.video),
+                        )
+                      }
                       onFelt={tooHard => felt(found().video, tooHard)}
                     />
                   )}
@@ -1029,11 +1056,18 @@ function FirstSteps() {
 /** Learning, the rail's page (lib/ui/learning/learning_home.dart): the
  * videos and a level invitation first, today's review and the learner's
  * tools at the side. */
-export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
+export function LearningHome(props: {
+  onOpen: (video: VideoSummary, from?: VideoSummary[]) => void;
+}) {
   const {width, measure} = measuredWidth('learning');
-  refreshReview();
-  const chinese = () => interfaceLanguage().startsWith('zh');
-  const language = () => kept().language ?? studyLanguage(chinese());
+  const drawn = firstFrameDrawn();
+  // Words saved while watching, or fallen due, show when the page does.
+  const away = PageAway();
+  effect(() => {
+    void learningState().revision;
+    if (!away()) untracked(refreshReview);
+  });
+  const language = () => kept().language ?? studyLanguage();
   const s = () => learningState();
   const askLevel = () =>
     levelIn(language()) < 0 && !kept().asked.includes(language());
@@ -1064,7 +1098,8 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
    * without scrolling past the videos. */
   const reviewFirst = () => tv() || isPhone();
   /** The cards side by side under the picks, where there is room. */
-  const pairs = () => !bench() && !tv() && inner() >= 640;
+  const pairs = () =>
+    !bench() && !tv() && inner() >= 640 && textGrowth() <= 1.45;
   const tile = (card: () => JSX.Element) => (
     <View style={{width: pairs() ? (inner() - space.lg) / 2 : '100%'}}>
       {card()}
@@ -1086,9 +1121,9 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
       {tile(() => (
         <ToolsCard />
       ))}
-      <If when={LearningLog.entries().length > 0}>
+      <If when={log().length > 0}>
         {tile(() => (
-          <RecentLog entries={LearningLog.entries()} />
+          <RecentLog entries={log()} />
         ))}
       </If>
       <If when={firstStepsLeft()}>
@@ -1098,8 +1133,10 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
       </If>
     </View>
   );
+  const log = () => (away(), learningState().revision, LearningLog.entries());
   return (
     <Scroll
+      smoothWheel={smoothWheel()}
       style={{flex: 1}}
       contentStyle={{alignItems: 'center', paddingBottom: 40}}
       {...scrollKeys()}
@@ -1180,16 +1217,44 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
             >
               <View style={{flex: 1, gap: GAP}}>
                 <If when={s().licenseStopped}>
-                  <Panel
-                    title={tr('The learning pack is stopped on this device')}
+                  <View
+                    class="bg-destructive/10 border border-destructive/40 rounded-(--radius-lg)"
+                    style={{padding: space.lg, gap: space.sm}}
                   >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.sm,
+                      }}
+                    >
+                      <Icon name="key" size={20} tone="destructive" />
+                      <Text
+                        role="header"
+                        class="text-foreground"
+                        style={{
+                          flex: 1,
+                          fontSize: type.title,
+                          fontWeight: '700',
+                        }}
+                      >
+                        {tr('The learning pack is stopped on this device')}
+                      </Text>
+                    </View>
                     <Text
                       class="text-muted-foreground"
                       style={{fontSize: type.body}}
                     >
                       {stopped(s().stopReason)}
                     </Text>
-                  </Panel>
+                    <If when={s().stopReason === 'devices'}>
+                      <Button
+                        label={tr('Devices')}
+                        icon="key"
+                        onPress={() => askLearning({name: 'devices', code: ''})}
+                      />
+                    </If>
+                  </View>
                 </If>
                 <ContinueCard width={videos()} onOpen={props.onOpen} />
                 <If when={hasBook() && reviewFirst()}>
@@ -1210,11 +1275,13 @@ export function LearningHome(props: {onOpen: (video: VideoSummary) => void}) {
                 <View style={{width: bench()}}>{workbench()}</View>
               </If>
             </View>
-            <If when={s().wordsSaved > 0}>
-              <RecentWords />
+            <If when={drawn()}>
+              <If when={s().wordsSaved > 0}>
+                <RecentWords />
+              </If>
+              <PackCard width={inner()} />
+              <AboutCard />
             </If>
-            <PackCard width={inner()} />
-            <AboutCard />
           </View>
         </If>
       </View>

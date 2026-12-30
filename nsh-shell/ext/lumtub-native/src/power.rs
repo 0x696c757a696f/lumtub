@@ -239,7 +239,8 @@ fn read() -> (bool, bool) {
 /// saver, or when it is hot enough to slow down.
 #[cfg(any(target_os = "android", target_os = "ios"))]
 fn read() -> (bool, bool) {
-    (true, crate::system_access::power_saving())
+    // A television is never on battery.
+    (!crate::tv::is_tv(), crate::system_access::power_saving())
 }
 
 #[cfg(test)]

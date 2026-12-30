@@ -19,9 +19,9 @@ import {
 import {chaptersByAi, overviewText, summarize} from '../app/summary';
 import {clockAt} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
-import {navigate} from '../app/nav';
+import {navigate, page} from '../app/nav';
 import {say} from '../app/say';
-import {recognizeSpeech, speechJob} from '../app/speech';
+import {recognizeSpeech, speechJob, speechShown} from '../app/speech';
 import {
   dismiss,
   Button,
@@ -40,6 +40,18 @@ import {VideoNotesList} from './video-notes';
 const PROGRESS_EVERY = 500;
 /** The line height of the summary, 1.6 times its text. */
 const LINE = type.body * 1.6;
+
+/** The video whose summary opens again once the AI service is set up. */
+const summaryAfterSetup = signal('');
+
+/** Opens the summary of video [id] again on the way back from Settings. */
+export function reopenSummary(id: () => string, open: () => void): void {
+  effect(() => {
+    if (page().name !== 'watch' || summaryAfterSetup() !== id()) return;
+    summaryAfterSetup.set('');
+    open();
+  });
+}
 
 /** A part of the overview that seeks: its time, then what is said there
  * (lib/ui/summary_dialog.dart `_OverviewView` `row`). */
@@ -224,8 +236,11 @@ export function SummaryDialog(props: {
    * what was said (`_fromSpeech`). */
   const fromSpeech = async () => {
     speechError.set('');
+    // The dialog may be closed by the time it is done.
+    const id = props.video.id;
     try {
-      await recognizeSpeech(props.video.id, props.playable!);
+      const index = await recognizeSpeech(id, props.playable!);
+      speechShown.set({id, index});
     } catch (e) {
       speechError.set(trMessage(String(e)));
       return;
@@ -264,14 +279,16 @@ export function SummaryDialog(props: {
             <Button
               label={tr('Set up AI service')}
               variant="ghost"
-              onPress={() => (
-                props.onClose(),
+              onPress={() => {
+                const id = props.video.id;
+                props.onClose();
                 navigate({
                   name: 'settings',
                   category: 'subtitles',
                   sub: 'translation',
-                })
-              )}
+                });
+                summaryAfterSetup.set(id);
+              }}
             />
           </If>
           {/* Without subtitles the summary came from the description only. */}
@@ -314,7 +331,7 @@ export function SummaryDialog(props: {
           </Text>
         </If>
         <If
-          when={recognizing()}
+          when={summary() ? null : recognizing()}
           else={
             <If
               when={Summary.can()}

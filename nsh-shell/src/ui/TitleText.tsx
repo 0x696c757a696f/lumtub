@@ -30,7 +30,9 @@ export function TitleText(props: {
       else={
         <Text
           class="text-foreground"
-          tooltip={tip(translation() && props.text)}
+          // The whole title, where the lines cut it off.
+          tooltip={tip(props.text)}
+          onMouseEnter={rests}
           style={{...props.look, numberOfLines: props.lines}}
         >
           {translation() || props.text}

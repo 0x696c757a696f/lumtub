@@ -7,6 +7,7 @@
 //! channels (their public Atom feeds, read by the core's `feed::parse`, as
 //! lib/channel_feed.dart does).
 
+use lumtub_extractor::filter::fold_name;
 use std::collections::HashSet;
 
 use lumtub_extractor::{feed, listing, posts};
@@ -155,6 +156,28 @@ pub struct ChannelPage {
     pub missing: bool,
 }
 
+impl ChannelPage {
+    /// Names the channel on the videos that leave it out, as those of its
+    /// own tabs do (`withChannel`). Only the first page says its name:
+    /// `known` is what the caller has it under.
+    pub(crate) fn named(mut self, id: &str, known: &str) -> Self {
+        let name = if self.channel.name.is_empty() {
+            cut(known)
+        } else {
+            self.channel.name.clone()
+        };
+        for video in self.videos.iter_mut().filter(|v| v.kind == "video") {
+            if video.channel.is_empty() {
+                video.channel.clone_from(&name);
+            }
+            if video.channel_id.is_empty() {
+                id.clone_into(&mut video.channel_id);
+            }
+        }
+        self
+    }
+}
+
 /// Whether [id] has the shape of a channel id, so it can go into a
 /// request and an address unchanged.
 pub(crate) fn is_channel_id(id: &str) -> bool {
@@ -259,10 +282,10 @@ fn subscribers(text: Option<String>, language: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Whether [text] holds every one of [words] (lowercase), as
-/// `searchChannel` matches a tab's titles.
+/// Whether [text] holds every one of [words] (as [fold_name] leaves them),
+/// as `searchChannel` matches a tab's titles.
 pub(crate) fn matches(text: &str, words: &[String]) -> bool {
-    let text = text.to_lowercase();
+    let text = fold_name(text);
     words.iter().all(|w| text.contains(w.as_str()))
 }
 
@@ -432,7 +455,7 @@ pub(crate) fn latest(page: ChannelPage) -> Vec<VideoSummary> {
 }
 
 /// The Subscriptions feed: the videos of the Atom feeds [feeds] (each a
-/// channel's id and the feed's text), Shorts left out, and those [read]
+/// channel's id and the feed's text) and those [read]
 /// from pages, newest first, the undated last, at most [MAX_FEED], each
 /// once. O(n log n) in the videos read.
 pub(crate) fn merge(
@@ -443,8 +466,12 @@ pub(crate) fn merge(
     let mut found = read;
     for (channel_id, xml) in feeds {
         for video in feed::parse(xml) {
-            if video.short || !search::is_video_id(&video.id) {
+            if !search::is_video_id(&video.id) {
                 continue;
+            }
+            // Kept unless Settings hide Shorts.
+            if video.short {
+                crate::filters::note_short(&video.id);
             }
             let views = video.views.map(|v| v as f64);
             found.push(VideoSummary {
@@ -602,7 +629,7 @@ mod tests {
     }
 
     #[test]
-    fn feeds_merge_newest_first_without_shorts() {
+    fn feeds_merge_newest_first_with_shorts_marked() {
         let entry = |id: &str, title: &str, at: &str, link: &str| {
             format!(
                 "<entry><yt:videoId>{id}</yt:videoId><title>{title}</title><link rel=\"alternate\" href=\"{link}\"/><author><name>A</name></author><published>{at}</published></entry>"
@@ -635,7 +662,8 @@ mod tests {
         let feeds = [(ID.to_owned(), one), (ID.to_owned(), two)];
         let videos = merge(&feeds, Vec::new(), "en");
         let titles: Vec<&str> = videos.iter().map(|v| v.title.as_str()).collect();
-        assert_eq!(titles, vec!["New", "Old"]);
+        assert_eq!(titles, vec!["Short", "New", "Old"]);
+        assert!(crate::filters::listed_short("bbbbbbbbbbb"));
         assert_eq!(videos[0].channel_id, ID);
 
         // A channel without a feed, read from its page: in its place by
@@ -662,7 +690,27 @@ mod tests {
         };
         let videos = merge(&feeds, latest(page), "en");
         let titles: Vec<&str> = videos.iter().map(|v| v.title.as_str()).collect();
-        assert_eq!(titles, vec!["New", "Between", "Old", "Undated"]);
-        assert_eq!(videos[1].channel, "Page");
+        assert_eq!(titles, vec!["Short", "New", "Between", "Old", "Undated"]);
+        assert_eq!(videos[2].channel, "Page");
+    }
+
+    #[test]
+    fn videos_of_a_channels_tab_get_its_name() {
+        let video = VideoSummary {
+            kind: "video".into(),
+            ..VideoSummary::default()
+        };
+        let guest = VideoSummary {
+            channel: "Another".into(),
+            ..video.clone()
+        };
+        let page = ChannelPage {
+            videos: vec![video, guest],
+            ..ChannelPage::default()
+        }
+        .named("UC1", "Known");
+        assert_eq!(page.videos[0].channel, "Known");
+        assert_eq!(page.videos[0].channel_id, "UC1");
+        assert_eq!(page.videos[1].channel, "Another");
     }
 }

@@ -12,10 +12,13 @@ import {
   token,
   View,
 } from 'nsh';
+import {saveExport} from '../app/save-export';
 import {
+  Church,
   type Playable,
   type SubtitleLine,
   SubtitleList,
+  Summary,
   WordCards,
   type WordView,
 } from 'lumtub-native';
@@ -25,9 +28,12 @@ import {learningState} from '../app/learning';
 import {beside, linePlayer} from '../app/line-player';
 import {navigate, playing} from '../app/nav';
 import {say} from '../app/say';
+import {subtitlesGrown} from '../app/speech';
 import {tr, trMessage, trFileMessage} from '../app/l10n';
+import {translateForeign, translateTarget} from '../app/translation';
 import {tv} from '../app/tv';
 import {
+  chineseAsOne,
   learningMode,
   SUBTITLE_LIST_MODES,
   type SubtitleListMode,
@@ -35,6 +41,7 @@ import {
   useSubtitleListMode,
 } from '../app/preferences';
 import {
+  smoothWheel,
   Button,
   Choice,
   control,
@@ -68,6 +75,8 @@ const WIDTH = 430;
 const TYPING_PAUSE = 250;
 /** Where the playing line is kept: a third of the way down. */
 const READING_PLACE = 0.3;
+/** How far a finger moves before the list counts as dragged, in points. */
+const DRAG = 8;
 
 /** The icons beside the search box. */
 const headIcon = () => (tv() ? 22 : 20);
@@ -126,10 +135,12 @@ export function SubtitleLines(props: {
         props.of.second,
         subtitleListMode(),
         bySentence(),
+        subtitlesGrown(),
       ] as const,
     async ([source, first, second, mode, sentences]) =>
       SubtitleList.lines(source, first, second, mode, sentences),
   );
+  const wholes = new Map<string, Promise<string>>();
   const typed = signal('');
   const query = signal('');
   let typing: ReturnType<typeof setTimeout> | undefined;
@@ -146,6 +157,8 @@ export function SubtitleLines(props: {
   const match = signal(-1);
   /** Following the playing line stops while the person scrolls. */
   const follow = signal(true);
+  /** Where a finger went down on the list: only a drag stops following. */
+  let touched = 0;
   let list: ListRef | undefined;
 
   /** A listen without subtitles is on, so they cannot be read here either
@@ -176,7 +189,9 @@ export function SubtitleLines(props: {
         viewPosition: READING_PLACE,
       });
   });
-  const both = () => props.of.first >= 0 && props.of.second >= 0;
+  const both = () =>
+    (props.of.first >= 0 && props.of.second >= 0) ||
+    SubtitleList.withOriginal(props.of.source, props.of.first, props.of.second);
 
   function step(by: number) {
     const places = shown();
@@ -240,11 +255,13 @@ export function SubtitleLines(props: {
   const menu = () => (
     <>
       <If when={part()}>
-        <LineMenuItem
-          icon="lightbulb"
-          label={tr('Explain the selection with AI')}
-          onSelect={() => explain(pointed, part())}
-        />
+        <If when={Summary.can()}>
+          <LineMenuItem
+            icon="lightbulb"
+            label={tr('Explain the selection with AI')}
+            onSelect={() => explain(pointed, part())}
+          />
+        </If>
         <LineMenuItem
           icon="notePencil"
           label={tr('Save the selection as a note')}
@@ -257,11 +274,13 @@ export function SubtitleLines(props: {
         label={tr('Copy')}
         onSelect={() => copy(all()[pointed])}
       />
-      <LineMenuItem
-        icon="lightbulb"
-        label={tr('Explain with AI')}
-        onSelect={() => explain(pointed)}
-      />
+      <If when={Summary.can()}>
+        <LineMenuItem
+          icon="lightbulb"
+          label={tr('Explain with AI')}
+          onSelect={() => explain(pointed)}
+        />
+      </If>
       <LineMenuItem
         icon="notePencil"
         label={tr('Save as note')}
@@ -271,7 +290,7 @@ export function SubtitleLines(props: {
   );
   async function exportCsv() {
     try {
-      const path = await SubtitleList.export(
+      const made = await SubtitleList.export(
         props.of.source,
         props.of.first,
         props.of.second,
@@ -279,7 +298,8 @@ export function SubtitleLines(props: {
         bySentence(),
         props.of.id,
       );
-      say(tr('Saved to {0}', path));
+      const path = await saveExport(made);
+      if (path) say(tr('Saved to {0}', path));
     } catch (e) {
       say(tr('Export failed: {0}', trFileMessage(e)));
     }
@@ -347,9 +367,7 @@ export function SubtitleLines(props: {
               flex: 1,
             }}
           >
-            {shown().length === 0
-              ? '0'
-              : `${Math.max(0, match()) + 1}/${shown().length}`}
+            {shown().length === 0 ? '0' : `${match() + 1}/${shown().length}`}
           </Text>
           <Button
             label={tr('Previous match')}
@@ -377,7 +395,7 @@ export function SubtitleLines(props: {
       {header}
       <View class="border-t border-border" style={{flex: 1}}>
         <If
-          when={!lines.loading()}
+          when={!lines.loading() || all().length > 0}
           else={
             <View
               style={{flex: 1, alignItems: 'center', justifyContent: 'center'}}
@@ -428,19 +446,32 @@ export function SubtitleLines(props: {
             >
               <LineMenu items={menu}>
                 <List
+                  smoothWheel={smoothWheel()}
                   ref={(r: ListRef) => (list = r)}
                   each={shown()}
                   keyExtractor={i => String(i)}
                   style={{flex: 1}}
                   contentClass="pt-1 pb-16"
                   onWheel={() => follow.set(false)}
-                  onTouchStart={() => follow.set(false)}
+                  onTouchStart={e => (touched = e.pageY)}
+                  onTouchMove={e => {
+                    if (Math.abs(e.pageY - touched) > DRAG) follow.set(false);
+                  }}
                 >
                   {i => (
                     <Line
                       line={all()[i()]}
                       query={query()}
                       playing={i() === current()}
+                      whole={
+                        bySentence() &&
+                        !(
+                          subtitleListMode() === 'secondOver' &&
+                          all()[i()].second
+                        )
+                          ? wholes
+                          : undefined
+                      }
                       onPointed={() => (pointed = i())}
                       onPress={() => (
                         follow.set(true),
@@ -465,7 +496,7 @@ export function SubtitleLines(props: {
                 <Button
                   label={tr('Back to the current line')}
                   icon="crosshair"
-                  variant="primary"
+                  variant="tonal"
                   onPress={felt(() => follow.set(true))}
                 />
               </View>
@@ -509,6 +540,9 @@ const row = {
 };
 /** The time stands over the words in text this much larger. */
 const TIME_OVER = 1.55;
+/** The most sentence translations kept for the list. */
+const WHOLE_KEPT = 500;
+
 /** How strong the second words of the line playing are. */
 const PLAYING_SECOND = 0.85;
 
@@ -518,6 +552,8 @@ function Line(props: {
   line: SubtitleLine;
   query: string;
   playing: boolean;
+  /** Read by whole sentence: the sentences translated as a whole, kept. */
+  whole?: Map<string, Promise<string>>;
   /** The pointer or a finger is on it: its menu opens for this one. */
   onPointed: () => void;
   onPress: () => void;
@@ -537,6 +573,31 @@ function Line(props: {
       {clockAt(line().start)}
     </Text>
   );
+  const made = signal<{of: string; words: string}>({of: '', words: ''});
+  effect(() => {
+    const kept = props.whole;
+    const text = line().text;
+    if (!kept) return;
+    const target = translateTarget();
+    const key = `${target}|${text}`;
+    let job = kept.get(key);
+    if (!job) {
+      job = translateForeign(
+        text,
+        target,
+        [target],
+        chineseAsOne(),
+        true,
+        Church.playing(),
+      ).catch(() => '');
+      kept.set(key, job);
+      if (kept.size > WHOLE_KEPT) kept.delete(kept.keys().next().value!);
+    }
+    void job.then(words => made.set({of: text, words}));
+  });
+  /** The words under the line: the sentence's translation once it came. */
+  const under = () =>
+    (props.whole && made().of === line().text && made().words) || line().second;
   const over = () => fontScale() > TIME_OVER;
   const quiet = () =>
     props.playing
@@ -586,7 +647,7 @@ function Line(props: {
               props.playing ? token('selected-foreground') : token('foreground')
             }
           />
-          <If when={line().second}>
+          <If when={under()}>
             {second => (
               <LineWords
                 line={line()}

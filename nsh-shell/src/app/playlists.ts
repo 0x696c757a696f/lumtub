@@ -4,6 +4,7 @@
 import {computed, signal, Storage} from 'nsh';
 import {type Playlist, Playlists, type VideoSummary} from 'lumtub-native';
 import {tr} from './l10n';
+import {followOrder} from './queue';
 import {say} from './say';
 import {keep} from './keep';
 
@@ -64,7 +65,9 @@ export function clear(id: string): void {
 }
 
 export function add(id: string, video: VideoSummary): void {
-  change(id, l => withVideo(l.items, video));
+  // Favorites and Watch later take the newest first, own lists at the end.
+  const last = id !== FAVORITES && id !== WATCH_LATER;
+  change(id, l => withVideo(l.items, video, last));
 }
 
 export function remove(id: string, video: string): void {
@@ -162,4 +165,6 @@ export function arrangeVideos(id: string, order: VideoSummary[]): void {
   change(id, l =>
     picked(l.items, Playlists.arranged(idsOf(l.items), idsOf(order), 0)),
   );
+  const kept = playlists().find(l => l.id === id);
+  if (kept) followOrder(id, () => kept.items);
 }

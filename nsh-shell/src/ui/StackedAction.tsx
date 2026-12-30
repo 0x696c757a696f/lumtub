@@ -6,7 +6,6 @@ import {MenuBody} from './Menu';
 import {menuLook} from './menu-look';
 import {Pressable} from './Pressable';
 import {createRipple} from './Ripple';
-import {tip} from './Tip';
 import {space, type} from './tokens';
 
 /** An icon over a short label, as a phone's row of actions has them
@@ -20,7 +19,7 @@ export function StackedAction(props: {
   fill?: boolean;
   selected?: boolean;
   disabled?: boolean;
-  tooltip?: string;
+  tip?: string;
   children?: JSX.Element;
 }) {
   const ripple = createRipple();
@@ -67,8 +66,8 @@ export function StackedAction(props: {
   ) : (
     <Pressable
       look="tile"
-      accessibilityLabel={props.tooltip ?? props.label}
-      tooltip={tip(props.tooltip)}
+      accessibilityLabel={props.tip ?? props.label}
+      tip={props.tip}
       disabled={props.disabled}
       onPress={props.onPress}
     >

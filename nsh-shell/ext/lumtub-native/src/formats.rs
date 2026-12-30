@@ -244,6 +244,30 @@ pub(crate) fn strategy() -> &'static str {
     }
 }
 
+/// Whether power is short now, when that changes the strategy; none while
+/// the battery follows the mains one.
+pub(crate) fn battery_follows() -> Option<bool> {
+    let chosen = kept().read().expect("lock poisoned by a panic");
+    (chosen.battery != "same" && chosen.battery != chosen.strategy).then(crate::power::saving)
+}
+
+/// The codecs the rules turn off now, as the failure text names them
+/// (`FormatPolicy.disabledNames`).
+pub(crate) fn disabled_names() -> String {
+    let off = crate::stream::settings(0, 0, 0).disabled;
+    [
+        (Codec::Av1, "AV1"),
+        (Codec::Vp9, "VP9"),
+        (Codec::H264, "H.264"),
+        (Codec::Vp8, "VP8"),
+    ]
+    .iter()
+    .filter(|(codec, _)| off.contains(codec))
+    .map(|(_, name)| *name)
+    .collect::<Vec<_>>()
+    .join(", ")
+}
+
 /// The codecs the GPU says it cannot decode; none until it has answered.
 pub(crate) fn software_codecs() -> Vec<&'static str> {
     let Some(d) = decoders() else {
@@ -257,15 +281,47 @@ pub(crate) fn software_codecs() -> Vec<&'static str> {
 }
 
 /// Whether automatic quality keeps to 1080p here because neither VP9 nor
-/// AV1 decodes in hardware (`_tellSoftwareQuality`). An iPhone or iPad may
-/// have a VP9 decoder its system keeps from apps, so it does not say.
+/// AV1 decodes in hardware (`_tellSoftwareQuality`). On an iPhone or iPad
+/// only where the chip has no VP9 decoder: a newer chip has one, which its
+/// system may keep from apps.
 pub(crate) fn software_only() -> bool {
     let measured = decoders().is_some_and(|d| d.vp9.max(d.av1) < 1080);
     let kept = kept().read().expect("lock poisoned by a panic");
     measured
-        && !cfg!(target_os = "ios")
+        && (!cfg!(target_os = "ios") || chip_has_vp9(&model()) == Some(false))
         && kept.strategy == "auto"
         && crate::playback::settings().hwdec != "no"
+}
+
+/// Whether the chip of the iPhone or iPad called `model` has a VP9 decoder:
+/// the A12 (iPhone11,x and iPad8,x on) and every later one, as has Vision
+/// Pro. None when the name says nothing, as in the simulator.
+fn chip_has_vp9(model: &str) -> Option<bool> {
+    if model.starts_with("RealityDevice") {
+        return Some(true);
+    }
+    let (family, least) = [("iPhone", 11), ("iPad", 8), ("iPod", u32::MAX)]
+        .into_iter()
+        .find(|(family, _)| model.starts_with(family))?;
+    let (major, minor) = model.strip_prefix(family)?.split_once(',')?;
+    minor.parse::<u32>().ok()?;
+    Some(major.parse::<u32>().ok()? >= least)
+}
+
+/// The device's model name, such as `iPhone11,2`; empty off iOS.
+fn model() -> String {
+    #[cfg(target_os = "ios")]
+    {
+        // SAFETY: all-zero is a valid `utsname`.
+        let mut name: libc::utsname = unsafe { std::mem::zeroed() };
+        // SAFETY: a struct of the size `uname` fills.
+        if unsafe { libc::uname(&mut name) } == 0 {
+            // SAFETY: `uname` ends each field with a NUL inside the field.
+            let machine = unsafe { std::ffi::CStr::from_ptr(name.machine.as_ptr()) };
+            return machine.to_string_lossy().into_owned();
+        }
+    }
+    String::new()
 }
 
 /// Whether Picture enhancement may run: not with Low resource use first, nor on
@@ -498,6 +554,15 @@ mod tests {
         assert_eq!(automatic(&[Codec::Vp9], 0), vec![Codec::Av1]);
         assert_eq!(automatic(&[Codec::Vp9, Codec::Av1], 2160), vec![]);
         assert_eq!(automatic(&[], 1440), vec![Codec::Av1]);
+    }
+
+    #[test]
+    fn only_chips_before_the_a12_lack_vp9() {
+        assert_eq!(chip_has_vp9("iPhone10,6"), Some(false));
+        assert_eq!(chip_has_vp9("iPhone11,2"), Some(true));
+        assert_eq!(chip_has_vp9("iPad7,11"), Some(false));
+        assert_eq!(chip_has_vp9("iPad8,1"), Some(true));
+        assert_eq!(chip_has_vp9("arm64"), None);
     }
 
     #[test]

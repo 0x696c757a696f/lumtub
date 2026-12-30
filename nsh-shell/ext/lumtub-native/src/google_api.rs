@@ -24,7 +24,10 @@ const BASE: &str = "https://www.googleapis.com/youtube/v3/";
 pub struct RemotePlaylist {
     pub id: String,
     pub title: String,
+    /// Videos in it; 0 when not said.
     pub count: f64,
+    /// An https address of its picture; empty without one.
+    pub thumbnail: String,
 }
 
 /// How the account rated a video: `like`, `dislike` or `none`.
@@ -155,6 +158,7 @@ pub(crate) fn read_playlist(item: &Value) -> Option<RemotePlaylist> {
             .pointer("/contentDetails/itemCount")
             .and_then(Value::as_f64)
             .unwrap_or(0.0),
+        thumbnail: avatar(item.pointer("/snippet/thumbnails")).unwrap_or_default(),
     })
 }
 
@@ -462,6 +466,12 @@ mod tests {
             (list.id.as_str(), list.title.as_str(), list.count),
             ("PL1", "Mix", 7.0)
         );
+        assert_eq!(list.thumbnail, "");
+        let pictured = read_playlist(
+            &json!({"id": "PL2", "snippet": {"thumbnails": {"medium": {"url": "https://p/m"}}}}),
+        )
+        .unwrap();
+        assert_eq!(pictured.thumbnail, "https://p/m");
         assert!(read_playlist(&json!({"id": ""})).is_none());
     }
 

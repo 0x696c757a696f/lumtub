@@ -36,11 +36,27 @@ if [[ -n "$arch" ]]; then
   app="$work/thin/Lumtub.app"
 fi
 
+# yt-dlp solves YouTube's challenges with this instead of starting Deno
+# (ytdlp.rs `solver`), for the CPUs and from the macOS the app is for.
+core="$root/native/lumtub_core"
+MACOSX_DEPLOYMENT_TARGET=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")
+export MACOSX_DEPLOYMENT_TARGET
+halves=()
+for cpu in ${arch:-arm64 x86_64}; do
+  target=${cpu/arm64/aarch64}-apple-darwin
+  rustup target add "$target"
+  cargo build --release --locked --manifest-path "$core/Cargo.toml" -p lumtub-solver --target "$target"
+  halves+=("$core/target/$target/release/liblumtub_solver.dylib")
+done
+solver="$app/Contents/Frameworks/liblumtub_solver.dylib"
+lipo -create "${halves[@]}" -output "$solver"
+
 # The framework is signed before the app, whose signature seals it; the
 # app keeps the entitlements `nsh package` signed it with (nsh.json
 # macos.entitlements).
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
 codesign --force --sign - "$app/Contents/Frameworks/Mpv.framework"
+codesign --force --sign - "$solver"
 codesign --force --sign - --preserve-metadata=entitlements "$app"
 codesign --verify --deep --strict "$app"
 lipo -info "$app/Contents/MacOS/$executable"

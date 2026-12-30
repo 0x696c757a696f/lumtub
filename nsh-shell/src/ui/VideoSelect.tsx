@@ -1,10 +1,14 @@
-import {type JSX, View, type ViewStyle} from 'nsh';
+import {cleanup, computed, type JSX, signal, View, type ViewStyle} from 'nsh';
 import {Select, type SelectItem, Slider} from 'nsh/base';
 import {tip} from './Tip';
 import {fingers, pressTarget, space} from './tokens';
 import {tvControl} from '../app/tv';
 import {createRipple} from './Ripple';
 import {pickLook} from './menu-look';
+import {tvPopup} from '../app/tv';
+
+/** A list of one of the player's bar buttons is open. */
+export const videoMenuOpen = signal(false);
 
 /** A choice among [items] from the player's bar (quality, subtitles,
  * speed, chapters): its trigger is [children], a white label or icon on
@@ -23,6 +27,22 @@ export function VideoSelect(props: {
   children: JSX.Element;
 }) {
   const ripple = createRipple();
+  const popup = tvPopup();
+  let opened = false;
+  const say = (open: boolean) => {
+    popup(open);
+    if (open !== opened) videoMenuOpen.set((opened = open));
+  };
+  cleanup(() => opened && videoMenuOpen.set(false));
+  // Kept, since a list and a spread are made anew each time they are read.
+  const pick = computed(() =>
+    pickLook({
+      items: props.items,
+      label: props.label,
+      sheet: true,
+      kind: 'video',
+    }),
+  );
   return (
     <Select
       disabled={props.disabled}
@@ -32,14 +52,10 @@ export function VideoSelect(props: {
       onChange={e =>
         e.value !== undefined && e.value !== null && props.onChange(e.value)
       }
+      onOpenChange={e => say(e.open)}
       offset={6}
       placement="top"
-      {...pickLook({
-        items: props.items,
-        label: props.label,
-        sheet: true,
-        kind: 'video',
-      })}
+      {...pick()}
       trigger={
         <View
           class="rounded-(--radius) hover:bg-on-video/15"

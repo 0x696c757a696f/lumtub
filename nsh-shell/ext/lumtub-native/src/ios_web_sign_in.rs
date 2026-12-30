@@ -3,10 +3,9 @@
 //! `WebSignInActivity` do, for the cookies members-only videos need: no other
 //! app's cookies can be read, and NSH has no cookie API. A sheet with a
 //! Cancel button holds a web view on a non-persistent data store, which
-//! shows only Google's, YouTube's and their static files' https pages. Once
-//! YouTube shows the account signed in, its youtube.com cookies go to a
-//! file only this app can read (the core takes them and wipes it), and the
-//! page's data is removed.
+//! shows only https pages. Once YouTube shows the account signed in, its
+//! youtube.com cookies go to a file only this app can read (the core takes
+//! them and wipes it), and the page's data is removed.
 //!
 //! WebKit and UIKit are messaged by name, as `apple_media.rs` does, on the
 //! main thread.
@@ -15,6 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 
 use block2::{Block, RcBlock};
+use dispatch2::DispatchQueue;
 use objc2::rc::{Allocated, Retained};
 use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send, sel};
@@ -138,6 +138,14 @@ impl SignInPage {
         self.finish(Some(file));
     }
 
+    /// Whether the sheet is over the app.
+    fn shown(&self) -> bool {
+        // SAFETY: UIKit's accessor, on the main thread.
+        let presenter: Option<Retained<AnyObject>> =
+            unsafe { msg_send![&*self.ivars().sheet, presentingViewController] };
+        presenter.is_some()
+    }
+
     /// Answers once, closes the page and drops everything it held.
     fn finish(&self, file: Option<String>) {
         let Some(answer) = self.ivars().answer.borrow_mut().take() else {
@@ -163,9 +171,7 @@ impl SignInPage {
                     completionHandler: &*done
                 ];
             }
-            let presenter: Option<Retained<AnyObject>> =
-                msg_send![&*parts.sheet, presentingViewController];
-            if presenter.is_some() {
+            if self.shown() {
                 let _: () = msg_send![
                     &*parts.sheet,
                     dismissViewControllerAnimated: Bool::YES,
@@ -209,19 +215,20 @@ fn host_of(web: &AnyObject) -> Option<String> {
     }
 }
 
-/// Whether a navigation may go on: the sign-in is Google's, YouTube's and
-/// their static files' https pages; nothing else opens here. Only the page's
-/// own navigations are held to it, as on Android.
+/// Whether a navigation may go on: every page of the sign-in is https,
+/// whatever its host, as in the Flutter app. Google sends it through its
+/// domain of the country (accounts.google.it), and a work or school account
+/// through the organisation's own sign-in. Only the page's own navigations
+/// are held to it, as on Android.
 fn allowed(action: &AnyObject) -> bool {
     // SAFETY: WebKit's and Foundation's accessors.
-    let (scheme, host, main) = unsafe {
+    let (scheme, main) = unsafe {
         let request: Retained<AnyObject> = msg_send![action, request];
         let url: Option<Retained<AnyObject>> = msg_send![&*request, URL];
         let Some(url) = url else {
             return false;
         };
         let scheme: Option<Retained<NSString>> = msg_send![&*url, scheme];
-        let host: Option<Retained<NSString>> = msg_send![&*url, host];
         let frame: Option<Retained<AnyObject>> = msg_send![action, targetFrame];
         let main = match frame {
             Some(frame) => {
@@ -230,21 +237,9 @@ fn allowed(action: &AnyObject) -> bool {
             }
             None => true,
         };
-        (
-            scheme.map(|s| s.to_string().to_lowercase()),
-            host.map(|h| h.to_string()),
-            main,
-        )
+        (scheme.map(|s| s.to_string().to_lowercase()), main)
     };
-    if !main {
-        return true;
-    }
-    scheme.as_deref() == Some("https")
-        && host.is_some_and(|host| {
-            ["google.com", "youtube.com", "gstatic.com"]
-                .iter()
-                .any(|name| host_in(&host, name))
-        })
+    !main || matches!(scheme.as_deref(), Some("https" | "about"))
 }
 
 /// Writes the cookies, which the core wipes after reading, where stale ones
@@ -262,6 +257,12 @@ fn write(cookies: &[u8]) -> Option<String> {
 fn alloc(class: &AnyClass) -> Allocated<AnyObject> {
     // SAFETY: `+alloc` of a class that is not abstract.
     unsafe { msg_send![class, alloc] }
+}
+
+/// Whether the app was started to see that the page opens
+/// (ci/ios-start.sh), which asks Google for nothing.
+pub(crate) fn checking() -> bool {
+    std::env::var_os("LUMTUB_NSH_CHECK_SIGN_IN").is_some()
 }
 
 /// The page, made and shown over the app's top controller; none when
@@ -325,7 +326,8 @@ fn build(mtm: MainThreadMarker, answer: oneshot::Sender<Option<String>>) -> Opti
         }
         page
     };
-    let address = NSString::from_str(SIGN_IN);
+    let address = NSString::from_str(if checking() { "about:blank" } else { SIGN_IN });
+    let shown = RcBlock::new(|| crate::app_info!("The sign-in page is open"));
     // SAFETY: as above.
     unsafe {
         let url: Option<Retained<AnyObject>> =
@@ -337,7 +339,7 @@ fn build(mtm: MainThreadMarker, answer: oneshot::Sender<Option<String>>) -> Opti
             &*top,
             presentViewController: &*page.ivars().sheet,
             animated: Bool::YES,
-            completion: None::<&Block<dyn Fn()>>
+            completion: &*shown
         ];
     }
     OPEN.with_borrow_mut(|open| *open = Some(page));
@@ -352,23 +354,26 @@ fn present(answer: oneshot::Sender<Option<String>>) {
         return;
     };
     if let Some(open) = OPEN.with_borrow(Clone::clone) {
-        if let Some(older) = open.ivars().answer.replace(Some(answer)) {
-            let _ = older.send(None);
+        if open.shown() {
+            if let Some(older) = open.ivars().answer.replace(Some(answer)) {
+                let _ = older.send(None);
+            }
+            return;
         }
-        return;
+        // UIKit never showed it, so nothing could close it either.
+        open.finish(None);
     }
-    if crate::apple_botguard::webkit() {
-        build(mtm, answer);
+    if !crate::apple_botguard::webkit() || build(mtm, answer).is_none() {
+        crate::app_warn!("The sign-in page could not open");
     }
 }
 
-/// Opens Google's sign-in page over the app; the path of the file the
+/// Opens Google's sign-in page over the app, from any thread: a sign-in runs
+/// on the core's, where NSH's `run_on_main_thread` has no engine to ask; the path of the file the
 /// youtube.com cookies are in once YouTube shows the account signed in,
 /// none when the page was closed before.
 pub(crate) async fn web_sign_in() -> Option<String> {
     let (answer, file) = oneshot::channel();
-    nsh_core::element::run_on_main_thread(move || present(answer))
-        .await
-        .ok()?;
+    DispatchQueue::main().exec_async(move || present(answer));
     file.await.ok().flatten()
 }

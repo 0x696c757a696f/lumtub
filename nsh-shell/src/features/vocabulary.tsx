@@ -1,7 +1,18 @@
 // 生词本 (lib/ui/learning/learning_page.dart `_VocabularyPage`): the words
 // and lines saved, under an overview of how they are learnt.
-import {List, type ListRef, signal, Text, View, windowSize} from 'nsh';
+import {
+  effect,
+  List,
+  type ListRef,
+  signal,
+  Text,
+  untracked,
+  View,
+  windowSize,
+} from 'nsh';
+import {PageAway} from '../app/page-away';
 import {type BookCard, LearningExport, Reviews} from 'lumtub-native';
+import {saveExport} from '../app/save-export';
 import {tr, trFileMessage} from '../app/l10n';
 import {sentToAnki} from '../app/learning-anki';
 import {showLocked} from '../app/learning-buy';
@@ -23,6 +34,7 @@ import {
   SearchField,
   space,
   type,
+  smoothWheel,
 } from '../ui';
 import {momentOf, showSavedWord} from './saved-word';
 import {bookLanguage, VocabularyOverview} from './vocabulary-overview';
@@ -168,7 +180,11 @@ function Exports(props: {empty: boolean}) {
   const working = signal(false);
   const locked = () => !learningState().unlocked;
   const run = async (
-    make: () => Promise<string | number> | string | number,
+    make: () =>
+      | Promise<string | number | undefined>
+      | string
+      | number
+      | undefined,
     paid: boolean,
     done: (made: string | number) => string,
   ) => {
@@ -176,7 +192,8 @@ function Exports(props: {empty: boolean}) {
     if (paid && locked()) return showLocked();
     working.set(true);
     try {
-      say(done(await make()));
+      const made = await make();
+      if (made !== undefined) say(done(made));
     } catch (e) {
       say(tr('Export failed: {0}', trFileMessage(e)));
     } finally {
@@ -192,10 +209,15 @@ function Exports(props: {empty: boolean}) {
       true,
       n => sentToAnki(Number(n)),
     );
-  const anki = () => void run(() => LearningExport.ankiFile(), true, saved);
+  const anki = () =>
+    void run(
+      async () => saveExport(await LearningExport.ankiFile()),
+      true,
+      saved,
+    );
   const csv = () =>
     void run(
-      () => LearningExport.csv(),
+      async () => saveExport(await LearningExport.csv()),
       false,
       path => `${tr('Vocabulary exported')}\n${path}`,
     );
@@ -283,6 +305,16 @@ export function VocabularyPage() {
     overview.set(Reviews.overview(clockOffset()));
     refreshReview();
   };
+  // A review opened from here changed the numbers: read again on the way back.
+  const away = PageAway();
+  let left = false;
+  effect(() => {
+    if (away()) left = true;
+    else if (left) {
+      left = false;
+      untracked(changed);
+    }
+  });
   const shown = () => {
     const q = query().trim().toLowerCase();
     return book().filter(
@@ -442,6 +474,7 @@ export function VocabularyPage() {
         }
       >
         <List
+          smoothWheel={smoothWheel()}
           ref={(view: ListRef) => (list = view)}
           each={shown()}
           keyExtractor={w => w.key}

@@ -2,13 +2,14 @@
 // readings, a press on a word opening its card
 // (lib/ui/pages/watch_page.dart `subtitleViewFor`). Playback waits while the
 // pointer rests on the line (悬停暂停).
-import {cleanup, effect, untracked, View} from 'nsh';
+import {cleanup, effect, signal, untracked, View} from 'nsh';
 import {Learning, SubtitleStyle, WordCards, type WordView} from 'lumtub-native';
+import {touchFirst} from '../app/form';
 import {tr} from '../app/l10n';
 import {learningState, noticePacks, refreshLearning} from '../app/learning';
 import {subtitleLook} from '../app/preferences';
 import type {Rect} from '../app/stage';
-import {onGlass, Pressable, RubyLine} from '../ui';
+import {type Ground, onGlass, Pressable, RubyLine} from '../ui';
 import {
   LINE_WIDTH,
   subtitleColor,
@@ -17,11 +18,27 @@ import {
 } from './ui-subtitle';
 import {openedIn, openWord} from './word-card';
 
+/** On yellow or amber subtitles the amber of a hard word cannot be told
+ * apart: those take light blue (`_hardColorOn`). */
+const onAmber: Ground = Object.create(onGlass, {hard: {value: '#7fdbff'}});
+
+function groundFor(rgb: number): Ground {
+  const [r, g, b] = [rgb >> 16, (rgb >> 8) & 255, rgb & 255];
+  const [most, least] = [Math.max(r, g, b), Math.min(r, g, b)];
+  if (most === least || most !== Math.max(r, g)) return onGlass;
+  const hue =
+    60 * (most === r ? (g - b) / (most - least) : 2 + (b - r) / (most - least));
+  const amber = hue >= 20 && hue <= 75 && (most - least) / most > 0.35;
+  return amber ? onAmber : onGlass;
+}
+
 /** How long playback waits after the pointer leaves the line, in ms. */
 const RESUME_AFTER = 350;
 /** How often the pack is asked whether what lines show changed, while the
  * video plays: a dictionary read, a word graded on another page. */
 const POLL = 1000;
+/** How far a finger moves across the line before it is a swipe. */
+const SWIPE = 24;
 
 export interface LearningLineProps {
   /** The subtitle line playing now. */
@@ -45,6 +62,9 @@ export interface LearningLineProps {
   bars: boolean;
   playing: boolean;
   onToggle: () => void;
+  /** A finger swiped across the line: -1 to the line before, 1 to the
+   * next. */
+  onSwipe?: (step: number) => void;
 }
 
 /** The second subtitle's line: what it says up to a blank line. */
@@ -67,8 +87,6 @@ const plain = (text: string): WordView[] => [
 ];
 
 export function LearningLine(props: LearningLineProps) {
-  /** The line the translation was pressed to show on. */
-  let pressedOn = '';
   let waiting: ReturnType<typeof setTimeout> | undefined;
   /** The pointer on the line stopped playback, which goes on after. */
   let held = false;
@@ -125,22 +143,10 @@ export function LearningLine(props: LearningLineProps) {
     if (opening) held = false;
   };
 
-  // A new translation hides the one pressed to show (模糊翻译).
-  effect(() => {
-    const clean = cleaned(props.second);
-    untracked(() => {
-      if (!props.revealed) pressedOn = '';
-      else if (clean && clean !== pressedOn) {
-        if (pressedOn) props.onRevealed(false);
-        else pressedOn = clean;
-      }
-    });
-  });
-  const reveal = () => {
-    pressedOn = cleaned(props.second);
-    props.onRevealed(!props.revealed);
-  };
+  const reveal = () => props.onRevealed(!props.revealed);
 
+  /** A held finger picks words: no swipe meanwhile. */
+  const picking = signal(false);
   return (
     <View
       accessible={false}
@@ -191,19 +197,32 @@ export function LearningLine(props: LearningLineProps) {
             />
           }
         >
-          <View style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}>
+          <View
+            style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}
+            panActivation={
+              touchFirst && props.onSwipe && !picking()
+                ? {activeOffsetX: SWIPE, failOffsetY: SWIPE}
+                : undefined
+            }
+            onPanEnd={
+              touchFirst && props.onSwipe
+                ? e => picking() || props.onSwipe?.(e.velocity.x < 0 ? 1 : -1)
+                : undefined
+            }
+          >
             <RubyLine
               words={words()}
               size={size()}
               color={subtitleColor(look().color)}
               bold={look().bold}
               font={SubtitleStyle.face(look().font, props.language)}
-              ground={onGlass}
+              ground={groundFor(look().color)}
               outline={sizes().outline}
               background={look().background}
               chosen={openedIn(props.text)}
               onWords={open}
               onHover={hover}
+              onPicking={picking.set}
             />
           </View>
         </If>

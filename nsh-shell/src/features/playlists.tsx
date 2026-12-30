@@ -1,3 +1,5 @@
+import {PictureWarmth} from '../ui/PictureWarmth';
+import {translatedTitle} from '../app/titles';
 import {
   cleanup,
   fontScale,
@@ -82,6 +84,7 @@ import {
   videoLayout,
   HeadingLine,
   PageHeading,
+  smoothWheel,
 } from '../ui';
 import {measuredWidth} from '../ui/measured-width';
 
@@ -267,6 +270,7 @@ export function PlaylistsPage() {
       onLayout={e => measure(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
       <List
+        smoothWheel={smoothWheel()}
         {...scrollKeys()}
         each={width() > 0 ? rows() : []}
         keyExtractor={row => row.map(l => l.id).join()}
@@ -335,8 +339,10 @@ export function PlaylistsPage() {
 interface AccountList {
   id: string;
   title: string;
-  count: number;
+  /** Unknown for Watch later and Liked videos. */
+  count?: number;
   icon: IconName;
+  thumbnail?: string;
 }
 
 /** The account's own playlists on YouTube: Watch later, Liked videos and
@@ -344,14 +350,18 @@ interface AccountList {
 function YouTubeAccountLists(props: {width: number}) {
   ensureYoutubePlaylists();
   const lists = (): AccountList[] => [
-    {id: 'WL', title: tr('Watch later'), count: 0, icon: 'clock' as const},
+    {id: 'WL', title: tr('Watch later'), icon: 'clock' as const},
     {
       id: 'LL',
       title: tr('Liked videos'),
-      count: 0,
       icon: 'thumbsUp' as const,
     },
-    ...youtubePlaylists().map(l => ({...l, icon: 'monitorPlay' as const})),
+    ...youtubePlaylists().map(l => ({
+      ...l,
+      // 0 is a count YouTube did not say.
+      count: l.count || undefined,
+      icon: 'monitorPlay' as const,
+    })),
   ];
   return (
     <View style={{gap: space.md, paddingTop: space.lg}}>
@@ -387,6 +397,7 @@ function YouTubeAccountLists(props: {width: number}) {
               name={list().title}
               count={list().count}
               icon={list().icon}
+              thumbnail={list().thumbnail}
               width={props.width}
               onOpen={() =>
                 navigate({
@@ -407,7 +418,11 @@ function YouTubeAccountLists(props: {width: number}) {
 }
 
 /** The row that opens the account's playlist [id]. */
-function remoteSummary(id: string, title: string, count: number): VideoSummary {
+function remoteSummary(
+  id: string,
+  title: string,
+  count?: number,
+): VideoSummary {
   return {
     id,
     kind: 'playlist',
@@ -440,7 +455,7 @@ function PlaylistCard(props: {list: Playlist; width: number}) {
  * and number of videos, in a frame. */
 function ListCard(props: {
   name: string;
-  count: number;
+  count?: number;
   icon: IconName;
   thumbnail?: string;
   width: number;
@@ -452,7 +467,11 @@ function ListCard(props: {
   return (
     <Pressable
       look="card"
-      accessibilityLabel={`${props.name}, ${trn(props.count, '{0} video', '{0} videos')}`}
+      accessibilityLabel={
+        props.count === undefined
+          ? props.name
+          : `${props.name}, ${trn(props.count, '{0} video', '{0} videos')}`
+      }
       onPress={props.onOpen}
       style={{width: props.width}}
     >
@@ -486,6 +505,7 @@ function ListCard(props: {
               />
             )}
           </If>
+          <PictureWarmth />
           <View
             style={{
               position: 'absolute',
@@ -512,7 +532,7 @@ function ListCard(props: {
                 fontWeight: '600',
               }}
             >
-              {String(props.count)}
+              {props.count === undefined ? '' : String(props.count)}
             </Text>
           </View>
         </View>
@@ -531,7 +551,9 @@ function ListCard(props: {
             {props.name}
           </Text>
           <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {trn(props.count, '{0} video', '{0} videos')}
+            {props.count === undefined
+              ? ''
+              : trn(props.count, '{0} video', '{0} videos')}
           </Text>
         </View>
       </View>
@@ -616,7 +638,7 @@ export function PlaylistView(props: {
       tr('Upload'),
       false,
     );
-    if (sure) void uploadPlaylist(listName(l), l.items);
+    if (sure) void uploadPlaylist(listName(l), shown(l));
   };
   /** Plays the list as shown, from [start] or its first video. */
   const play = (l: Playlist, start?: VideoSummary) =>
@@ -775,6 +797,7 @@ export function YouTubePlaylistView(props: {
   playlist: VideoSummary;
   onOpen: (video: VideoSummary) => void;
 }) {
+  const headingTranslation = translatedTitle(() => props.playlist.title);
   const about = () =>
     [
       props.playlist.channel,
@@ -808,17 +831,35 @@ export function YouTubePlaylistView(props: {
       clearInterval(counting);
     }
   };
+  const signedOut = (backwards: boolean) =>
+    backwards ? whole() : YouTube.playlist(props.playlist.id, null, language());
+  /** The account's read; a public list that reads empty or fails there is
+   * read signed out. */
+  const signedIn = async (backwards: boolean) => {
+    let videos: VideoSummary[] = [];
+    let failed: unknown;
+    try {
+      videos = await Account.playlistItems(props.playlist.id, language());
+    } catch (e) {
+      failed = e ?? '';
+    }
+    if (!videos.length) {
+      try {
+        return await signedOut(backwards);
+      } catch {
+        if (failed !== undefined) {
+          throw failed;
+        }
+      }
+    }
+    return {videos, continuation: null};
+  };
   const first = async () => {
     const backwards = reversed();
     partial.set(false);
     const page = account()
-      ? {
-          videos: await Account.playlistItems(props.playlist.id, language()),
-          continuation: null,
-        }
-      : backwards
-        ? await whole()
-        : await YouTube.playlist(props.playlist.id, null, language());
+      ? await signedIn(backwards)
+      : await signedOut(backwards);
     return backwards
       ? {...page, videos: [...page.videos].reverse()}
       : kept(page);
@@ -829,7 +870,7 @@ export function YouTubePlaylistView(props: {
   const header = (shown: () => VideoSummary[], loading: () => boolean) => (
     <>
       <BackHeading
-        title={props.playlist.title}
+        title={headingTranslation() || props.playlist.title}
         about={about()}
         note={lengthText(shown(), partial())}
       >

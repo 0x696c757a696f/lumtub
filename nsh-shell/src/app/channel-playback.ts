@@ -4,7 +4,7 @@
 // channel's name). Written a few seconds after a change.
 import {Storage} from 'nsh';
 import {Preferences} from 'lumtub-native';
-import {rememberChannelPlayback} from './preferences';
+import {defaultSpeed, rememberChannelPlayback} from './preferences';
 
 /** The most channels remembered (`_most`). */
 const MAX_CHANNELS = 1000;
@@ -35,12 +35,24 @@ export function channelChoice(key: string): ChannelChoice | undefined {
   return rememberChannelPlayback() && key ? kept.get(key) : undefined;
 }
 
-/** Remembers [change] for channel [key], when remembering is on. */
+/** The volume last chosen while watching, for videos without their own. */
+let session: number | undefined;
+
+export function sessionVolume(): number | undefined {
+  return session;
+}
+
+/** Remembers [change] for channel [key], when remembering is on. Silence is
+ * never remembered, and the default speed is no choice of the channel's. */
 export function rememberChannel(key: string, change: ChannelChoice): void {
+  const {volume, rate} = change;
+  if (volume !== undefined && volume <= 0) return;
+  if (volume !== undefined) session = volume;
   if (!rememberChannelPlayback() || !key) return;
   const next = {...kept.get(key), ...change};
+  if (rate !== undefined && rate === defaultSpeed()) delete next.rate;
   kept.delete(key);
-  kept.set(key, next);
+  if (next.rate !== undefined || next.volume !== undefined) kept.set(key, next);
   while (kept.size > MAX_CHANNELS)
     kept.delete(kept.keys().next().value as string);
   write();

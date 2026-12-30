@@ -21,7 +21,7 @@ export function heldOk(open: () => void) {
     keys: {
       captureKeys: ['enter'],
       onKeyDown: (e: KeyEvent) => {
-        if (e.key === 'ContextMenu') menu.set(true);
+        if (e.key === 'ContextMenu' || e.key === 'Info') menu.set(true);
         if (e.key !== 'Enter' || e.repeat) return;
         letGo();
         held.set(true);

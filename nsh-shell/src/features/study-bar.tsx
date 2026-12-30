@@ -353,7 +353,7 @@ function Body(props: StudyBarProps) {
                 label={tr('Show subtitles')}
                 icon="eye"
                 iconSize={16}
-                variant="primary"
+                variant="tonal"
                 height={tall()}
                 onPress={felt(study.reveal)}
               />
@@ -404,7 +404,7 @@ function Body(props: StudyBarProps) {
               {percent => (
                 <Button
                   label={tr('About {0}%', percent())}
-                  variant="primary"
+                  variant="tonal"
                   height={tall()}
                   onPress={felt(() => study.rate(percent()))}
                 />
@@ -563,14 +563,14 @@ function Shadowing(props: {study: LearningStudy}) {
               label={tr('A little more')}
               icon="plus"
               iconSize={16}
-              variant="primary"
+              variant="tonal"
               height={tall()}
               onPress={felt(study.longer)}
             />
           </If>
           <Button
             label={last() ? tr('Done shadowing') : tr('Next line')}
-            variant="primary"
+            variant="tonal"
             height={tall()}
             onPress={felt(study.nextLine)}
           />
@@ -614,6 +614,8 @@ export interface LineControlsProps {
   iconSize: number;
   /** The line now loops. */
   looping: boolean;
+  /** The line buttons show (pause after each line), not the eye alone. */
+  lines: boolean;
   /** The video has a second subtitle, and whether its blur is on and it shows. */
   second: boolean;
   blur: boolean;
@@ -649,26 +651,32 @@ export function LineControls(props: LineControlsProps) {
       onPress={onPress}
     />
   );
-  const saves = () => [
-    {value: '0', title: tr('Only my recording')},
-    {value: '1', title: tr('The line, then my recording')},
-    {
-      value: '2',
-      title: tr(
-        'All {0} lines I recorded, each then mine',
-        (study.takes(), Shadow.takes()),
-      ),
-    },
-  ];
+  const saves = () => {
+    const taken = (study.takes(), Shadow.takes());
+    return [
+      {value: '0', title: tr('Only my recording')},
+      {value: '1', title: tr('The line, then my recording')},
+      ...(taken > 1
+        ? [
+            {
+              value: '2',
+              title: tr('All {0} lines I recorded, each then mine', taken),
+            },
+          ]
+        : []),
+    ];
+  };
   return (
     <>
-      <If when={!props.few}>
+      <If when={props.lines && !props.few}>
         {button(tr('Previous line'), 'skipBackFill', () => props.onStep(-1))}
       </If>
-      {button(tr('Replay this line'), 'arrowCounterClockwise', () =>
-        props.onStep(0),
-      )}
-      <If when={!props.few}>
+      <If when={props.lines}>
+        {button(tr('Replay this line'), 'arrowCounterClockwise', () =>
+          props.onStep(0),
+        )}
+      </If>
+      <If when={props.lines && !props.few}>
         {button(tr('Next line'), 'skipForward', () => props.onStep(1))}
         {button(
           tr('Loop this line'),
@@ -677,15 +685,17 @@ export function LineControls(props: LineControlsProps) {
           props.looping,
         )}
       </If>
-      {button(
-        recording()
-          ? tr('Stop recording')
-          : tr('Record yourself saying this line'),
-        recording() ? 'stop' : 'microphoneStage',
-        () => void study.record(),
-        recording(),
-      )}
-      <If when={(study.takes(), Shadow.takes() > 0)}>
+      <If when={props.lines}>
+        {button(
+          recording()
+            ? tr('Stop recording')
+            : tr('Record yourself saying this line'),
+          recording() ? 'stop' : 'microphoneStage',
+          () => void study.record(),
+          recording(),
+        )}
+      </If>
+      <If when={props.lines && (study.takes(), Shadow.takes() > 0)}>
         {button(
           tr('Compare with the original'),
           'waveform',

@@ -214,8 +214,12 @@ export function tvStop(options: {
         at.set(stop);
         if (stop.group !== 'nav') lastOn.set(stop.page, stop);
         if (stop.group && stop.key) lastIn.set(stop.group, stop.key);
-        if (given !== stop)
-          stop.ref?.reveal({vertical: 'nearest', horizontal: 'nearest'});
+        if (given !== stop) {
+          // A card the page scrolls to stands clear of its edges, with the
+          // title over its row.
+          const place = stop.content ? 'center' : 'nearest';
+          stop.ref?.reveal({vertical: place, horizontal: place});
+        }
         options.onFocused?.();
       },
       onBlur: () => {

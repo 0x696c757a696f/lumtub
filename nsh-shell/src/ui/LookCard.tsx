@@ -1,10 +1,10 @@
 // A look to choose, drawn as a small window with its name under it (the
 // Flutter app's `SkinCard` and `SchemeCard`).
-import {type JSX, signal, Text, View} from 'nsh';
+import {effect, type JSX, signal, Text, View} from 'nsh';
+import {tv} from '../app/tv';
 import {tint} from './colors';
 import {Icon} from './Icon';
 import {Pressable} from './Pressable';
-import {tip} from './Tip';
 import {moving, space, type} from './tokens';
 
 /** The card of a look called [name], its picture [children] [width] by
@@ -22,17 +22,27 @@ export function LookCard(props: {
   children?: JSX.Element;
 }) {
   const hovered = signal(false);
-  const lifted = () => !!props.lifts && hovered();
+  // The keyboard's or remote's focus lifts it further, in the accent.
+  const focused = signal(false);
+  const lifted = () => !!props.lifts && (hovered() || focused());
   return (
     <Pressable
       look="card"
       role="button"
       selected={props.selected}
       accessibilityLabel={props.name}
-      tooltip={tip(props.note)}
+      tip={props.note}
       onPress={props.onPress}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
+      {...(tv()
+        ? {
+            remote: (on: () => boolean) => effect(() => focused.set(on())),
+          }
+        : {
+            onFocus: () => focused.set(true),
+            onBlur: () => focused.set(false),
+          })}
       style={{width: props.width, alignItems: 'center'}}
     >
       <View
@@ -42,7 +52,7 @@ export function LookCard(props: {
           height: props.height,
           borderRadius: CORNER,
           overflow: 'hidden',
-          transform: [{scale: lifted() ? 1.03 : 1}],
+          transform: [{scale: lifted() ? (focused() ? 1.06 : 1.03) : 1}],
           boxShadow: lifted()
             ? `0 4px 12px ${tint('shadow', 0.18)}`
             : undefined,
@@ -52,7 +62,7 @@ export function LookCard(props: {
         {/* Over the picture, which keeps its size as the line grows. */}
         <View
           class={
-            props.selected
+            props.selected || focused()
               ? 'border-primary'
               : lifted()
                 ? 'border-muted-foreground'
@@ -65,7 +75,13 @@ export function LookCard(props: {
             right: 0,
             bottom: 0,
             borderRadius: CORNER,
-            borderWidth: props.selected ? 2.5 : lifted() ? 1.5 : 1,
+            borderWidth: focused()
+              ? 3.5
+              : props.selected
+                ? 2.5
+                : lifted()
+                  ? 1.5
+                  : 1,
           }}
         />
       </View>

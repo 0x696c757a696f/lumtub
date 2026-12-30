@@ -5,6 +5,7 @@ import {tr} from '../app/l10n';
 import {scrollKeys} from '../app/page-scroll';
 import {say} from '../app/say';
 import {
+  smoothWheel,
   Button,
   Icon,
   type IconName,
@@ -140,7 +141,7 @@ function AddressRow(props: {address: Address}) {
           </Text>
         </View>
         <Text
-          class="text-muted-foreground"
+          class="text-muted-foreground select-text"
           style={{
             fontSize: type.caption,
             lineHeight: 16,
@@ -278,7 +279,7 @@ function Hero() {
         <Button
           label={tr('Sponsor on GitHub')}
           icon="heart"
-          variant="primary"
+          variant="sponsor"
           onPress={() => void openUrl(SPONSORS)}
         />
         <Button
@@ -331,6 +332,7 @@ export function SupportPage() {
     <View style={{flex: 1}}>
       <PageBar title={tr('Support development')} />
       <Scroll
+        smoothWheel={smoothWheel()}
         style={{flex: 1}}
         contentStyle={{
           paddingHorizontal: space.lg,

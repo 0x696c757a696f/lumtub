@@ -6,6 +6,7 @@
 //! default there. Linear in the keys of the three objects.
 
 use serde_json::{Map, Value, json};
+use std::collections::{HashMap, HashSet};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
@@ -95,7 +96,7 @@ const LOOK_KEYS: [&str; 18] = [
 /// belongs to the Flutter build on this device (its decoder checks, its
 /// cache folder, which of the two subtitle renderers it starts with), the
 /// marks of a file's form, and the keys the marks replaced.
-const NOT_PREFERENCES: [&str; 23] = [
+const NOT_PREFERENCES: [&str; 27] = [
     "exploreCustomTopics",
     "exploreOrder",
     "exploreHidden",
@@ -119,6 +120,10 @@ const NOT_PREFERENCES: [&str; 23] = [
     "certificateRootsVersion",
     "subtitleLanguage",
     "subtitleLanguageV2",
+    "secondarySubtitleLanguage",
+    "codec",
+    "autoSelectCodec",
+    "customOptions",
 ];
 /// The keys NSH keeps under another name.
 const RENAMED: [(&str, &str); 3] = [
@@ -187,24 +192,31 @@ fn name(value: &Value) -> Option<&str> {
 /// (`PlayerSettings.fromJson`).
 fn preferences(app: Map<String, Value>, player: Map<String, Value>) -> Map<String, Value> {
     let mark = |key: &str| player.get(key).and_then(Value::as_i64);
-    // A buffer saved before the defaults last changed, 自动连播 saved as the
+    // A buffer size that was the default of its day, 自动连播 saved as the
     // default, the system's certificates before they were a choice and the
     // second subtitle's first size were not chosen.
-    let old_buffer = mark("bufferDefaults") != Some(4);
+    let buffer = mark("bufferDefaults").unwrap_or(1);
     let old_order = mark("playOrderDefault") != Some(2);
     let old_roots = mark("certificateRootsVersion") != Some(2);
     let old_style = mark("subtitleStyleVersion") != Some(2);
-    let language = player.get("subtitleLanguageV2").and_then(name).map(|l| {
+    // Before the V2 keys, 简体中文 and no second subtitle were the defaults.
+    let saved = player.get("subtitleLanguageV2").and_then(name).or_else(|| {
+        let old = player.get("subtitleLanguage").and_then(name);
+        old.filter(|l| *l != "zh")
+    });
+    let language = saved.map(|l| {
         let ours = LANGUAGES.iter().find(|(theirs, _)| *theirs == l);
         ours.map_or(l, |(_, ours)| ours).to_owned()
     });
+    let older = older_player(&player);
     let mut out = Map::new();
     for (key, value) in app.into_iter().chain(player) {
         let key = key.as_str();
         let left = NOT_PREFERENCES.contains(&key)
             || FILTER_KEYS.contains(&key)
             || match key {
-                "cacheSeconds" | "cacheMemoryMb" => old_buffer,
+                "cacheSeconds" => buffer < 2 && value == 30,
+                "cacheMemoryMb" => (buffer < 2 && value == 64) || (buffer < 3 && value == 150),
                 "playOrder" => old_order && value == "autoPlayRelated",
                 "certificateRoots" => old_roots && value == "system",
                 "secondaryScale" => old_style && value.as_f64() == Some(0.8),
@@ -215,12 +227,91 @@ fn preferences(app: Map<String, Value>, player: Map<String, Value>) -> Map<Strin
             continue;
         }
         let stored = RENAMED.iter().find(|(theirs, _)| *theirs == key);
+        let value = match (key, value.as_str()) {
+            ("proxyMode", Some("off")) => "none".into(),
+            ("proxyMode", Some("custom")) => "manual".into(),
+            ("videoSync", Some(sync)) => kebab(sync).into(),
+            ("hwdec", Some(list)) => without_retired(list).into(),
+            _ => value,
+        };
         out.insert(stored.map_or(key, |(_, ours)| ours).to_owned(), value);
     }
+    out.extend(older);
     if let Some(language) = language {
         out.insert("subtitleLanguage".to_owned(), language.into());
     }
     out
+}
+
+/// What earlier builds saved under other keys (`PlayerSettings.fromJson`).
+fn older_player(player: &Map<String, Value>) -> Map<String, Value> {
+    let mut out = Map::new();
+    let text = |key: &str| player.get(key).and_then(Value::as_str);
+    if text("mpvConf").is_none_or(str::is_empty)
+        && let Some(options) = player.get("customOptions").and_then(Value::as_object)
+    {
+        let lines: Vec<String> = options
+            .iter()
+            .map(|(key, value)| match value.as_str() {
+                Some(text) => format!("{key}={text}"),
+                None => format!("{key}={value}"),
+            })
+            .collect();
+        let conf = lines.join("\n");
+        if !conf.is_empty() && conf.len() <= 200_000 {
+            out.insert("mpvConf".to_owned(), conf.into());
+        }
+    }
+    // A preferred `codec` of "any", or no codec selection, meant best quality.
+    let any_codec =
+        text("codec") == Some("any") || player.get("autoSelectCodec") == Some(&Value::Bool(false));
+    if any_codec && !player.contains_key("strategy") {
+        out.insert("strategy".to_owned(), "quality".into());
+    }
+    if !player.contains_key("secondarySubtitleLanguageV2")
+        && let Some(language) = text("secondarySubtitleLanguage").filter(|l| !l.is_empty())
+    {
+        out.insert("secondarySubtitleLanguageV2".to_owned(), language.into());
+    }
+    out
+}
+
+/// `displayResample` as mpv names it, `display-resample`.
+fn kebab(camel: &str) -> String {
+    let mut out = String::with_capacity(camel.len() + 4);
+    for letter in camel.chars().take(MAX_NAME) {
+        if letter.is_ascii_uppercase() {
+            out.push('-');
+        }
+        out.push(letter.to_ascii_lowercase());
+    }
+    out
+}
+
+/// A saved decoder list without those earlier builds offered that mpv cannot
+/// use here (`_retiredHwdec`); the rest stay in order.
+fn without_retired(list: &str) -> String {
+    let retired: &[&str] = if cfg!(windows) {
+        &[
+            "d3d12va",
+            "nvdec",
+            "cuda",
+            "cuda-copy",
+            "vulkan",
+            "amf",
+            "qsv",
+        ]
+    } else if cfg!(target_os = "linux") {
+        &["cuda", "cuda-copy", "vulkan"]
+    } else {
+        &[]
+    };
+    let kept: Vec<&str> = list
+        .split(',')
+        .map(str::trim)
+        .filter(|id| !retired.contains(id))
+        .collect();
+    kept.join(",")
 }
 
 /// The entries of [from] named in [keys].
@@ -228,6 +319,76 @@ fn part(from: &Map<String, Value>, keys: &[&str]) -> Map<String, Value> {
     keys.iter()
         .filter_map(|key| Some(((*key).to_owned(), from.get(*key)?.clone())))
         .collect()
+}
+
+/// Older names of block lists, of their entries and of Explore's zones, a
+/// line each of the kind, the old name and the new one (lib/block_list_renames.dart,
+/// `legacyTopicKeys`).
+const RENAMES: &str = include_str!("flutter_renames.tsv");
+
+/// `names`, a list of strings, with those of `kind` under their names now,
+/// each once. Anything else is as it was.
+fn renamed(kind: &str, names: &Value) -> Value {
+    let Some(names) = names.as_array() else {
+        return names.clone();
+    };
+    let now: HashMap<&str, &str> = RENAMES
+        .lines()
+        .filter_map(|line| {
+            line.strip_prefix(kind)?
+                .strip_prefix('\t')?
+                .split_once('\t')
+        })
+        .collect();
+    let mut seen = HashSet::new();
+    let kept = names.iter().filter_map(|name| {
+        let name = name.as_str()?;
+        let name = now.get(name).copied().unwrap_or(name);
+        seen.insert(name).then(|| Value::from(name))
+    });
+    Value::Array(kept.collect())
+}
+
+/// Explore's `zones` by half, each list of keys under the keys they have now.
+fn renamed_zones(zones: Option<&Value>) -> Option<Value> {
+    let zones = zones?;
+    let Some(halves) = zones.as_object() else {
+        return Some(zones.clone());
+    };
+    let halves = halves
+        .iter()
+        .map(|(half, keys)| (half.clone(), renamed("topic", keys)));
+    Some(Value::Object(halves.collect()))
+}
+
+/// The `filters` entry. Channels blocked by name alone were a list of their
+/// own; they are blocked channels without an id.
+fn filters(app: &Map<String, Value>) -> Map<String, Value> {
+    let mut kept = part(app, &FILTER_KEYS);
+    for (key, kind) in [
+        ("enabledGroups", "list"),
+        ("allowedGroups", "list"),
+        ("allowedMedia", "list"),
+        ("allowedEntries", "entry"),
+    ] {
+        if let Some(names) = kept.get_mut(key) {
+            *names = renamed(kind, names);
+        }
+    }
+    let names = app.get("blockedChannelNames").and_then(Value::as_array);
+    let named: Vec<Value> = names
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|name| json!({"id": "", "name": name}))
+        .collect();
+    if !named.is_empty() {
+        let channels = kept.entry("blockedChannels").or_insert_with(|| json!([]));
+        if let Some(channels) = channels.as_array_mut() {
+            channels.extend(named);
+        }
+    }
+    kept
 }
 
 /// The skin in use (`AppearanceSettings.fromJson`): the one saved, the
@@ -304,10 +465,10 @@ fn appearance(looks: &Map<String, Value>, writes: &mut Vec<(&'static str, String
 
 /// The entries `preferences.json` gives, `preferences` and `looks` aside.
 fn content(app: &Map<String, Value>, explore: &Explore, writes: &mut Vec<(&'static str, String)>) {
-    writes.push((FILTERS, Value::Object(part(app, &FILTER_KEYS)).to_string()));
+    writes.push((FILTERS, Value::Object(filters(app)).to_string()));
     let zones = json!({
-        "order": app.get("exploreOrder"),
-        "hidden": app.get("exploreHidden"),
+        "order": renamed_zones(app.get("exploreOrder")),
+        "hidden": renamed_zones(app.get("exploreHidden")),
         "custom": app.get("exploreCustomTopics"),
     });
     writes.push((EXPLORE_ZONES, zones.to_string()));
@@ -546,6 +707,30 @@ mod tests {
     }
 
     #[test]
+    fn choices_saved_under_older_names_are_brought_over() {
+        let player = json!({
+            "proxyMode": "custom",
+            "videoSync": "displayResampleVdrop",
+            "codec": "any",
+            "customOptions": {"sharpen": "1"},
+            "cacheMemoryMb": 256,
+            "secondarySubtitleLanguage": "ja",
+        });
+        let kept = preferences(Map::new(), player.as_object().unwrap().clone());
+        assert_eq!(
+            Value::Object(kept),
+            json!({
+                "proxyMode": "manual",
+                "videoSync": "display-resample-vdrop",
+                "mpvConf": "sharpen=1",
+                "strategy": "quality",
+                "cacheMemoryMb": 256,
+                "secondarySubtitleLanguageV2": "ja",
+            })
+        );
+    }
+
+    #[test]
     fn the_appearance_file_becomes_the_look_entries() {
         let dir = folder(&[(
             "appearance.json",
@@ -606,5 +791,37 @@ mod tests {
         assert_eq!(of(json!({})), "mint");
         assert_eq!(of(json!({"accentIndex": 3})), "");
         assert_eq!(of(json!({"skin": "", "skinDefault": "mint"})), "");
+    }
+
+    #[test]
+    fn channels_blocked_by_name_stay_blocked() {
+        let app = json!({"blockedChannelNames": ["A"]});
+        let kept = filters(app.as_object().expect("an object"));
+        assert_eq!(kept["blockedChannels"], json!([{"id": "", "name": "A"}]));
+    }
+
+    #[test]
+    fn old_names_and_names_blocked_alone_are_brought_over() {
+        let app = json!({
+            "blockedChannelNames": ["A"],
+            "enabledGroups": ["NXIVM", "nxivm"],
+            "allowedEntries": ["NXIVM/channel/NXIVM"],
+            "exploreHidden": {"popular": ["音乐舞蹈"]},
+        });
+        let writes = entries(app.as_object().cloned(), None, None, &EXPLORE);
+        let entry = |key: &str| -> Value {
+            let found = writes.iter().find(|(name, _)| *name == key);
+            found
+                .and_then(|(_, text)| serde_json::from_str(text).ok())
+                .unwrap_or_default()
+        };
+        let filters = entry(FILTERS);
+        assert_eq!(filters["blockedChannels"], json!([{"id": "", "name": "A"}]));
+        assert_eq!(filters["enabledGroups"], json!(["nxivm"]));
+        assert_eq!(filters["allowedEntries"], json!(["nxivm/nxivm"]));
+        assert_eq!(
+            entry(EXPLORE_ZONES)["hidden"]["popular"],
+            json!(["Music & dance"])
+        );
     }
 }

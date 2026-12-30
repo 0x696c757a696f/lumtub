@@ -109,6 +109,12 @@ fn clean_font(font: &str) -> Option<String> {
 
 /// [font] as libmpv is asked for it here for a subtitle in [language].
 fn font_for_system(font: &str, language: &str) -> String {
+    // None is kept off Windows, where it stands for the default.
+    let font = if font.is_empty() && !cfg!(windows) {
+        DEFAULT_FONT
+    } else {
+        font
+    };
     if (cfg!(target_os = "ios") || font == DEFAULT_FONT)
         && let Some(family) = crate::font_packs::cjk_family(language)
     {
@@ -143,6 +149,27 @@ fn phone_family(text: &str, language: &str) -> Option<String> {
         return None;
     }
     phone_fonts().family_for(text, language)
+}
+
+/// Whether no subtitle font draws [line], so the app has to: Android, whose
+/// libass would show boxes (`libassCantDraw`). The first subtitle's line is
+/// in its track's language, a second one shown as it is in none.
+pub(crate) fn cant_draw(line: &str, second: bool) -> bool {
+    if !cfg!(target_os = "android") || line.trim().is_empty() {
+        return false;
+    }
+    let language = if second {
+        String::new()
+    } else {
+        MAIN_TRACK
+            .read()
+            .expect("lock poisoned by a panic")
+            .0
+            .clone()
+    };
+    !phone_fonts()
+        .for_lines(&[line.to_owned()], &language, false)
+        .0
 }
 
 /// What gives a text in [language] in stretches, each with the family that
@@ -384,7 +411,7 @@ impl Style {
         self.look(
             shown_view(),
             cfg!(any(target_os = "android", target_os = "ios")),
-            SystemSettings::access().caption_scale.clamp(0.5, 3.0),
+            SystemSettings::access().caption_scale.clamp(0.25, 4.0),
         )
     }
 
@@ -496,6 +523,16 @@ impl Style {
         self.second_above(self.look_now(), main, canvas)
     }
 
+    /// `secondary-sub-pos` for a copy that holds the first subtitle too,
+    /// drawn invisible under its own lines: the two share one bottom edge
+    /// (`secondaryPosition` with `whole`).
+    pub(crate) fn under_position(&self, canvas: Canvas) -> f64 {
+        let whole = (CANVAS * canvas.tall).max(1.0);
+        let room = (whole - f64::from(self.look_now().margin)).max(1.0);
+        let lifted = room * f64::from(100 - lift_now()) / 100.0;
+        ((lifted / whole * 1000.0).floor().clamp(0.0, 1000.0)) / 10.0
+    }
+
     /// [Style::second_position] with the sizes [look].
     fn second_above(&self, look: Look, main: &str, canvas: Canvas) -> f64 {
         let whole = (CANVAS * canvas.tall).max(1.0);
@@ -596,10 +633,11 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
     let em = 32.0 * (1280.0f64 * 720.0 / (1920.0 * 1080.0)).sqrt();
     let margin = (24.0 + f64::from(100 - look.position.min(100)) * 4.0).round();
     let family = |font: &str| {
-        if font.is_empty() {
+        let face = font_for_system(font, "");
+        if face.is_empty() {
             "sans-serif".to_owned()
         } else {
-            font.to_owned()
+            face
         }
     };
     let (font, second_font) = (family(&look.font), family(&look.second_font));
@@ -664,13 +702,21 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
 /// in its own look, on a canvas as wide as the player. Its letters are
 /// [SECOND_EM] units, which `secondary-sub-scale` sizes to the player; with
 /// a libmpv that has none (`scaled` false) they are sized here.
-pub(crate) fn second_ass(cues: &[(u64, u64, &str)], language: &str, scaled: bool) -> String {
+/// [under] are the first subtitle's cues, when its lines are to make the
+/// room under the second one's.
+pub(crate) fn second_ass(
+    cues: &[(u64, u64, &str)],
+    under: &[(u64, u64, &str)],
+    language: &str,
+    scaled: bool,
+) -> String {
     let view = shown_view();
     let style = style();
     style.second_copy(
         style.look_now(),
         view.width / view.height,
         cues,
+        under,
         language,
         scaled,
         BLURRED.load(Ordering::Relaxed),
@@ -678,11 +724,13 @@ pub(crate) fn second_ass(cues: &[(u64, u64, &str)], language: &str, scaled: bool
 }
 
 impl Style {
+    #[allow(clippy::too_many_arguments)]
     fn second_copy(
         &self,
         look: Look,
         aspect: f64,
         cues: &[(u64, u64, &str)],
+        under: &[(u64, u64, &str)],
         language: &str,
         scaled: bool,
         blurred: bool,
@@ -722,16 +770,96 @@ impl Style {
             String::new()
         };
         let runs = runs_of(language, Some(font.clone()));
-        for (start, end, text) in cues {
+        let mut event = |start: u64, end: u64, text: &str| {
             out.push_str(&format!(
-                "Dialogue: 0,{},{},Default,,0,0,0,,{blur}{}\n",
-                ass_stamp(*start),
-                ass_stamp(*end),
-                ass_text(text, room, &font, &runs)
+                "Dialogue: 0,{},{},Default,,0,0,0,,{text}\n",
+                ass_stamp(start),
+                ass_stamp(end),
             ));
+        };
+        let second = |text: &str| format!("{blur}{}", ass_text(text, room, &font, &runs));
+        if under.is_empty() {
+            for (start, end, text) in cues {
+                event(*start, *end, &second(text));
+            }
+            return out;
+        }
+        // libass makes the room itself, in the fonts it really draws with:
+        // the first subtitle's lines go under these, invisible.
+        let (main_language, phone) = MAIN_TRACK.read().expect("lock poisoned by a panic").clone();
+        let main_font = self.main_font();
+        let main_runs = runs_of(&main_language, phone);
+        let main_room = libass_layout::room_ems(look.em * self.scale, across / CANVAS).floor();
+        let main_tag = format!(
+            "{{\\alpha&HFF&\\fn{}\\fs{:.2}\\b{}}}",
+            main_font.replace([',', '{', '}', '\\'], " "),
+            unit * self.scale * line_ems(&main_font),
+            u8::from(self.bold),
+        );
+        // The room between the two, as a line that tall.
+        let gap = format!("{{\\alpha&HFF&\\fs{:.2}}}\\h", unit * 6.0 / 32.0);
+        let seconds: Vec<_> = cues.iter().map(|c| (c.0, c.1, second(c.2))).collect();
+        let mains: Vec<_> = under
+            .iter()
+            .map(|c| (c.0, c.1, ass_text(c.2, main_room, &main_font, &main_runs)))
+            .collect();
+        for (start, end, above, below) in stretches(&seconds, &mains) {
+            if below.is_empty() {
+                event(start, end, &above);
+            } else {
+                event(start, end, &format!("{above}\\N{gap}\\N{main_tag}{below}"));
+            }
         }
         out
     }
+}
+
+/// The most cues of one list shown at once.
+const AT_ONCE: usize = 8;
+
+/// Each stretch of time in which the same lines of [above] show, with them
+/// and those of [below] then, so that libass never stacks two events of one
+/// file on each other. A later cue goes on top.
+fn stretches(
+    above: &[(u64, u64, String)],
+    below: &[(u64, u64, String)],
+) -> Vec<(u64, u64, String, String)> {
+    let mut times: Vec<u64> = above.iter().chain(below).flat_map(|c| [c.0, c.1]).collect();
+    times.sort_unstable();
+    times.dedup();
+    let showing = |cues: &[(u64, u64, String)]| {
+        let mut order: Vec<usize> = (0..cues.len()).collect();
+        order.sort_by_key(|&i| cues[i].0);
+        order
+    };
+    let (orders, lists) = ([showing(above), showing(below)], [above, below]);
+    let mut next = [0, 0];
+    let mut on: [Vec<usize>; 2] = Default::default();
+    let mut out: Vec<(u64, u64, String, String)> = Vec::new();
+    for pair in times.windows(2) {
+        let (from, to) = (pair[0], pair[1]);
+        let texts = [0, 1].map(|side| {
+            let (list, order) = (lists[side], &orders[side]);
+            on[side].retain(|&i| list[i].1 > from);
+            while let Some(&i) = order.get(next[side]).filter(|&&i| list[i].0 <= from) {
+                next[side] += 1;
+                if list[i].1 > from && on[side].len() < AT_ONCE {
+                    on[side].push(i);
+                }
+            }
+            let lines: Vec<&str> = on[side].iter().rev().map(|&i| list[i].2.as_str()).collect();
+            lines.join("\\N")
+        });
+        let [top, bottom] = texts;
+        if top.is_empty() {
+            continue;
+        }
+        match out.last_mut() {
+            Some(last) if last.1 == from && last.2 == top && last.3 == bottom => last.1 = to,
+            _ => out.push((from, to, top, bottom)),
+        }
+    }
+    out
 }
 
 const STYLE_FORMAT: &str = "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding";
@@ -922,7 +1050,7 @@ impl SubtitleStyle {
             height,
             small,
             cfg!(any(target_os = "android", target_os = "ios")),
-            SystemSettings::access().caption_scale.clamp(0.5, 3.0),
+            SystemSettings::access().caption_scale.clamp(0.25, 4.0),
         )
     }
 
@@ -932,7 +1060,14 @@ impl SubtitleStyle {
         if cfg!(any(target_os = "android", target_os = "ios")) {
             return font;
         }
-        font_for_system(&font, &language)
+        // No font asked for, in a CJK language: that language's own face.
+        let cjk = ["ja", "ko", "zh"].iter().any(|l| language.starts_with(l));
+        let font = if font.is_empty() && cjk {
+            DEFAULT_FONT
+        } else {
+            &font
+        };
+        font_for_system(font, &language)
     }
 
     /// Libmpv draws the subtitles ([on]) or the app does.
@@ -1014,6 +1149,13 @@ mod tests {
         );
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn no_font_in_japanese_takes_a_japanese_face() {
+        let face = SubtitleStyle::face(String::new(), "ja".into());
+        assert_ne!(face, "sans-serif");
+    }
+
     #[test]
     fn the_second_subtitle_s_copy_has_its_own_colour_and_size() {
         let style = Style::default();
@@ -1023,6 +1165,7 @@ mod tests {
             look,
             16.0 / 9.0,
             &[(1000, 2500, "a {b}\nc")],
+            &[],
             "",
             true,
             false,
@@ -1035,7 +1178,7 @@ mod tests {
         assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
         let options = style.options();
         assert!(options.contains(&("secondary-sub-ass-override", "scale".to_string())));
-        let blurred = style.second_copy(look, 1.0, &[(0, 1, "a")], "", true, true);
+        let blurred = style.second_copy(look, 1.0, &[(0, 1, "a")], &[], "", true, true);
         assert!(blurred.contains(&format!(",,{{\\bord0\\shad0\\blur{:.1}}}a\n", size * 0.25)));
     }
 
@@ -1111,7 +1254,11 @@ mod tests {
         assert!(Style::of("", 1.0, 0.0, 1.0, 101.0, 3.0, false, false).is_none());
         let boxed = Style::of("", 1.0, 0.0, 1.0, 100.0, 3.0, true, false).expect("offered");
         let options = boxed.options();
-        assert!(options.contains(&("sub-font", "sans-serif".to_string())));
+        assert!(
+            options
+                .iter()
+                .any(|(name, font)| *name == "sub-font" && !font.is_empty())
+        );
         assert!(options.contains(&("sub-border-style", "background-box".to_string())));
     }
 
@@ -1163,7 +1310,7 @@ mod tests {
             ..Style::default()
         };
         let look = style.look(View::default(), false, 1.0);
-        let ass = style.second_copy(look, 16.0 / 9.0, &[(0, 1, "a")], "", false, false);
+        let ass = style.second_copy(look, 16.0 / 9.0, &[(0, 1, "a")], &[], "", false, false);
         let size = look.em / 1.6 * 0.9 * line_ems(&font_for_system(DEFAULT_FONT, ""));
         assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
     }
@@ -1212,5 +1359,29 @@ mod tests {
         let tall = View::new(400.0, 800.0, 16.0 / 9.0, false).expect("a view");
         assert_eq!(tall.lift(60.0), 8);
         assert_eq!(tall.lift(400.0), 50);
+    }
+
+    #[test]
+    fn the_first_subtitle_makes_room_under_the_second() {
+        let style = Style::default();
+        let look = style.look(View::default(), false, 1.0);
+        let ass = style.second_copy(
+            look,
+            16.0 / 9.0,
+            &[(1000, 3000, "second")],
+            &[(2000, 4000, "first")],
+            "",
+            true,
+            false,
+        );
+        // Alone while the first says nothing, then above its unseen line;
+        // nothing of the first's shows by itself.
+        assert!(
+            ass.contains("0:00:01.00,0:00:02.00,Default,,0,0,0,,second\n"),
+            "{ass}"
+        );
+        assert!(ass.contains("0:00:02.00,0:00:03.00,Default,,0,0,0,,second\\N{\\alpha&HFF&"));
+        assert!(ass.contains("first\n"), "{ass}");
+        assert!(!ass.contains("0:00:03.00,0:00:04.00"), "{ass}");
     }
 }

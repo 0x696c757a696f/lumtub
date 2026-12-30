@@ -78,6 +78,18 @@ pub(crate) fn open(addresses: &Addresses, use_relay: bool, use_split: bool) -> O
         user_agent: addresses.user_agent.clone(),
         proxy: addresses.proxy.clone(),
     };
+    // Nothing else can play one, so the relay is not left out of it.
+    let ended = addresses.ended.as_ref().zip(RELAY.as_ref());
+    if let Some(video) = ended.and_then(|(e, relay)| playback_relay::open_ended(relay, e, &via)) {
+        return Opening {
+            video,
+            audio: None,
+            user_agent: addresses.user_agent.clone(),
+            proxy: None,
+            relayed: true,
+            split: false,
+        };
+    }
     let served = relay.and_then(|relay| {
         playback_relay::files(relay, &addresses.video, addresses.audio.as_deref(), &via)
     });

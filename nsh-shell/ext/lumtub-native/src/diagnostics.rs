@@ -65,7 +65,16 @@ fn trace(body: &str) -> Option<(String, String)> {
 
 /// GETs [url] with [headers] within [TIMEOUT]: the status and the body.
 async fn get(url: &str, headers: &[(&str, &str)]) -> Result<(u16, Vec<u8>), String> {
-    let mut request = http::client().get(url);
+    get_with(&http::client(), url, headers).await
+}
+
+/// [get] through `client`.
+async fn get_with(
+    client: &reqwest::Client,
+    url: &str,
+    headers: &[(&str, &str)],
+) -> Result<(u16, Vec<u8>), String> {
+    let mut request = client.get(url);
     for (key, value) in headers {
         request = request.header(*key, *value);
     }
@@ -79,6 +88,74 @@ async fn get(url: &str, headers: &[(&str, &str)]) -> Result<(u16, Vec<u8>), Stri
     })
     .await
     .map_err(|_| "timed out".to_owned())?
+}
+
+/// A client that goes the way libmpv and the pictures do: through
+/// `proxy`, its `http-proxy`. None when the address does not read.
+fn player_client(proxy: Option<&str>) -> Option<reqwest::Client> {
+    let builder = reqwest::Client::builder().connect_timeout(Duration::from_secs(8));
+    let builder = match proxy {
+        Some(address) if !address.is_empty() => builder.proxy(reqwest::Proxy::all(address).ok()?),
+        Some(_) => builder.no_proxy(),
+        None => builder,
+    };
+    lumtub_net::tls::apply(builder, lumtub_net::tls::current())
+        .build()
+        .ok()
+}
+
+/// How the player's way is shown: direct, the proxy, or the SOCKS bridge.
+fn player_route(endpoint: Option<&str>, proxy: Option<&str>) -> String {
+    let Some(endpoint) = endpoint.filter(|e| !e.is_empty()) else {
+        return message("Direct", &[]);
+    };
+    let endpoint = endpoint.rsplit('@').next().unwrap_or(endpoint);
+    let shown = proxy.map(proxy::redacted).unwrap_or_default();
+    if proxy.is_some_and(|p| p.starts_with("socks")) {
+        message("Local bridge {0} to {1}", &[endpoint, &shown])
+    } else {
+        message("Proxy {0}", &[&shown])
+    }
+}
+
+/// The exit address in a trace request's outcome, as a check.
+fn exit_check(
+    name: &str,
+    answer: Result<(u16, Vec<u8>), String>,
+    ms: u128,
+    route: &str,
+) -> (NetworkCheck, Option<String>) {
+    let (ok, detail, ip) = match answer {
+        Ok((_, body)) => match trace(&String::from_utf8_lossy(&body)) {
+            Some((ip, country)) => {
+                let detail = if country.is_empty() {
+                    ip.clone()
+                } else {
+                    format!("{ip} · {country}")
+                };
+                (true, detail, Some(ip))
+            }
+            None => (false, message("No address in the answer", &[]), None),
+        },
+        Err(e) => (false, plain_error(&e), None),
+    };
+    (check(name, ok, Some(ms), route, detail), ip)
+}
+
+/// What the running check has found so far, shown while the rest go on.
+static SOFAR: std::sync::Mutex<Vec<NetworkCheck>> = std::sync::Mutex::new(Vec::new());
+
+#[derive(Default)]
+struct Checks(Vec<NetworkCheck>);
+
+impl Checks {
+    fn push(&mut self, check: NetworkCheck) {
+        self.0.push(check);
+        SOFAR
+            .lock()
+            .expect("lock poisoned by a panic")
+            .clone_from(&self.0);
+    }
 }
 
 /// The checks, one after another.
@@ -99,7 +176,8 @@ async fn run() -> Vec<NetworkCheck> {
         Some(a) => message("Proxy {0}", &[&proxy::redacted(a)]),
         None => message("System proxy as yt-dlp finds it", &[]),
     };
-    let mut checks = Vec::new();
+    SOFAR.lock().expect("lock poisoned by a panic").clear();
+    let mut checks = Checks::default();
 
     // The proxy first: when it is down, everything after fails through it.
     if let Some(address) = &address {
@@ -163,38 +241,43 @@ async fn run() -> Vec<NetworkCheck> {
         }
     }
 
+    let player = player_client(route.mpv.as_deref());
+    let player_way = player_route(route.mpv.as_deref(), address.as_deref());
+    let trace_url = "https://www.cloudflare.com/cdn-cgi/trace";
     let start = Instant::now();
-    let exit = get("https://www.cloudflare.com/cdn-cgi/trace", &[]).await;
-    let ms = Some(start.elapsed().as_millis());
-    checks.push(match exit {
-        Ok((_, body)) => match trace(&String::from_utf8_lossy(&body)) {
-            Some((ip, country)) => check(
-                "Exit address of app requests",
-                true,
-                ms,
-                &app_route,
-                if country.is_empty() {
-                    ip
-                } else {
-                    format!("{ip} · {country}")
-                },
-            ),
-            None => check(
-                "Exit address of app requests",
+    let answer = get(trace_url, &[]).await;
+    let (app_exit, app_ip) = exit_check(
+        "Exit address of app requests",
+        answer,
+        start.elapsed().as_millis(),
+        &app_route,
+    );
+    checks.push(app_exit);
+    if let Some(player) = &player {
+        let start = Instant::now();
+        let answer = get_with(player, trace_url, &[]).await;
+        let (check_, ip) = exit_check(
+            "Exit address of the player and pictures",
+            answer,
+            start.elapsed().as_millis(),
+            &player_way,
+        );
+        checks.push(check_);
+        if let (Some(a), Some(b)) = (&app_ip, &ip)
+            && a != b
+        {
+            checks.push(check(
+                "Exit addresses",
                 false,
-                ms,
-                &app_route,
-                message("No address in the answer", &[]),
-            ),
-        },
-        Err(e) => check(
-            "Exit address of app requests",
-            false,
-            ms,
-            &app_route,
-            plain_error(&e),
-        ),
-    });
+                None,
+                "",
+                message(
+                    "App requests and the player come out at different addresses, so YouTube may see two users",
+                    &[],
+                ),
+            ));
+        }
+    }
 
     if let Some(url) = &dns {
         let host = url.split('/').nth(2).unwrap_or("").to_owned();
@@ -246,10 +329,10 @@ async fn run() -> Vec<NetworkCheck> {
     let (width, height) = stream::screen();
     let settings = stream::settings(width, height, 0);
     let start = Instant::now();
-    let player = crate::youtube::innertube("player", &headers, &quick::request(TEST_VIDEO)).await;
+    let answer = crate::youtube::innertube("player", &headers, &quick::request(TEST_VIDEO)).await;
     let ms = Some(start.elapsed().as_millis());
-    match player {
-        Ok(player) => {
+    match answer {
+        Ok(answer) => {
             checks.push(check(
                 "YouTube API",
                 true,
@@ -257,7 +340,7 @@ async fn run() -> Vec<NetworkCheck> {
                 &app_route,
                 "HTTP 200".into(),
             ));
-            let quick = stream::from_player(&player, &settings).is_some();
+            let quick = stream::from_player(&answer, &settings).is_some();
             checks.push(check(
                 "Quick start",
                 quick,
@@ -336,32 +419,30 @@ async fn run() -> Vec<NetworkCheck> {
                 .and_then(|i| i["http_headers"]["User-Agent"].as_str())
                 .unwrap_or("")
                 .to_owned();
-            let start = Instant::now();
-            let got = get(
-                &url,
-                &[("Range", "bytes=0-1048575"), ("User-Agent", &agent)],
-            )
-            .await;
-            let ms = start.elapsed().as_millis();
-            checks.push(match got {
-                Ok((status, body)) => check(
-                    "Video servers",
-                    status == 200 || status == 206,
-                    Some(ms),
-                    &app_route,
-                    format!(
-                        "HTTP {status} · {host} · {:.1} MB/s",
-                        body.len() as f64 / 1_048_576.0 / (ms.max(1) as f64 / 1000.0)
+            let headers = [("Range", "bytes=0-1048575"), ("User-Agent", agent.as_str())];
+            let ways = [
+                ("Video servers (relay)", Some(http::client()), &app_route),
+                ("Video servers (player)", player.clone(), &player_way),
+            ];
+            for (name, client, way) in ways {
+                let Some(client) = client else { continue };
+                let start = Instant::now();
+                let got = get_with(&client, &url, &headers).await;
+                let ms = start.elapsed().as_millis();
+                checks.push(match got {
+                    Ok((status, body)) => check(
+                        name,
+                        status == 200 || status == 206,
+                        Some(ms),
+                        way,
+                        format!(
+                            "HTTP {status} · {host} · {:.1} MB/s",
+                            body.len() as f64 / 1_048_576.0 / (ms.max(1) as f64 / 1000.0)
+                        ),
                     ),
-                ),
-                Err(e) => check(
-                    "Video servers",
-                    false,
-                    Some(ms),
-                    &app_route,
-                    plain_error(&e),
-                ),
-            });
+                    Err(e) => check(name, false, Some(ms), way, plain_error(&e)),
+                });
+            }
         }
     }
 
@@ -411,7 +492,8 @@ async fn run() -> Vec<NetworkCheck> {
     }
 
     let start = Instant::now();
-    let picture = get(
+    let picture = get_with(
+        &player.unwrap_or_else(http::client),
         &format!("https://i.ytimg.com/vi/{TEST_VIDEO}/mqdefault.jpg"),
         &[],
     )
@@ -422,17 +504,17 @@ async fn run() -> Vec<NetworkCheck> {
             "Thumbnails",
             status == 200 && !body.is_empty(),
             ms,
-            &app_route,
+            &player_way,
             format!("{} KB", body.len() >> 10),
         ),
-        Err(e) => check("Thumbnails", false, ms, &app_route, plain_error(&e)),
+        Err(e) => check("Thumbnails", false, ms, &player_way, plain_error(&e)),
     });
     crate::app_info!(
         "network check: {} of {} passed",
-        checks.iter().filter(|c| c.ok || c.skipped).count(),
-        checks.len()
+        checks.0.iter().filter(|c| c.ok || c.skipped).count(),
+        checks.0.len()
     );
-    checks
+    checks.0
 }
 
 /// The network check.
@@ -444,6 +526,11 @@ impl Diagnostics {
     /// Tries each kind of request in turn.
     pub async fn network() -> Result<Vec<NetworkCheck>, String> {
         on_core(async { Ok(run().await) }).await
+    }
+
+    /// What [network](Self::network) has found so far.
+    pub fn network_so_far() -> Vec<NetworkCheck> {
+        SOFAR.lock().expect("lock poisoned by a panic").clone()
     }
 
     /// Begins the playback test; `None` while one is running.
@@ -481,6 +568,11 @@ impl Diagnostics {
         crate::playback_test::resident_mb() as f64
     }
 
+    /// The processor's cores, for a copied report.
+    pub fn cpu_cores() -> f64 {
+        std::thread::available_parallelism().map_or(0.0, |n| n.get() as f64)
+    }
+
     /// [text] as it may be copied and sent to someone else.
     pub fn shareable(text: String) -> String {
         lumtub_platform::redact::redact_for_sharing(&text)
@@ -496,6 +588,16 @@ mod tests {
         let body = "fl=1\nh=www.cloudflare.com\nip=203.0.113.7\nloc=DE\n";
         assert_eq!(trace(body), Some(("203.0.113.7".into(), "DE".into())));
         assert_eq!(trace("nothing"), None);
+    }
+
+    #[test]
+    fn the_player_way_is_named_without_the_password() {
+        assert_eq!(player_route(None, None), "Direct");
+        let way = crate::youtube::plain(&player_route(
+            Some("http://127.0.0.1:5"),
+            Some("socks5://u:secret@h:1"),
+        ));
+        assert!(!way.contains("secret"));
     }
 
     #[test]

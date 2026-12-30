@@ -25,7 +25,12 @@ finish-args:
   - --own-name=org.mpris.MediaPlayer2.lumtub.*
   # The app's own name, which is not a formal release's id
   - --own-name=io.github.lumtub.nsh
-  # Keeping the window on top on KDE Plasma
+  # The tray icon
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Keeping the screen awake while a video plays
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.gnome.SessionManager
+  # Keeping the window on top and minimize to tray on KDE Plasma
   - --talk-name=org.kde.KWin
   # The sign-in is kept in the desktop's keyring
   - --talk-name=org.freedesktop.secrets

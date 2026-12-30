@@ -145,6 +145,17 @@ export function PitchDemo(props: {
         backgroundImage: `linear-gradient(135deg, ${tint('poster-start')}, ${tint('poster-middle')} 55%, ${tint('poster-end')})`,
       }}
     >
+      {/* The accent's glow at the top right. */}
+      <View
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 0,
+          width: '60%',
+          height: '70%',
+          backgroundImage: `radial-gradient(farthest-side at top right, ${tint('primary', 0.35)}, ${tint('primary', 0)})`,
+        }}
+      />
       <View
         style={{
           position: 'absolute',
@@ -212,6 +223,10 @@ export function PitchDemo(props: {
           </View>
         </View>
       </GlassCard>
+      {/* Points from the card to the word's line. */}
+      <View style={{marginVertical: -space.sm}}>
+        <Icon name="caretDown" fill size={20} color={tint('video', 0.58)} />
+      </View>
       <View
         style={{
           paddingHorizontal: space.md,

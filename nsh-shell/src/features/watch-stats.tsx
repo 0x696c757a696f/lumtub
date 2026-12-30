@@ -5,6 +5,7 @@ import {navigate} from '../app/nav';
 import {recordHistory} from '../app/preferences';
 import {flushWatchTime} from '../app/watch-time';
 import {
+  smoothWheel,
   Button,
   confirm,
   PageBar,
@@ -108,6 +109,7 @@ export function WatchStatsPage() {
         }
       />
       <Scroll
+        smoothWheel={smoothWheel()}
         style={{flex: 1}}
         contentStyle={{
           paddingHorizontal: space.lg,

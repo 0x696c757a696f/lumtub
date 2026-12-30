@@ -4,6 +4,8 @@
 
 import './src/fonts';
 import {
+  cleanup,
+  computed,
   effect,
   keymap,
   lifecycle,
@@ -22,6 +24,8 @@ import {
   Diagnostics,
   FlutterImport,
   Formats,
+  GraphicsCard,
+  LocalFiles,
   Logs,
   Phone,
   Playback,
@@ -37,17 +41,20 @@ import {
   aiFilter,
   audioDescription,
   dubLanguage,
+  learningMode,
   logLevel,
+  preferencesRead,
   miniPlayer,
   startPreferences,
   subtitlesByService,
 } from './src/app/preferences';
-import {lightsOff} from './src/app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from './src/app/form';
 import {language, startLanguage} from './src/app/l10n';
 import {
   back,
+  framedLayout,
   navigate,
+  overWatch,
   page,
   playerLayout,
   playing,
@@ -67,12 +74,20 @@ import {NotificationsDialog} from './src/features/notifications';
 import {MINI_BAR, WatchPage, type WatchTarget} from './src/features/watch';
 import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
 import {EdgeSwipe} from './src/shell/EdgeSwipe';
+import {wheelBack} from './src/app/wheel-back';
 import {PageStack} from './src/shell/PageStack';
 import {SaidSnack} from './src/shell/SaidSnack';
 import {StatusBar} from './src/shell/StatusBar';
 import {PeekingBar} from './src/shell/PeekingBar';
 import {TopBar} from './src/shell/TopBar';
-import {menuBarKeys, ResizeEdges, WindowBars} from './src/shell/WindowBars';
+import {
+  barsHeight,
+  menuBarKeys,
+  ownTitle,
+  pressedAt,
+  ResizeEdges,
+  WindowBars,
+} from './src/shell/WindowBars';
 import {HistoryPage} from './src/features/history';
 import {SettingsPage} from './src/features/settings';
 import {SkinsPage} from './src/features/skins';
@@ -85,6 +100,7 @@ import {VocabularyPage} from './src/features/vocabulary';
 import {CollectionsPage} from './src/features/wander-collections';
 import {PoolPage} from './src/features/wander-pool';
 import {WatchStatsPage} from './src/features/watch-stats';
+import {LicensesPage} from './src/features/licenses';
 import {LogsPage} from './src/features/logs';
 import {SupportPage} from './src/features/support';
 import {ChannelView, SubscriptionsPage} from './src/features/channel';
@@ -99,6 +115,7 @@ import {appVersion, startUpdates} from './src/app/updates';
 import {watchDownloads} from './src/app/download-toast';
 import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
+import {sleepLearning} from './src/app/learning';
 import {startSync} from './src/app/sync';
 import {startNotInterested} from './src/app/not-interested';
 import {keepForYou, startForYou} from './src/app/for-you';
@@ -111,6 +128,7 @@ import {startExploreFilters} from './src/app/explore-filters';
 import {startExploreZones} from './src/app/explore-zones';
 import {
   darkWatchPage,
+  lowResource,
   navigationStyle,
   RAIL_MIN_WIDTH,
   showStatusBar,
@@ -133,6 +151,8 @@ import {openVideo} from './src/app/queue';
 import {notePress} from './src/app/tap-origin';
 import {VideoMenuItems} from './src/features/video-menu';
 import {
+  expanding,
+  moving,
   Dark,
   glassThinning,
   Guarded,
@@ -140,6 +160,7 @@ import {
   Surface,
   videoMenu,
 } from './src/ui';
+import {EASE_POINTS} from './src/app/motion';
 import {bindShortcuts, recordingKey} from './src/app/shortcuts';
 import {followTitleSettings} from './src/app/titles';
 import {
@@ -249,6 +270,9 @@ function PageBody(props: {page: () => Page; railed: () => boolean}) {
       <If when={is('logs')}>
         <LogsPage />
       </If>
+      <If when={is('licenses')}>
+        <LicensesPage />
+      </If>
       <If when={is('support')}>
         <SupportPage />
       </If>
@@ -306,6 +330,7 @@ function App() {
   if (win) useTray(win);
   Application.on('quit', () => {
     Playback.hush();
+    Logs.endRun();
     return keepForYou();
   });
   const bench = Bench.video();
@@ -318,8 +343,19 @@ function App() {
   const languageKnown = tvKnown.then(startLanguage);
   void languageKnown.then(startAppearance);
   void tvKnown.then(startPreferences);
+  if (platform.os === 'windows') void carried.then(() => GraphicsCard.adopt());
   startTvKeys();
-  effect(() => Logs.setLevel(logLevel()));
+  // Not before the settings are read: the default would turn a log that
+  // was off on again for the start.
+  const levelKnown = signal(false);
+  void preferencesRead.then(() => levelKnown.set(true));
+  effect(() => {
+    if (levelKnown()) Logs.setLevel(logLevel());
+  });
+  void preferencesRead.then(() => LocalFiles.tidyPictures());
+  effect(() => {
+    if (!learningMode()) sleepLearning();
+  });
   effect(() => void Formats.setDub(dubLanguage(language())));
   effect(() => Formats.setDescribed(audioDescription()));
   effect(() => Subtitles.setByService(subtitlesByService()));
@@ -375,13 +411,23 @@ function App() {
       const now = lifecycle();
       if (now === was) return;
       was = now;
+      Phone.appHidden(now === 'background');
       Logs.write('info', `App ${now}`);
     });
   }
 
+  // The highest refresh rate the phone has (90, 120 Hz) while the app is
+  // looked at; the system's choice in Low resource mode.
+  if (platform.os === 'android')
+    effect(() => {
+      if (lifecycle() === 'active') Phone.smoothScreen(!lowResource());
+    });
+
   keymap.bind({
     f5: refreshPage,
     'mod+r': refreshPage,
+    // Shown beside Settings in the menu bar.
+    'mod+,': () => navigate({name: 'settings'}),
     'ctrl+shift+g': () =>
       navigate(page().name === 'gallery' ? {name: 'home'} : {name: 'gallery'}),
   });
@@ -395,7 +441,7 @@ function App() {
         is('watch') &&
         (playerLayout() === 'fill' || playerLayout() === 'pip')
       ) {
-        playerLayout.set('normal');
+        playerLayout.set(framedLayout());
         if (win.state()?.mode === 'fullScreen') win.setMode('normal');
       } else back();
     },
@@ -431,10 +477,9 @@ function App() {
       const now = playing();
       if (target) {
         if (!now || !sameVideo(now, target)) playing.set(target);
+        if (playerLayout() === 'normal') playerLayout.set(framedLayout());
       } else {
-        if (!miniPlayer()) close();
-        // The page around the mini player stays lit.
-        lightsOff.set(false);
+        if (!miniPlayer() && !overWatch()) close();
         if (playerLayout() !== 'normal') playerLayout.set('normal');
       }
     });
@@ -450,6 +495,20 @@ function App() {
    * frame around it. */
   const filling = () =>
     is('watch') && (playerLayout() === 'fill' || playerLayout() === 'pip');
+  /** The frame round the watch page. When the video takes its room or gives
+   * it back, the bars fade and the page moves over 300 ms
+   * (`AnimatedVisibility`); a change of page does not. */
+  let framed = '';
+  const frame = computed(() => {
+    const bars = !filling();
+    const rail =
+      bars &&
+      !(is('watch') && (playerLayout() === 'theater' || watchHidesRail()));
+    const now = is('watch') ? `${bars}|${rail}` : '';
+    if (now && framed && now !== framed) expanding(300, EASE_POINTS, true);
+    framed = now;
+    return {bars, rail};
+  });
   /** Theater mode gives the video the top bar's room too, where a mouse
    * can bring it back at the window's top edge (`peekTopBar`). */
   const peeks = () =>
@@ -459,7 +518,24 @@ function App() {
   const watchingOnPhone = () => is('watch') && watchesLikePhone();
   /** A phone's mini player is a bar across the bottom, above which the
    * page ends. */
-  const miniBar = () => playing() !== undefined && !is('watch') && isPhone();
+  const miniBar = () =>
+    playing() !== undefined && !is('watch') && !unseen() && isPhone();
+  /** Settings over the watch page with the mini player off: the video goes
+   * on behind it, out of sight. */
+  const unseen = () => !miniPlayer() && overWatch();
+  // Filling the window takes the system's title bar away too, where the
+  // app draws none of its own (`_useCustomFrame(ownTitleBar || filling)`).
+  if (!touchFirst && win) {
+    effect(() => {
+      if (!(is('watch') && playerLayout() === 'fill') || ownTitle()) return;
+      win.set(
+        platform.os === 'macos'
+          ? {titleBar: {style: 'hidden'}}
+          : {frame: 'none'},
+      );
+      cleanup(() => win.set({frame: 'default', titleBar: {style: 'default'}}));
+    });
+  }
   // Android's back: past the dialogs (NSH closes the top one), out of
   // the video filling the screen, then through the pages; on the first
   // page the app goes to the background, as Home does, so a video goes
@@ -507,9 +583,11 @@ function App() {
     navigationStyle() === 'rail' ||
     (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
   /** A skin's tabs under the top bar take the bottom bar's place. */
+  /** A change of theme or skin fades the page's colours (`ThemeCrossFade`). */
+  const fade = () => moving('transition-colors duration-250');
   const tabsOnTop = () => !railed() && !tv() && token('tabs-top') === 1;
   const tabsUnder = () =>
-    !railed() && !tv() && !filling() && !watchingOnPhone() && !tabsOnTop();
+    !railed() && !tv() && frame().bars && !watchingOnPhone() && !tabsOnTop();
   /** The bottom bar's height with the gesture bar under it. */
   const tabsHeight = signal(0);
   effect(() => {
@@ -534,13 +612,18 @@ function App() {
       {...(touchFirst ? {} : menuBarKeys)}
       onFocusIn={() => focusWithin(true)}
       onFocusOut={() => focusWithin(false)}
-      onTouchStartCapture={notePress}
+      onTouchStartCapture={e => {
+        notePress(e);
+        pressedAt(e.pageY, barsHeight());
+      }}
       onLayout={e => windowWidth.set(e.bounds.size.width)}
+      // The player takes sideways swipes on the watch page.
+      onWheel={touchFirst || is('watch') ? undefined : wheelBack}
     >
       <EdgeSwipe follows={() => playing() === undefined}>
         <Surface
           part="window"
-          class="bg-background"
+          class={`bg-background ${fade()}`}
           style={{
             flex: 1,
             // Below the status bar and the camera's cutout; the sides and
@@ -575,11 +658,14 @@ function App() {
                 else={
                   <Surface
                     part="window"
-                    class="bg-background"
+                    class={`bg-background ${fade()}`}
                     style={{flex: 1}}
                   >
                     <SkinDecorations above={false} />
-                    <View style={{flex: 1, backgroundColor: veiled()}} />
+                    <View
+                      class={fade()}
+                      style={{flex: 1, backgroundColor: veiled()}}
+                    />
                   </Surface>
                 }
               >
@@ -593,7 +679,7 @@ function App() {
             )}
             shell={pages => (
               <>
-                <If when={!filling() && !watchingOnPhone() && !tv()}>
+                <If when={frame().bars && !watchingOnPhone() && !tv()}>
                   <View style={{zIndex: peeks() ? 1 : 0}}>
                     <PeekingBar peeks={peeks()}>
                       <TopBar />
@@ -609,14 +695,7 @@ function App() {
                 <View style={{flex: 1, flexDirection: 'row'}}>
                   <If
                     when={
-                      railed() &&
-                      !tv() &&
-                      !filling() &&
-                      !watchingOnPhone() &&
-                      !(
-                        is('watch') &&
-                        (playerLayout() === 'theater' || watchHidesRail())
-                      )
+                      frame().rail && railed() && !tv() && !watchingOnPhone()
                     }
                   >
                     <View>
@@ -627,6 +706,7 @@ function App() {
                     </View>
                   </If>
                   <View
+                    class={fade()}
                     onLayout={e =>
                       layPageArea(e.bounds.size.width, e.bounds.size.height)
                     }
@@ -654,6 +734,7 @@ function App() {
                         <WatchPage
                           target={target()}
                           mini={!is('watch')}
+                          hidden={unseen()}
                           onOpen={open}
                           onExpand={() => expand(target())}
                           onClose={close}
@@ -665,7 +746,7 @@ function App() {
                     <TvNav onSearch={openTvSearch} />
                   </If>
                 </View>
-                <If when={!filling() && showStatusBar() && !touchFirst}>
+                <If when={frame().bars && showStatusBar() && !touchFirst}>
                   <View>
                     <StatusBar />
                     <If when={is('watch')}>

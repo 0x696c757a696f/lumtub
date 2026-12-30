@@ -1,4 +1,5 @@
 import {type JSX, Text, View, type ViewStyle} from 'nsh';
+import {Grow} from './Reveal';
 import {Icon} from './Icon';
 import type {IconName} from './icons';
 import {RippleButton} from './Ripple';
@@ -161,7 +162,8 @@ export function Meter(props: {
       class="bg-foreground/8"
       style={{height: height(), borderRadius: height() / 2, overflow: 'hidden'}}
     >
-      <View
+      <Grow
+        across
         class={props.color ? undefined : 'bg-primary'}
         style={{
           width: `${Math.round(Math.min(1, Math.max(0, props.value)) * 100)}%`,

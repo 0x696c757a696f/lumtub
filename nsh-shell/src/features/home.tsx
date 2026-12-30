@@ -1,5 +1,7 @@
+import {formatAgo} from '../app/ago';
 import {
   computed,
+  createMotion,
   effect,
   type JSX,
   Scroll,
@@ -24,8 +26,11 @@ import {stillListed} from '../app/filters';
 import {touchFirst} from '../app/form';
 import {focusSearch} from '../shell/TopBar';
 import {forget, history} from '../app/history';
-import {language, tr, trMessage} from '../app/l10n';
-import {navigate} from '../app/nav';
+import {keyNames, language, tr, trMessage} from '../app/l10n';
+import {navigate, page as shown} from '../app/nav';
+import {follows} from '../app/follows';
+import {FAVORITES, playlist} from '../app/playlists';
+import {searches} from '../app/searches';
 import {dismiss, notInterested} from '../app/not-interested';
 import {
   focusHome,
@@ -35,18 +40,21 @@ import {
   homeContinue,
   homeFeed,
   homeRecent,
+  recordHistory,
   useSwitch,
 } from '../app/preferences';
 import {forget as forgetProgress, resumeAt} from '../app/progress';
 import {
   Button,
   display,
+  motionReduced,
   Notice,
   space,
   type,
   VideoGrid,
   VideoShelf,
   Thumbnail,
+  smoothWheel,
 } from '../ui';
 import {tvFocusedVideo} from '../ui/TvVideoCard';
 import {age, audience, readReason, ReasonTag} from '../ui/VideoCard';
@@ -56,8 +64,6 @@ import {Feed, PagedList} from './feed';
 
 /** Each run's home feed starts somewhere else in the topics. */
 const seed = Math.floor(Date.now() / 1000) % 100_000;
-/** The most videos looked through for unfinished ones. */
-const LOOK_BACK = 200;
 
 /** "For you" (lib/app/home_feed.dart): picked on this device from the
  * history, Favorites, the followed channels and what YouTube suggests next
@@ -190,8 +196,22 @@ function TvHero(props: {first: VideoSummary}) {
       .filter(part => part)
       .join(' · ');
   const picture = (TV.heroHeight * 16) / 9;
+  // Another video fades in, not there at once.
+  const fade = createMotion();
+  const shownId = computed(() => video().id);
+  effect(() => {
+    shownId();
+    if (!untracked(motionReduced))
+      void fade.play({duration: 250, keyframes: {opacity: [0, 1]}});
+  });
   return (
-    <View style={{height: TV.heroHeight, justifyContent: 'flex-end'}}>
+    <View
+      style={{
+        height: TV.heroHeight,
+        justifyContent: 'flex-end',
+        opacity: fade.opacity,
+      }}
+    >
       <View
         accessible={false}
         style={{
@@ -262,8 +282,10 @@ function Welcome() {
       detail={
         touchFirst
           ? tr('Search YouTube, or paste a video link')
-          : tr(
-              'Search YouTube, or paste a video link to play it. Press Ctrl+K to search anytime.',
+          : keyNames(
+              tr(
+                'Search YouTube, or paste a video link to play it. Press Ctrl+K to search anytime.',
+              ),
             )
       }
       action={{
@@ -280,20 +302,32 @@ function Welcome() {
  * is any history, the Flutter app's start topics
  * (assets/search_phrases.json), a few at a time. */
 export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
-  const unfinished = () =>
-    homeContinue()
-      ? history()
-          .slice(0, LOOK_BACK)
-          .map(e => e.video)
-          .filter(v => resumeAt(v.id) > 0)
-          .slice(0, 8)
-      : [];
+  const unfinished = () => {
+    if (!homeContinue()) return [];
+    // With the feed below, the history only needs a short row.
+    const wanted = homeFeed() ? 4 : 8;
+    const found: VideoSummary[] = [];
+    for (const e of history()) {
+      if (resumeAt(e.video.id) > 0) found.push(e.video);
+      if (found.length === wanted) break;
+    }
+    return found;
+  };
   const recent = () =>
     homeRecent()
       ? history()
-          .slice(0, 12)
+          .slice(0, homeFeed() ? 6 : 12)
           .map(e => e.video)
       : [];
+  /** When the shelves' videos were watched. */
+  const watchedAt = computed(() => {
+    const listed = new Set([...unfinished(), ...recent()].map(v => v.id));
+    return new Map(
+      history()
+        .filter(e => listed.has(e.video.id))
+        .map(e => [e.video.id, formatAgo(e.at)]),
+    );
+  });
   const shelves = () => (
     <View>
       <If when={unfinished().length > 0}>
@@ -301,6 +335,8 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
           title={tr('Continue watching')}
           subtitle={tr('Pick up where you left off')}
           videos={unfinished()}
+          watched={watchedAt()}
+          all
           onOpen={props.onOpen}
           onRemove={v => forgetProgress(v.id)}
           removeLabel={tr('Remove from Continue watching')}
@@ -311,6 +347,8 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
           title={tr('Recently watched')}
           subtitle={tr('From your watch history on this device')}
           videos={recent()}
+          watched={watchedAt()}
+          all
           onOpen={props.onOpen}
           onRemove={v => forget(v.id)}
           removeLabel={tr('Remove from watch history')}
@@ -334,7 +372,7 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
         'No videos on the home page. Search for what you want to watch, or open Subscriptions and Watch later.',
       )}
       action={{
-        label: touchFirst ? tr('Search') : tr('Search (Ctrl+K)'),
+        label: touchFirst ? tr('Search') : keyNames(tr('Search (Ctrl+K)')),
         icon: 'magnifyingGlass',
         onPress: focusSearch,
       }}
@@ -366,6 +404,28 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
       }
     />
   );
+  /** Whether "For you" has nothing to pick by: the start topics show. */
+  const nothingToGoBy = () =>
+    !youtubeOnly() &&
+    history().length === 0 &&
+    follows().length === 0 &&
+    !playlist(FAVORITES)?.items.length &&
+    !(recordHistory() && searches().length > 0);
+  /** The start topics' first video, for a TV's details. */
+  const startFirst = signal<VideoSummary | undefined>(undefined);
+  // Back on Home, "For you" is read again once it is old.
+  let here = true;
+  effect(() => {
+    const now = shown().name === 'home';
+    if (now && !here)
+      untracked(() => {
+        if (focusHome() || !homeFeed() || nothingToGoBy()) return;
+        void takeStep(HomeFeed.open(forYouAsk(), homeAutoRefresh())).catch(
+          error => Logs.write('warn', `For you: ${trMessage(error)}`),
+        );
+      });
+    here = now;
+  });
   const page = () => (
     <If when={!focusHome()} else={focus}>
       <If
@@ -376,6 +436,7 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
             else={<Welcome />}
           >
             <Scroll
+              smoothWheel={smoothWheel()}
               style={{flex: 1}}
               contentStyle={{
                 paddingHorizontal: space.xl,
@@ -388,14 +449,18 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
         }
       >
         <If
-          when={history().length === 0}
+          when={nothingToGoBy()}
           else={<ForYouFeed onOpen={props.onOpen} header={shelves} />}
         >
           <Feed
             key={`home:${language()}`}
             rules="feed"
             skeletonRows={2}
-            first={() => YouTube.home(seed, 0, language())}
+            first={async () => {
+              const found = await YouTube.home(seed, 0, language());
+              startFirst.set(found.videos[0]);
+              return found;
+            }}
             next={page =>
               page < 20 ? YouTube.home(seed, page, language()) : null
             }
@@ -408,10 +473,15 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
     </If>
   );
   // A TV's home: what the focused card is about above, the rows under it.
-  const first = () => unfinished()[0] ?? recent()[0] ?? forYouVideos()[0];
+  const first = () =>
+    unfinished()[0] ??
+    recent()[0] ??
+    (homeFeed() ? (forYouVideos()[0] ?? startFirst()) : undefined) ??
+    tvFocusedVideo() ??
+    undefined;
   return (
     <View style={{flex: 1}}>
-      <If when={tv() ? first() : undefined}>
+      <If when={tv() && !focusHome() ? first() : undefined}>
         {video => <TvHero first={video()} />}
       </If>
       <View style={{flex: 1}}>{page()}</View>

@@ -4,6 +4,7 @@
 
 use nsh_core::prelude::*;
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::settings_rules::{Rule, object, read_all};
 
@@ -62,6 +63,7 @@ impl Looks {
     /// Keeps as many decoded pictures as [low_resource] mode and the device
     /// leave room for; the ones shown always stay.
     pub fn keep_pictures(low_resource: bool) {
+        LOW_RESOURCE.store(low_resource, Ordering::Relaxed);
         nsh_core::image::budget().set_limit(
             pictures_mib(
                 low_resource || lumtub_platform::memory::low(),
@@ -69,6 +71,13 @@ impl Looks {
             ) << 20,
         );
     }
+}
+
+static LOW_RESOURCE: AtomicBool = AtomicBool::new(false);
+
+/// Whether Low resource mode is on, as the page told it last.
+pub(crate) fn low_resource() -> bool {
+    LOW_RESOURCE.load(Ordering::Relaxed)
 }
 
 /// How much of the pictures scrolled away stays decoded, in MiB, beside the

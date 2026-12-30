@@ -10,6 +10,8 @@ pub(crate) enum Rule {
     Flag(bool),
     /// The default, and the ids it may be.
     Choice(&'static str, &'static [&'static str]),
+    /// The default, and the ids it may hold, with commas between them.
+    List(&'static str, &'static [&'static str]),
     /// The default, and the numbers it may be.
     Among(f64, &'static [u32]),
     /// The default and a range a number is cut to.
@@ -30,6 +32,12 @@ impl Rule {
             Rule::Choice(or, ids) => {
                 let id = value.as_str().filter(|v| ids.contains(v));
                 id.unwrap_or(or).into()
+            }
+            Rule::List(or, ids) => {
+                let named = value
+                    .as_str()
+                    .filter(|v| v.split(',').all(|id| ids.contains(&id)));
+                named.unwrap_or(or).into()
             }
             Rule::Among(or, list) => {
                 let found = number.filter(|n| list.iter().any(|l| f64::from(*l) == *n));

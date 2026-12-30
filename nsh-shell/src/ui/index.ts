@@ -2,6 +2,7 @@
 // these and never style `nsh/base` elements themselves (DESIGN.md).
 
 export {Avatar} from './Avatar';
+export {drawing, forgetDrawing} from './drawing';
 export {
   Button,
   ButtonRow,
@@ -60,6 +61,7 @@ export {
   pressTarget,
   rowHeight,
   slopFor,
+  smoothWheel,
   space,
   STATE_LAYER,
   BUTTON_LAYER,
@@ -93,7 +95,7 @@ export {PlayMark} from './PlayMark';
 export {ReorderList} from './ReorderList';
 export {EdgeSheet, safeBeside} from './EdgeSheet';
 export {dismiss, escapeCloses, LIST, Modal} from './Modal';
-export {expanding, Reveal} from './Reveal';
+export {expanding, Grow, Reveal} from './Reveal';
 export {SortMenu} from './SortMenu';
 export {TextMenu} from './TextMenu';
 export {confirm} from './confirm';

@@ -23,6 +23,7 @@ import {
 } from '../app/preferences';
 import {say} from '../app/say';
 import {
+  answered,
   languageLabel,
   languageLabels,
   standIn,
@@ -30,6 +31,7 @@ import {
   TRANSLATION_LANGUAGES,
 } from '../app/translation';
 import {
+  smoothWheel,
   Button,
   dismiss,
   type IconName,
@@ -743,6 +745,8 @@ export function KeyRow(props: {
     }
     keysSaved.set(keysSaved() + 1);
   };
+  // Nothing typed keeps the saved key; only "Delete key" removes it.
+  const keep = () => (typed().trim() ? save(typed()) : open.set(false));
   return (
     <>
       <SettingRow
@@ -757,7 +761,7 @@ export function KeyRow(props: {
               : tr('Not set')
         }
         onPress={() => (
-          typed.set(''),
+          typed.set(props.plain ? masked() : ''),
           shownKey.set(Boolean(props.plain)),
           open.set(true)
         )}
@@ -782,7 +786,7 @@ export function KeyRow(props: {
               variant="ghost"
               onPress={() => dismiss(() => open.set(false))}
             />
-            <Button label={tr('Save')} onPress={() => save(typed())} />
+            <Button label={tr('Save')} onPress={() => keep()} />
           </>
         }
       >
@@ -797,7 +801,7 @@ export function KeyRow(props: {
             autoCorrect={false}
             autoFocus
             onChange={e => typed.set(e.value)}
-            onSubmit={() => save(typed())}
+            onSubmit={() => keep()}
             style={{flex: 1}}
           />
           <If when={!props.plain}>
@@ -844,6 +848,7 @@ function TestButton(props: {ai: boolean}) {
       result.set({text: String(error), failed: true});
     } finally {
       testing.set(false);
+      if (!props.ai) answered();
     }
   };
   return (
@@ -1001,6 +1006,7 @@ function NeverTranslateRow() {
       >
         <View style={{height: 360}}>
           <List
+            smoothWheel={smoothWheel()}
             each={TRANSLATION_LANGUAGES.map((l, i) => ({
               code: l.code,
               name: languageLabels()[i],

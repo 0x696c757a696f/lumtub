@@ -2,7 +2,7 @@
 // (lib/ui/learning/ruby_line.dart `ChineseRubyLine`), over a picture or in a
 // list; a press on a word opens its card, and a drag across several opens
 // them as one phrase.
-import {signal, View, type ViewRef} from 'nsh';
+import {cleanup, signal, View, type ViewRef} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import type {WordView} from 'lumtub-native';
 import {type Rect, rectOf} from '../app/stage';
@@ -30,6 +30,8 @@ export interface RubyLineProps {
   /** The words [first] to [last] were pressed, or dragged across; [anchor]
    * is where they are in the window. */
   onWords: (first: number, last: number, anchor?: Rect) => void;
+  /** A held finger is dragging across the words, or let go. */
+  onPicking?: (picking: boolean) => void;
   /** The pointer came onto the line or left it. */
   onHover?: (over: boolean) => void;
 }
@@ -46,6 +48,9 @@ function around(boxes: Rect[]): Rect | undefined {
     height: Math.max(...boxes.map(b => b.y + b.height)) - y,
   };
 }
+
+/** How long a press on a word lasts before a drag picks a phrase. */
+const LONG_PRESS = 400;
 
 const clamp = (value: number, least: number, most: number) =>
   Math.min(Math.max(value, least), most);
@@ -90,8 +95,52 @@ export function RubyLine(props: RubyLineProps) {
     );
     props.onWords(first, last, around(boxes.filter(box => box !== undefined)));
   };
-  const release = () => {
+  /** Where the words are, read when a finger is held on one: a touch that
+   * moves does not enter the words it comes over. */
+  let boxes: [number, Rect][] | undefined;
+  /** The press lasted long enough to pick: it is then no tap. */
+  let held = false;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(waiting));
+  const press = (i: number) => {
+    held = false;
+    clearTimeout(waiting);
+    waiting = setTimeout(() => void hold(i), LONG_PRESS);
+    drag.set({from: i, to: i});
+  };
+  const hold = async (i: number) => {
+    held = true;
+    props.onPicking?.(true);
+    drag.set({from: i, to: i});
+    boxes = [];
+    for (const [at, view] of places) {
+      const box = await rectOf(view).catch(() => undefined);
+      if (box) boxes.push([at, box]);
+    }
+  };
+  const moved = (e: {pageX: number; pageY: number}) => {
+    // A finger that moves before the hold is a swipe.
+    if (!boxes) clearTimeout(waiting);
     const d = drag();
+    const over = boxes?.find(
+      ([, b]) =>
+        e.pageX >= b.x &&
+        e.pageX <= b.x + b.width &&
+        e.pageY >= b.y &&
+        e.pageY <= b.y + b.height,
+    );
+    if (d && over) drag.set({from: d.from, to: over[0]});
+  };
+  const release = () => {
+    clearTimeout(waiting);
+    const d = drag();
+    if (boxes) {
+      boxes = undefined;
+      props.onPicking?.(false);
+      drag.set(undefined);
+      if (d) void choose(Math.min(d.from, d.to), Math.max(d.from, d.to));
+      return;
+    }
     drag.set(undefined);
     if (d && d.from !== d.to)
       void choose(Math.min(d.from, d.to), Math.max(d.from, d.to));
@@ -130,8 +179,41 @@ export function RubyLine(props: RubyLineProps) {
     if (word.unknown) return 'dotted' as const;
     return listed() && word.saved ? ('solid' as const) : undefined;
   };
+  const readingGap = () =>
+    clamp(props.size * 0.07, 1, 3) - ruby() * (READING.box - READING.line);
+  /** The reading over [word]; [fitted] is kept within the word and half a
+   * letter each side. */
+  const reading = (word: WordView, fitted?: boolean) => {
+    const size = () =>
+      fitted
+        ? Math.min(
+            ruby(),
+            ((word.text.length + 1) * props.size) /
+              Math.max(1, word.reading?.length ?? 0),
+          )
+        : ruby();
+    return (
+      <OutlinedText
+        outline={(props.outline ?? 0) / 2}
+        flat={flat()}
+        style={{
+          ...base(),
+          fontSize: size(),
+          fontWeight: '500',
+          opacity: 0.92,
+          numberOfLines: 1,
+          lineHeight: ruby() * READING.box,
+          marginBottom: fitted ? 0 : readingGap(),
+        }}
+      >
+        {word.reading ?? ''}
+      </OutlinedText>
+    );
+  };
   return (
     <View
+      onTouchMove={moved}
+      onTouchEnd={release}
       onMouseEnter={() => props.onHover?.(true)}
       onMouseLeave={() => (drag.set(undefined), props.onHover?.(false))}
       style={{
@@ -145,7 +227,7 @@ export function RubyLine(props: RubyLineProps) {
           : 0,
         paddingVertical: props.background ? Math.max(2, props.size * 0.14) : 0,
         borderRadius: Math.max(8, props.size * 0.24),
-        backgroundColor: props.background ? tint('video', 0.62) : 'transparent',
+        backgroundColor: props.background ? tint('video', 0.74) : 'transparent',
       }}
     >
       <Each of={props.words}>
@@ -169,8 +251,8 @@ export function RubyLine(props: RubyLineProps) {
             <BaseButton
               ref={(view: ViewRef) => places.set(i(), view)}
               accessibilityLabel={word().text}
-              onPress={() => void choose(i(), i())}
-              onPressDown={() => drag.set({from: i(), to: i()})}
+              onPress={() => void (held || choose(i(), i()))}
+              onPressDown={() => press(i())}
               onMouseEnter={() =>
                 drag() && drag.set({from: drag()!.from, to: i()})
               }
@@ -197,22 +279,29 @@ export function RubyLine(props: RubyLineProps) {
               }}
             >
               <If when={word().reading && !word().known}>
-                <OutlinedText
-                  outline={(props.outline ?? 0) / 2}
-                  flat={flat()}
-                  style={{
-                    ...base(),
-                    fontSize: ruby(),
-                    fontWeight: '500',
-                    opacity: 0.92,
-                    lineHeight: ruby() * READING.box,
-                    marginBottom:
-                      clamp(props.size * 0.07, 1, 3) -
-                      ruby() * (READING.box - READING.line),
-                  }}
-                >
-                  {word().reading ?? ''}
-                </OutlinedText>
+                <If when={word().language === 'ja'} else={reading(word())}>
+                  {/* A Japanese reading does not widen its word: it reaches
+                      half a letter past each side, else shrinks. */}
+                  <View
+                    style={{
+                      alignSelf: 'stretch',
+                      height: ruby() * READING.box,
+                      marginBottom: readingGap(),
+                    }}
+                  >
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: -props.size / 2,
+                        right: -props.size / 2,
+                        top: 0,
+                        alignItems: 'center',
+                      }}
+                    >
+                      {reading(word(), true)}
+                    </View>
+                  </View>
+                </If>
               </If>
               <OutlinedText
                 outline={props.outline ?? 0}

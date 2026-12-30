@@ -22,6 +22,7 @@ import {
   Modal,
   Pressable,
   Prompt,
+  slopFor,
   space,
   Spinner,
   StackedAction,
@@ -79,7 +80,7 @@ export function RatingButton(props: {
     <StackedAction
       icon={props.rating === 'like' ? 'thumbsUp' : 'thumbsDown'}
       label={words()}
-      tooltip={tip()}
+      tip={tip()}
       selected={selected()}
       fill
       disabled={off()}
@@ -89,8 +90,9 @@ export function RatingButton(props: {
     <Pressable
       look="tonal"
       accessibilityLabel={tip()}
-      tooltip={tip()}
+      tip={tip()}
       disabled={off()}
+      hitSlop={{top: slopFor(40), bottom: slopFor(40)}}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -171,7 +173,8 @@ export function SaveToYouTubeDialogs() {
                     onPress={() => {
                       const video = choosing();
                       close();
-                      if (video) void saveToPlaylist(video, list().id);
+                      if (video)
+                        void saveToPlaylist(video, list().id, list().title);
                     }}
                   />
                 )}

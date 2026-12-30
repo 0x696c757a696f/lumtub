@@ -34,7 +34,9 @@ const LIBRARY: &str = "FElibrary";
 const CHANNELS: &str = "FEchannels";
 
 /// The most playlist entries read, as the Data API's limit.
-const MAX_ITEMS: usize = crate::google_api::MAX_PLAYLIST_ITEMS;
+/// The most videos and pages one of the account's playlists is read for.
+const MAX_ITEMS: usize = 5000;
+const ITEM_PAGES: usize = 50;
 
 fn signed_out() -> String {
     message(
@@ -248,13 +250,16 @@ pub(crate) async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
             id: row.id,
             title: row.title,
             count: row.count.parse().unwrap_or(0.0),
+            thumbnail: Some(row.thumbnail)
+                .filter(|url| url.starts_with("https://"))
+                .unwrap_or_default(),
         })
         .collect())
 }
 
 /// The videos of the account's playlist [id], counts written for [language].
 pub(crate) async fn playlist_items(id: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
-    let rows = feed(&format!("VL{id}"), 10, MAX_ITEMS, language).await?;
+    let rows = feed(&format!("VL{id}"), ITEM_PAGES, MAX_ITEMS, language).await?;
     Ok(rows.into_iter().filter(|row| row.kind == "video").collect())
 }
 

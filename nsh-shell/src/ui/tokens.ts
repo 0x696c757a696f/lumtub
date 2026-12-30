@@ -129,6 +129,12 @@ export function motionReduced(): boolean {
   return motionChoice() ?? reduceMotion();
 }
 
+/** Whether a mouse wheel's notches glide on a list (`smoothWheel`;
+ * lib/ui/smooth_wheel.dart). */
+export function smoothWheel(): boolean {
+  return !motionReduced();
+}
+
 /** [classes] (transitions), none while animations are reduced. */
 export function moving(classes: string): string {
   return motionReduced() ? '' : classes;

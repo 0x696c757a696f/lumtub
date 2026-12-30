@@ -82,6 +82,27 @@ fn vtt(formats: &[Value]) -> Option<(String, String)> {
     Some((url, short(name)))
 }
 
+/// The language of yt-dlp's entry [key] for [url]. A language with more
+/// than one track gets the track's id after it ("en-uYU-mmqFLq8"), and a
+/// translation of such a track both: the address says which language it is.
+fn tag_of<'a>(key: &'a str, url: &str) -> &'a str {
+    let tag = key.strip_suffix("-orig").unwrap_or(key);
+    let query = url.split_once('?').map_or("", |(_, q)| q);
+    let named = |name: &str| {
+        query
+            .split('&')
+            .filter_map(|pair| pair.split_once('='))
+            .find(|(k, v)| *k == name && !v.is_empty())
+            .map(|(_, v)| v)
+    };
+    match named("tlang").or_else(|| named("lang")) {
+        Some(named) if tag.strip_prefix(named).is_some_and(|r| r.starts_with('-')) => {
+            &tag[..named.len()]
+        }
+        _ => tag,
+    }
+}
+
 /// The subtitles of yt-dlp's answer [info].
 pub(crate) fn from_info(info: &Value) -> Vec<Track> {
     let read = |key: &str, automatic: bool| -> Vec<Track> {
@@ -95,7 +116,7 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
                 let original =
                     tag.ends_with("-orig") || name.contains("(Original)") || name.contains("原始");
                 Some(Track {
-                    language: short(tag.strip_suffix("-orig").unwrap_or(tag)),
+                    language: short(tag_of(tag, &url)),
                     name,
                     url,
                     kind: match (automatic, original) {
@@ -140,7 +161,19 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
         .map(|t| t.language.clone())
         .collect();
     let mut uploaded = read("subtitles", false);
-    if let Some(code) = code {
+    let by_text = match code {
+        None if spoken.is_empty() && dubbed.is_empty() => by_text(
+            &uploaded,
+            info.get("title")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+            info.get("description")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        ),
+        _ => None,
+    };
+    if let Some(code) = code.or(by_text.as_deref()) {
         uploaded.sort_by_key(|t| !same_base(&t.language, code));
     }
     uploaded
@@ -157,7 +190,7 @@ pub(crate) fn from_info(info: &Value) -> Vec<Track> {
 }
 
 /// [url] asking YouTube for its translation into [target] (`tlang`).
-fn translated_url(url: &str, target: &str) -> String {
+pub(crate) fn translated_url(url: &str, target: &str) -> String {
     let (base, query) = url.split_once('?').unwrap_or((url, ""));
     let mut kept: Vec<&str> = query
         .split('&')
@@ -227,6 +260,36 @@ pub(crate) fn with_offers(mut tracks: Vec<Track>) -> Vec<Track> {
     }
     tracks.extend(offered);
     tracks
+}
+
+/// The language the video's text reads as, when a subtitle of the
+/// uploader's is in it (`_spokenBySubtitles`): their order says nothing.
+fn by_text(uploaded: &[Track], title: &str, description: &str) -> Option<String> {
+    let codes: Vec<&str> = uploaded.iter().map(|t| t.language.as_str()).collect();
+    lumtub_extractor::subtitle_language::spoken_by_text(&codes, title, description)
+}
+
+/// The language spoken in the video of [info]: what it says, else that of
+/// YouTube's own captions, else what its text reads as; empty when none
+/// tells.
+pub(crate) fn language_spoken(
+    info: &serde_json::Map<String, Value>,
+    menu: &[crate::stream::Subtitle],
+) -> String {
+    let said = |key| info.get(key).and_then(Value::as_str).unwrap_or_default();
+    if !said("language").is_empty() {
+        return said("language").to_owned();
+    }
+    if let Some(captions) = menu.iter().find(|s| s.kind == "automatic") {
+        return captions.language.clone();
+    }
+    let codes: Vec<&str> = menu
+        .iter()
+        .filter(|s| s.kind == "uploaded")
+        .map(|s| s.language.as_str())
+        .collect();
+    lumtub_extractor::subtitle_language::spoken_by_text(&codes, said("title"), said("description"))
+        .unwrap_or_default()
 }
 
 /// A `/player` name: `simpleText` or its `runs`.
@@ -331,7 +394,21 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
     let code = lumtub_extractor::innertube::spoken_caption_code(player)
         .filter(|code| spoken.iter().any(|t| same_base(&t.language, code)));
     let (spoken, dubbed) = by_spoken(spoken, code.as_deref());
-    if let Some(code) = &code {
+    let by_text = match &code {
+        None if spoken.is_empty() && dubbed.is_empty() => by_text(
+            &uploaded,
+            player
+                .pointer("/videoDetails/title")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+            player
+                .pointer("/videoDetails/shortDescription")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        ),
+        _ => None,
+    };
+    if let Some(code) = code.as_ref().or(by_text.as_ref()) {
         uploaded.sort_by_key(|t| !same_base(&t.language, code));
     }
     // Translations are of the captions in the language spoken, else of the
@@ -382,7 +459,14 @@ pub(crate) fn spoken(tag: &str) -> String {
     match tag.as_str() {
         "zh" | "zh-hans" | "zh-cn" | "zh-sg" => "zh-hans".to_owned(),
         "zh-hant" | "zh-tw" | "zh-hk" | "zh-mo" => "zh-hant".to_owned(),
-        _ => tag.split(['-', '_']).next().unwrap_or_default().to_owned(),
+        _ => match tag.split(['-', '_']).next().unwrap_or_default() {
+            // One language under two codes.
+            "fil" => "tl".to_owned(),
+            "jv" => "jw".to_owned(),
+            "nb" | "nn" => "no".to_owned(),
+            "he" => "iw".to_owned(),
+            first => first.to_owned(),
+        },
     }
 }
 
@@ -616,11 +700,12 @@ impl Subtitles {
     /// (`_autoSubtitles`), by Settings' mode: `off` none; `manual` (on when
     /// human-made subtitles exist) only the uploader's in `want`; `always`
     /// any in `want`, YouTube's captions included; `foreign` as `always`
-    /// unless the language spoken, the one of YouTube's captions, is one of
-    /// the `understood` languages. The video's own language stands in for
+    /// unless the language `spoken` (`Playable.language`) is one of the
+    /// `understood` languages. The video's own language stands in for
     /// `want` when `original_first` (Settings' "Video's own language"), or
     /// when the `second` subtitle is wanted in the same language (see
     /// [first_choice]). -1 for none.
+    #[allow(clippy::too_many_arguments)]
     pub fn auto(
         languages: Vec<String>,
         kinds: Vec<String>,
@@ -629,19 +714,21 @@ impl Subtitles {
         understood: Vec<String>,
         second: String,
         original_first: bool,
+        spoken: String,
     ) -> f64 {
         let languages: Vec<String> = languages.into_iter().take(MAX_TRACKS).collect();
         let choice = || first_choice(&languages, &kinds, &want, &second, original_first);
+        // Speech recognition's, made before, stands for a video with none
+        // of its own.
+        let recognized = kinds.iter().any(|k| k == "speech")
+            && !kinds.iter().any(|k| k == "uploaded" || k == "automatic");
         let found = match mode.as_str() {
-            "manual" => choice().filter(|&i| kinds.get(i).is_some_and(|k| k == "uploaded")),
+            "manual" => {
+                choice().filter(|&i| recognized || kinds.get(i).is_some_and(|k| k == "uploaded"))
+            }
             "always" => choice(),
             "foreign" => {
-                let spoken_in = languages
-                    .iter()
-                    .zip(&kinds)
-                    .find(|(_, kind)| *kind == "automatic")
-                    .map(|(tag, _)| tag.as_str());
-                if spoken_in.is_some_and(|tag| understands(tag, &understood)) {
+                if !spoken.is_empty() && understands(&spoken, &understood) {
                     None
                 } else {
                     choice()
@@ -771,6 +858,7 @@ mod tests {
                 tags(known),
                 String::new(),
                 false,
+                "en".to_owned(),
             )
         };
         assert_eq!(auto("off", "en", &[]), -1.0);
@@ -779,6 +867,18 @@ mod tests {
         assert_eq!(auto("manual", "en", &[]), 1.0);
         // A translation is not human-made.
         assert_eq!(auto("manual", "fr", &[]), -1.0);
+        // Recognized before, for a video with no subtitles of its own.
+        let recognized = Subtitles::auto(
+            vec!["en".to_owned()],
+            vec!["speech".to_owned()],
+            "en".to_owned(),
+            "manual".to_owned(),
+            Vec::new(),
+            String::new(),
+            false,
+            String::new(),
+        );
+        assert_eq!(recognized, 0.0);
         assert_eq!(auto("always", "fr", &[]), 2.0);
         // A language the user understands is left alone.
         assert_eq!(auto("foreign", "en", &["en"]), -1.0);
@@ -791,6 +891,7 @@ mod tests {
             Vec::new(),
             String::new(),
             false,
+            "en".to_owned(),
         );
         assert_eq!(captions_only, -1.0);
         assert!(understands("zh-TW", &tags(&["zh-CN"])));
@@ -852,6 +953,7 @@ mod tests {
                 Vec::new(),
                 second.to_owned(),
                 original_first,
+                "ja".to_owned(),
             )
         };
         // Both wanted in Chinese: the first shows the language spoken.
@@ -1028,5 +1130,23 @@ mod tests {
     fn answers_without_subtitles_list_none() {
         assert!(from_info(&json!({})).is_empty());
         assert!(from_player(&json!({"captions": 3})).is_empty());
+    }
+
+    #[test]
+    fn uploaded_only_subtitles_are_ordered_by_the_language_of_the_text() {
+        let vtt = json!([{"ext": "vtt", "url": "https://example.com/a"}]);
+        let tracks = from_info(&json!({
+            "title": "Live at the Royal Albert Hall tonight",
+            "subtitles": {"ar": vtt, "en": vtt},
+        }));
+        assert_eq!(tracks[0].language, "en");
+    }
+
+    #[test]
+    fn a_tracks_id_is_not_its_language_and_two_codes_are_one() {
+        let url = "https://s.example/t?lang=en&tlang=zh-Hans";
+        assert_eq!(tag_of("zh-Hans-en-uYU", url), "zh-Hans");
+        assert_eq!(tag_of("en-GB", "https://s.example/t?lang=en-GB"), "en-GB");
+        assert!(speaks("fil", "tl") && speaks("jv", "jw") && speaks("nb", "no"));
     }
 }

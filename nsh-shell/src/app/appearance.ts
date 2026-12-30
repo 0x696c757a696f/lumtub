@@ -2,8 +2,10 @@
 // the font stacks for the language shown (Skins.theme, from the Rust side).
 import {
   cleanup,
+  colorScheme,
   effect,
   lifecycle,
+  platform,
   setColorScheme,
   setTheme,
   signal,
@@ -17,8 +19,11 @@ import {
   Skins,
   Sun,
   type SunToday,
+  SystemSettings,
+  SubtitleStyle,
   WarmLight,
 } from 'lumtub-native';
+import {glassOn, glassState} from './glass';
 import {language, tr} from './l10n';
 import {forgetSkinDrawings, m3Look, skinRevision} from '../ui';
 import {m3Scheme} from './m3';
@@ -315,6 +320,13 @@ export async function loadFontPacks(forLanguage: string): Promise<void> {
   }
 }
 
+/** The face for text in a CJK [language] whatever the interface's: the
+ * system would take the interface language's forms. */
+export function wordFace(language: string): string | undefined {
+  if (!/^(ja|ko|zh)/.test(language)) return undefined;
+  return SubtitleStyle.face('', language) || undefined;
+}
+
 /** Reads the kept skin, font, warm light, theme mode and accent. */
 export async function readAppearance(): Promise<void> {
   const [keptSkin, keptFont, keptWarm, keptDark, keptAccent] =
@@ -375,6 +387,11 @@ export async function startAppearance(): Promise<void> {
     skinRevision();
     fontPacks();
     const id = skin();
+    // A skin of the user's own may bring font files, registered once each.
+    if (ownSkins().includes(id))
+      void Skins.loadFonts(id).then(more => {
+        if (more) fontPacks.set(untracked(fontPacks) + 1);
+      });
     // The colours are nsh-m3's Material 3 scheme in the Legacy look and
     // while an accent is chosen; the Legacy look's controls are nsh-m3's.
     const scheme =
@@ -389,7 +406,23 @@ export async function startAppearance(): Promise<void> {
       untracked(forgetSkinDrawings);
     }
     try {
-      setTheme(JSON.parse(Skins.theme(id, font(), language(), pureBlack())));
+      const theme = JSON.parse(
+        Skins.theme(id, font(), language(), pureBlack()),
+      );
+      // Through a see-through window the accent's words need more contrast.
+      if (glassOn() && glassState().shown)
+        for (const side of Object.values<Record<string, string>>(
+          theme.cssVars,
+        )) {
+          if (!side['glass-primary']) continue;
+          side.primary = side['glass-primary'];
+          side['primary-foreground'] = side['glass-primary-foreground'];
+        }
+      setTheme(theme);
+      if (platform.os === 'windows') {
+        const side = colorScheme() === 'dark' ? 'dark' : 'light';
+        SystemSettings.tintTitleBar(theme.cssVars[side].background);
+      }
     } catch (error) {
       console.warn(`skin ${id} was not applied: ${String(error)}`);
     }

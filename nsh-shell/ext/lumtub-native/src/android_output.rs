@@ -201,7 +201,7 @@ impl Output {
         self.watch = None;
         self.shot = None;
         if !self.straight && std::mem::take(&mut self.decoder_chosen) {
-            mpv.set_property("hwdec", crate::playback::settings().hwdec);
+            mpv.set_property("hwdec", &crate::playback::settings().decoders());
         }
     }
 
@@ -281,11 +281,11 @@ impl Output {
         crate::app_info!("player: libmpv draws the picture again");
         // Copied back, libmpv converts an HDR picture's colours itself.
         let decoder = if is_hdr_transfer(transfer) {
-            COPY_BACK
+            COPY_BACK.to_owned()
         } else {
-            crate::playback::settings().hwdec
+            crate::playback::settings().decoders()
         };
-        self.leave(mpv, decoder);
+        self.leave(mpv, &decoder);
     }
 
     fn pass(&mut self, mpv: &Mpv, playing: bool) {
@@ -437,6 +437,33 @@ pub(crate) fn hdr_kinds() -> HdrKinds {
         pq: kinds & 1 != 0,
         hlg: kinds & 2 != 0,
     }
+}
+
+/// The pictures a second the screen shows now.
+pub(crate) fn refresh_rate() -> Option<f64> {
+    asked(|env, _| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let name = env.new_string("display")?;
+        let displays = env
+            .call_method(
+                &context,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[JValue::Object(&name)],
+            )?
+            .l()?;
+        let display = env
+            .call_method(
+                &displays,
+                "getDisplay",
+                "(I)Landroid/view/Display;",
+                &[JValue::Int(0)],
+            )?
+            .l()?;
+        env.call_method(&display, "getRefreshRate", "()F", &[])?.f()
+    })
+    .map(f64::from)
+    .filter(|rate| *rate > 0.0)
 }
 
 /// How much brighter than standard white the screen shows now; none where

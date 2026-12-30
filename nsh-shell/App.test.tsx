@@ -52,11 +52,20 @@ async function slideTo(app: App, label: string, step: number, steps: number) {
   await app.drag(thumb, {x: -Math.round(back), y: 0});
 }
 
+/** The save dialog answers with the download folder. */
+const saveInDownloads = {'nsh/desktop': {'FileDialog.saveFile': () => ''}};
+
+/** The Learning page has asked for no language's level yet. */
+const unasked = {'learning.picks': JSON.stringify({asked: []})};
+
 /** No level kept for any language, so the Learning page asks for one. */
 function forgetLevels() {
   Learning.start(false);
   for (const language of LevelTest.languages())
-    Learning.setLevel(language, language === 'en' ? -1 : 0);
+    Learning.setLevel(
+      language,
+      language === 'en' || language === 'es' ? -1 : 0,
+    );
 }
 
 /** Grades all that is due, so that the review holds only the words a test
@@ -294,7 +303,12 @@ test('the account page offers both sign-ins while signed out', async () => {
 });
 
 test('importing a cookies.txt offers to wipe the file afterwards', async () => {
-  const app = await open('./App.tsx', desktop);
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {'Account.pickCookieFile': async () => 'cookies.txt'},
+    },
+  });
   await app.press('label:Sign in (optional)');
   await app.press('label:Import a cookies.txt instead');
   await app.waitFor('text:Import cookies.txt?');
@@ -410,7 +424,9 @@ test('the rail, the card width and the start page are set and kept', async () =>
   await slideTo(app, 'Minimum video card width', 12, 24);
   await app.press('role:button[OK]');
   await app.waitFor('text:Current: 300 px. Smaller fits more videos per row');
-  const looks = app.storage().looks ?? '{}';
+  const kept = () => app.storage().looks ?? '{}';
+  await app.waitUntil(() => JSON.parse(kept()).cardWidth === 300);
+  const looks = kept();
   expect(JSON.parse(looks)).toMatchObject({
     railIconsOnly: true,
     watchHidesRail: false,
@@ -725,8 +741,9 @@ test('the warm light is chosen with its hours and colour temperature, and kept',
   await app.waitFor(
     'text:3700 K, lower is warmer; on a schedule it changes over an hour',
   );
-  const kept = JSON.parse(app.storage().warmLight ?? '{}');
-  expect(kept).toEqual({
+  const kept = () => JSON.parse(app.storage().warmLight ?? '{}');
+  await app.waitUntil(() => kept().warmth !== 0.4);
+  expect(kept()).toEqual({
     eyeCare: 'hours',
     warmth: (6500 - 3700) / 4600,
     eyeCareStart: 21,
@@ -852,6 +869,7 @@ test("the subscription feed's refresh is set and kept, and follows are exported"
   });
   const app = await open('./App.tsx', {
     ...desktop,
+    modules: saveInDownloads,
     storage: {
       follows: JSON.stringify([
         channel('UCaaaaaaaaaaaaaaaaaaaaaa', 'One'),
@@ -1228,6 +1246,11 @@ test('a button of an icon alone is named where the pointer rests', async () => {
   await app.waitFor('text:Settings');
   await app.hover('role:tab[Home]');
   await app.waitUntil(() => !app.shows('text:Settings'));
+  // A press answers with the page, not with the name.
+  await app.hover('label:Settings');
+  await app.waitFor('text:Settings');
+  await app.press('label:Settings');
+  await app.waitUntil(() => !app.shows('role:tooltip'));
 });
 
 test('an explained line shows its parts and lights the words to learn', async () => {
@@ -1916,6 +1939,10 @@ test('the search box offers recent searches, picks one and deletes one', async (
   await app.type('label:Search YouTube', 'greg');
   await app.waitFor('label:gregorian chant');
   expect(app.shows('label:byzantine liturgy')).toBe(false);
+  // The list is as wide as the box, less its own edge.
+  const wide = (name: string) => app.layout(name)?.width ?? 0;
+  const edge = wide('id:top-search') - wide('label:Recent searches');
+  expect(edge >= 0 && edge <= 12).toBe(true);
   await app.press('label:gregorian chant');
   expect(app.value('label:Search YouTube')).toBe('gregorian chant');
   await app.clear('label:Search YouTube');
@@ -1986,7 +2013,7 @@ test('the desktop shows through the window when asked, and the choice is kept', 
   const app = await open('./App.tsx', desktop);
   await app.press('label:Settings');
   await app.press('text:Appearance');
-  await app.press('label:See the desktop through the window');
+  await app.press('role:switch[See the desktop through the window]');
   await app.press('label:Skins');
   // Windows blurs what is behind, or with its transparency effects off
   // waits for a window made see-through; a headless Linux desktop cannot
@@ -2683,7 +2710,7 @@ test("a post's poll takes a vote and gives it back", async () => {
     storage: {follows: JSON.stringify([channel])},
     modules: {
       'lumtub-native': {
-        'YouTube.channel': (_: string, tab: string) => ({
+        'YouTube.channel': (_: string, _name: string, tab: string) => ({
           channel,
           videos: [],
           posts:
@@ -2820,6 +2847,7 @@ const SAVED = {
   heatmap: '',
   subtitles: [],
   audioLanguages: [],
+  language: '',
   soundOnly: false,
   note: '',
   software: false,
@@ -2837,6 +2865,61 @@ test('a finished download plays when pressed, a waiting one does not', async () 
   expect(app.shows('role:button[Waiting one, Paused]')).toBe(false);
   await app.press('role:button[Big Buck Bunny, Completed · Best quality]');
   await app.waitFor('id:picture');
+});
+
+test('a video opened over another stops it once its answer is slow, and keeps nothing of it', async () => {
+  const video = (id: string, title: string) => ({
+    ...{id, title, channel: 'Channel', length: '10:00'},
+    ...{channelId: '', live: false, count: '', thumbnail: ''},
+  });
+  const [first, second] = [
+    video('aqz-KE-bpKQ', 'The first'),
+    video('aqz-KE-bpKR', 'The second'),
+  ];
+  let answer: (playable: object) => void = () => {};
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify(
+        [first, second].map(video => ({video, at: Date.now()})),
+      ),
+      looks: JSON.stringify({layout: 'text'}),
+      preferences: JSON.stringify(HOME_ROWS),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': (id: unknown) =>
+          id === first.id
+            ? {...SAVED, source: 1}
+            : new Promise(done => (answer = done)),
+      },
+    },
+  });
+  const player = (title: string) => `label:${title} >> nth=0`;
+  const source = (title: string) =>
+    (app.nativeProps(player(title))?.props as {source?: number} | undefined)
+      ?.source;
+  await app.press('role:tab[History]');
+  await app.press('text:The first');
+  await app.waitFor('id:picture');
+  expect(source('The first')).toBe(1);
+  await app.nativeEvent(player('The first'), 'state', {state: 'playing'});
+  await app.press('label:Back >> nth=0');
+  await app.press('text:The second');
+  await app.waitUntil(() => source('The second') === 0);
+  expect(app.shows('label:Loading…')).toBe(true);
+  // What the first still reports is not the second's.
+  await app.nativeEvent(player('The second'), 'state', {state: 'playing'});
+  await app.nativeEvent(player('The second'), 'progress', {
+    ...{position: 321, duration: 600, buffered: 0},
+    ...{time: '5:21', length: '10:00'},
+  });
+  answer({...SAVED, source: 2});
+  await app.waitUntil(() => source('The second') === 2);
+  await app.press('role:tab[Home]');
+  await app.press('label:Close the mini player and stop playback');
+  await app.waitFor('text:Recently watched');
+  expect(app.shows('text:Continue watching')).toBe(false);
 });
 
 test('a download in a codec the rules disable streams, and says so', async () => {
@@ -3479,7 +3562,10 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
       0,
     ),
   ).not.toBe('');
-  const app = await open('./App.tsx', desktop);
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: saveInDownloads,
+  });
   await app.press('role:tab[Learning]');
   await app.waitFor('text:Everything in the pack');
   for (const text of [
@@ -3962,6 +4048,36 @@ test("a video's menu takes it off the list its card is in", async () => {
   await app.waitFor('text:No watch history yet');
 });
 
+test("a card's ⋮ and the keyboard open its menu, and Escape gives the card back", async () => {
+  // Headless, only Linux hands raw keys to the focused view.
+  const app = await open('./App.tsx', {...withOdd, platform: 'linux'});
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Odd one');
+  await app.press('label:More (Menu key)');
+  await app.waitFor('text:Play next');
+  await app.keyboard.press('escape');
+  await app.waitFor('text:Play next', {state: 'gone'});
+  // The keyboard's way to the card: Tab until Menu opens a video's menu.
+  for (let i = 0; i < 40 && !app.shows('text:Play next'); i++) {
+    await app.keyboard.press('tab');
+    await app.keyboard.press('shift+f10');
+  }
+  await app.waitFor('text:Play next');
+  await app.keyboard.press('escape');
+  await app.waitFor('text:Play next', {state: 'gone'});
+  await app.keyboard.press('shift+f10');
+  await app.waitFor('text:Play next');
+});
+
+test('a finger held on a card opens its menu and not the video', async () => {
+  const app = await open('./App.tsx', {...withOdd, ...phone});
+  await app.press('role:tab[Library]');
+  await app.waitFor('text:Odd one');
+  await app.longPress('text:Odd one');
+  await app.waitFor('text:Play next');
+  expect(app.shows('id:picture')).toBe(false);
+});
+
 test('blocking a channel takes its videos off the lists on screen', async () => {
   const kept = {...odd, kind: 'video', members: false};
   // Whole rows, so none waits for the next page.
@@ -4038,13 +4154,18 @@ test('a page is built once, and the buttons under the pointer when it comes', as
   }));
   const app = await open('./App.tsx', {
     ...desktop,
-    storage: {history: JSON.stringify(videos)},
+    storage: {
+      history: JSON.stringify(videos),
+      // Home's videos would come from the network, and count here.
+      looks: JSON.stringify({startPage: 'playlists'}),
+    },
   });
   await app.wait(500);
   const built = async (go: () => Promise<void>) => {
     const before = app.workCounts().mountItems;
     await go();
-    await app.wait(1500);
+    // Not longer: views taken off earlier are freed seconds later, and count.
+    await app.wait(500);
     return app.workCounts().mountItems - before;
   };
   const history = await built(async () => {
@@ -4053,10 +4174,10 @@ test('a page is built once, and the buttons under the pointer when it comes', as
   });
   // 7848 before, with every card's buttons built out of sight.
   expect(history).toBeLessThan(6600);
-  const remove = 'label:Delete from history';
-  expect(app.shows(remove)).toBe(false);
+  const later = 'role:button[Watch later]';
+  expect(app.shows(later)).toBe(false);
   await app.hover('text:Once 0');
-  await app.waitFor(remove);
+  await app.waitFor(later);
   const settings = await built(async () => {
     await app.press('label:Settings >> nth=0');
     await app.waitFor('role:tablist[Settings]');
@@ -4210,6 +4331,7 @@ test('the subtitle font may be one typed in and the colour a typed #RRGGBB', asy
   await app.clear('role:dialog >> label:Other font');
   await app.type('role:dialog >> label:Other font', 'Fira Sans');
   await app.press('role:button[Save]');
+  await drawnBack(app);
   await app.press('role:button[Color] >> nth=0');
   await app.clear('label:Custom color');
   await app.type('label:Custom color', '#102030');
@@ -4465,7 +4587,7 @@ test('nothing sticks out of a 360-point phone', async () => {
     '',
     0,
   );
-  const app = await open('./App.tsx', phone);
+  const app = await open('./App.tsx', {...phone, storage: unasked});
   const sweep = async (page: string) => {
     // Past the page's way in (320 ms between a phone's tabs).
     await app.wait(500);
@@ -4788,7 +4910,7 @@ function tvHistory() {
 function grown(app: App, title: string, nth = 0): boolean {
   const ring = app.layout('id:tv-focus');
   const card = app.layout(
-    `role:button[${title}, Channel, 10:00] >> nth=${nth}`,
+    `role:button[/^${title}, Channel, 10:00/] >> nth=${nth}`,
   );
   return (
     ring !== null &&
@@ -4933,7 +5055,7 @@ test("a TV's remote moves from the rows to the menu and back, rows keep the card
   await app.wait(300);
   // The first card takes the remote once the page shows.
   await app.waitUntil(() => grown(app, 'Half seen'));
-  const card = app.layout('role:button[Half seen, Channel, 10:00] >> nth=0');
+  const card = app.layout('role:button[/^Half seen, Channel, 10:00/] >> nth=0');
   expect(card!.height).toBeGreaterThanOrEqual(56);
   expect(card!.width).toBeGreaterThanOrEqual(180);
   // Down to the next row, along it: the details above follow the card.
@@ -4982,7 +5104,11 @@ test("a TV's remote passes a menu's button, walks its open list and comes back t
   clearReview();
   const app = await open('./App.tsx', {
     ...tvSet,
-    storage: {...onTv, preferences: JSON.stringify({learningMode: true})},
+    storage: {
+      ...onTv,
+      ...unasked,
+      preferences: JSON.stringify({learningMode: true}),
+    },
   });
   const keys = async (...names: string[]) => {
     for (const name of names) {
@@ -5798,4 +5924,75 @@ test('a launch on a desktop starts For you with the videos not shown last time',
   });
   await app.waitFor('text:Next 0');
   expect(app.shows('text:Shown 0')).toBe(false);
+});
+
+test('a channel imported later is the newest followed', async () => {
+  const app = await open('./App.tsx', desktop);
+  const id = (letter: string) => `UC${letter.repeat(22)}`;
+  const outline = (letter: string) =>
+    `<outline text="${letter}" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=${id(letter)}"/>`;
+  let file = `<opml><body>${outline('a')}</body></opml>`;
+  app.onPick(() => [
+    {name: 'subscriptions.opml', data: new TextEncoder().encode(file)},
+  ]);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subscription settings]');
+  await app.press('label:Import from file');
+  await app.waitFor('text:Imported: 1 added, 0 already followed, 0 skipped');
+  file = `<opml><body>${outline('a')}${outline('b')}</body></opml>`;
+  await app.press('label:Import from file');
+  await app.waitFor('text:Imported: 1 added, 1 already followed, 0 skipped');
+  const kept = JSON.parse(app.storage().follows ?? '[]') as {id: string}[];
+  expect(kept.map(c => c.id)).toEqual([id('b'), id('a')]);
+});
+
+test('the next comments are read at the button, not by scrolling', async () => {
+  const video = {
+    id: 'abcdefghijk',
+    title: 'Talk',
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    height: 1500,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.comments': () => ({
+          comments: [said('ann')],
+          continuation: 'next',
+          count: '2',
+          createParams: null,
+        }),
+        'YouTube.moreComments': () => ({
+          comments: [said('bob')],
+          continuation: null,
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('text:Comments');
+  await app.press('text:Comments');
+  await app.waitFor('text:Words of ann');
+  expect(app.shows('text:Words of bob')).toBe(false);
+  await app.press('label:Load more comments');
+  await app.waitFor('text:Words of bob');
+});
+
+test('Alt and a letter opens its menu, Ctrl+comma opens Settings', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.keyboard.press('alt+f');
+  await app.waitFor('label:History');
+  await app.keyboard.press('escape');
+  await app.keyboard.press('ctrl+,');
+  await app.waitFor('text:Appearance');
 });

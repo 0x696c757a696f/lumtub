@@ -8,7 +8,7 @@
 //! in `data/lumtub.db`, the Flutter app's own file, and the last few in
 //! memory.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 use lumtub_database::store_texts;
 use lumtub_subtitle::insights;
@@ -538,6 +538,26 @@ async fn read_subtitle(url: &str) -> Done<String> {
 }
 
 /// The summary of the video [id], made from what is given of it.
+/// The place of the subtitle a summary reads: the video's own in the
+/// language it says it is [spoken] in, else in the one YouTube's captions
+/// say, else English, else the first.
+fn summarized(tags: &[String], kinds: &[String], spoken: &str) -> Option<usize> {
+    let stated = || {
+        ["uploaded", "automatic", "speech"].iter().find_map(|want| {
+            (0..tags.len()).find(|&i| {
+                kinds.get(i).is_some_and(|k| k == want)
+                    && crate::subtitles::speaks(&tags[i], spoken)
+            })
+        })
+    };
+    (!spoken.is_empty())
+        .then(stated)
+        .flatten()
+        .or_else(|| crate::subtitles::original(tags, kinds))
+        .or_else(|| tags.iter().position(|t| crate::subtitles::speaks(t, "en")))
+        .or_else(|| (!tags.is_empty()).then_some(0))
+}
+
 async fn make(
     ai: &Ai,
     language: &str,
@@ -545,13 +565,12 @@ async fn make(
     subtitles: &[Subtitle],
     chapters: &[Chapter],
     (source, note): (f64, &str),
+    spoken: &str,
 ) -> Done<String> {
     let (id, title, description) = video;
     let tags: Vec<String> = subtitles.iter().map(|s| s.language.clone()).collect();
     let kinds: Vec<String> = subtitles.iter().map(|s| s.kind.clone()).collect();
-    let url = crate::subtitles::original(&tags, &kinds)
-        .or_else(|| tags.iter().position(|t| crate::subtitles::speaks(t, "en")))
-        .or_else(|| (!tags.is_empty()).then_some(0))
+    let url = summarized(&tags, &kinds, spoken)
         .and_then(|i| stream::addresses(source as u64)?.subtitle(i));
     let Some(url) = url else {
         // No subtitles, not even YouTube's automatic ones: the description
@@ -677,6 +696,33 @@ translate or add anything. One to three complete sentences. Reply with the passa
     (system, parts.join("\n\n"))
 }
 
+/// The summary of video [id] already in memory.
+fn in_memory(id: &str) -> Option<String> {
+    KEPT.lock()
+        .expect("lock poisoned by a panic")
+        .iter()
+        .find(|(k, _)| k == id)
+        .map(|(_, body)| body.clone())
+}
+
+/// The lock of the summary [key] being made, shared by all who ask for it
+/// while one of them holds it.
+fn turn_of(key: &str) -> Arc<tokio::sync::Mutex<()>> {
+    static TURNS: Mutex<Vec<(String, Weak<tokio::sync::Mutex<()>>)>> = Mutex::new(Vec::new());
+    let mut turns = TURNS.lock().expect("lock poisoned by a panic");
+    turns.retain(|(_, turn)| turn.strong_count() > 0);
+    if let Some(turn) = turns
+        .iter()
+        .find(|(k, _)| k == key)
+        .and_then(|(_, turn)| turn.upgrade())
+    {
+        return turn;
+    }
+    let turn = Arc::new(tokio::sync::Mutex::new(()));
+    turns.push((key.to_owned(), Arc::downgrade(&turn)));
+    turn
+}
+
 #[module]
 impl Summary {
     /// Whether an AI interface is set up to ask.
@@ -752,14 +798,9 @@ impl Summary {
         subtitles: Vec<Subtitle>,
         chapters: Vec<Chapter>,
         note: String,
+        spoken: String,
     ) -> Result<String, String> {
-        let kept = KEPT
-            .lock()
-            .expect("lock poisoned by a panic")
-            .iter()
-            .find(|(k, _)| *k == id)
-            .map(|(_, body)| body.clone());
-        if let Some(body) = kept {
+        if let Some(body) = in_memory(&id) {
             return Ok(body);
         }
         let Some(ai) = ai_now() else {
@@ -773,11 +814,18 @@ impl Summary {
             remember(&id, &saved.body);
             return Ok(saved.body);
         }
-        set_progress(0, 0);
         let named = summary_language(&language);
         on_core(async move {
+            // Opened again while the summary is made: it waits for that one.
+            let turn = turn_of(&format!("{id} {language}"));
+            let _turn = turn.lock().await;
+            if let Some(body) = in_memory(&id) {
+                return Ok(body);
+            }
+            set_progress(0, 0);
             let video = (id.as_str(), title.as_str(), description.as_str());
-            let body = make(&ai, &named, video, &subtitles, &chapters, (source, &note))
+            let from = (source, note.as_str());
+            let body = make(&ai, &named, video, &subtitles, &chapters, from, &spoken)
                 .await
                 .map_err(|e| e.message)?;
             if let Some(path) = &db
@@ -798,6 +846,17 @@ mod tests {
     use super::*;
 
     const VTT: &str = "WEBVTT\n\n00:00.000 --> 00:04.000\nHello and welcome.\n\n00:05.000 --> 00:09.000\nToday it is about heat.\n";
+
+    #[test]
+    fn the_summary_reads_the_videos_language_and_is_made_once() {
+        let tags = ["de".to_owned(), "fr".to_owned()];
+        let kinds = ["uploaded".to_owned(), "uploaded".to_owned()];
+        assert_eq!(summarized(&tags, &kinds, "fr"), Some(1));
+        assert_eq!(summarized(&tags, &kinds, ""), Some(0));
+        let turn = turn_of("a en");
+        assert!(Arc::ptr_eq(&turn, &turn_of("a en")));
+        assert!(!Arc::ptr_eq(&turn, &turn_of("b en")));
+    }
 
     #[test]
     fn a_note_ask_keeps_the_words_and_the_draft_apart() {

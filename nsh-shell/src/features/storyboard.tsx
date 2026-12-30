@@ -9,28 +9,29 @@ import type {SeekPreview} from '../ui';
 export function storyboardPreview(playable: Playable): SeekPreview | undefined {
   const board = playable.storyboard;
   if (!board) return undefined;
+  // Every storyboard is shown 160 wide, whatever its own frames measure.
+  const scale = 160 / board.width;
+  const width = board.width * scale;
+  const height = board.height * scale;
   return {
-    width: board.width,
-    height: board.height,
+    width,
+    height,
     at: seconds => {
       const tile = () => Storyboards.tile(playable.source, seconds());
       return (
         <If when={tile()}>
           {at => (
-            <View
-              accessible={false}
-              style={{width: board.width, height: board.height}}
-            >
+            <View accessible={false} style={{width, height}}>
               <Image
                 src={board.sheets[at().sheet]?.url ?? ''}
                 accessible={false}
                 style={{
                   position: 'absolute',
-                  left: -at().x,
-                  top: -at().y,
-                  width: board.columns * board.width,
-                  height: board.rows * board.height,
-                  objectFit: 'none',
+                  left: -at().x * scale,
+                  top: -at().y * scale,
+                  width: board.columns * width,
+                  height: board.rows * height,
+                  objectFit: 'fill',
                   objectPosition: 'left top',
                 }}
               />

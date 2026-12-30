@@ -34,7 +34,6 @@ import {
   type,
   tvCorner,
 } from './tokens';
-import {tip} from './Tip';
 import {RippleButton} from './Ripple';
 import {tv, tvStop, TV} from '../app/tv';
 
@@ -66,6 +65,8 @@ export type ButtonVariant =
   | 'picked'
   | 'soft'
   | 'stop'
+  // The sponsors' pink with white words, the same under every skin.
+  | 'sponsor'
   | 'sceneMain'
   | 'scene';
 
@@ -182,6 +183,7 @@ const surface: Record<ButtonVariant, string> = {
   picked: `${INVERSE} border border-foreground`,
   soft: SOFT,
   stop: 'bg-stop hover:bg-stop-hover active:bg-stop-active',
+  sponsor: 'bg-[#ea4aaa] hover:bg-[#ea4aaa]/92 active:bg-[#ea4aaa]/80',
   sceneMain: LEARN,
   scene: SOFT,
 };
@@ -236,6 +238,7 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   picked: INVERSE_INK,
   soft: VIDEO_INK,
   stop: VIDEO_INK,
+  sponsor: VIDEO_INK,
   sceneMain: LEARN_INK,
   scene: VIDEO_INK,
 };
@@ -252,7 +255,13 @@ const SKIN_PART: Partial<Record<ButtonVariant, string>> = {
 };
 /** The variants on a review's scene, and those on dark glass or a video. */
 const SCENE = new Set<ButtonVariant>(['sceneMain', 'scene']);
-const DARK = new Set<ButtonVariant>([...SCENE, 'video', 'soft', 'stop']);
+const DARK = new Set<ButtonVariant>([
+  ...SCENE,
+  'video',
+  'soft',
+  'stop',
+  'sponsor',
+]);
 
 /** The variants whose words keep their own colour where the skin draws no
  * button. */
@@ -455,7 +464,9 @@ function SkinButton(props: ButtonProps) {
   const iconChip = () =>
     chip() && !stop && !props.height && !!(props.icon ?? props.glyph);
   const words = () => {
-    if (lit()) return DARK.has(variant()) ? TV_LIT_DARK_INK : TV_LIT_INK;
+    // A grade keeps its own colour under the remote (`hue` below).
+    if (lit() && !props.hue)
+      return DARK.has(variant()) ? TV_LIT_DARK_INK : TV_LIT_INK;
     if (tvWorded() && (inverse() || chip())) return ink.ghost;
     if (inverse()) return INVERSE_INK;
     if (props.muted) return MUTED_INK;
@@ -465,7 +476,7 @@ function SkinButton(props: ButtonProps) {
     return skinned ?? ink[variant()];
   };
   const ground = () => {
-    if (lit()) return DARK.has(variant()) ? TV_LIT_DARK : TV_LIT;
+    if (lit() && !props.hue) return DARK.has(variant()) ? TV_LIT_DARK : TV_LIT;
     if (tvWorded()) {
       if (on()) return TV_REST.chosen;
       if (inverse()) return TV_REST.filled;
@@ -486,12 +497,12 @@ function SkinButton(props: ButtonProps) {
     return inverse() ? INVERSE : surface[variant()];
   };
   /** What it means colours it, where the skin draws no button. */
-  const hued = () => (look.has() || lit() ? undefined : props.hue);
+  const hued = () => (look.has() && !lit() ? undefined : props.hue);
   const hueStyle = (hue: ColorRole) => {
-    const near = hovered() || pressed();
+    const near = lit() || hovered() || pressed();
     return {
       backgroundColor: tint(hue, near ? HUE.near : HUE.ground),
-      borderWidth: HUE.width,
+      borderWidth: lit() ? 2 : HUE.width,
       borderColor: tint(hue, near ? 1 : HUE.line),
     };
   };
@@ -553,7 +564,7 @@ function SkinButton(props: ButtonProps) {
     <RippleButton
       {...stop?.props}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      tooltip={tip(props.hint ?? (props.iconOnly ? props.label : undefined))}
+      tip={props.hint ?? (props.iconOnly ? props.label : undefined)}
       accessibilityState={
         props.active === undefined ? undefined : {selected: props.active}
       }
@@ -563,6 +574,7 @@ function SkinButton(props: ButtonProps) {
       ref={place}
       onPress={props.onPress}
       onContextMenu={props.onHold}
+      onLongPress={fingers() ? props.onHold : undefined}
       onLayout={e => {
         look.measure(e.bounds.size.width, e.bounds.size.height);
         props.mark?.laid();
@@ -635,10 +647,11 @@ function SkinButton(props: ButtonProps) {
             tone={
               props.iconTone && !lit()
                 ? props.iconTone
-                : props.active &&
-                    (variant() === 'video' || variant() === 'ghost')
-                  ? 'primary'
-                  : words().icon
+                : props.active && variant() === 'video'
+                  ? 'inverse-primary'
+                  : props.active && variant() === 'ghost'
+                    ? 'primary'
+                    : words().icon
             }
           />
         )}

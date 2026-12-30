@@ -6,6 +6,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use nsh_platform_linux::gtk4::gio::prelude::ApplicationExt;
 use nsh_platform_linux::gtk4::gio::{self, BusNameOwnerFlags, BusType, DBusConnection};
 use nsh_platform_linux::gtk4::glib::prelude::*;
 use nsh_platform_linux::gtk4::glib::{Variant, VariantDict, variant::ObjectPath};
@@ -65,6 +66,8 @@ struct Data {
     bus: Option<DBusConnection>,
     registrations: Vec<gio::RegistrationId>,
     shown: Shown,
+    /// The file of [shown]'s thumbnail, once fetched.
+    art: Option<String>,
     /// MPRIS' `PlaybackStatus`: Playing, Paused or Stopped.
     status: &'static str,
     position: f64,
@@ -89,8 +92,8 @@ impl Data {
                 "xesam:artist",
                 &vec![self.shown.channel.clone()].to_variant(),
             );
-            if self.shown.thumbnail.starts_with("https://") {
-                dict.insert_value("mpris:artUrl", &self.shown.thumbnail.to_variant());
+            if let Some(art) = &self.art {
+                dict.insert_value("mpris:artUrl", &art.to_variant());
             }
             if self.duration > 0.0 {
                 dict.insert_value(
@@ -143,12 +146,29 @@ impl Data {
     }
 }
 
+/// A step between two positions too large for playback: a seek.
+fn jumped(from: f64, to: f64) -> bool {
+    (to - from).abs() > 3.0
+}
+
+/// The name of the desktop file: the app's id, or the one Flatpak runs it
+/// under (a formal release takes the old app's).
+fn desktop_entry(flatpak: Option<String>) -> String {
+    flatpak
+        .or_else(|| {
+            gio::Application::default()
+                .and_then(|app| app.application_id())
+                .map(Into::into)
+        })
+        .unwrap_or_else(|| "io.github.lumtub.nsh".to_owned())
+}
+
 fn root_property(name: &str) -> Option<Variant> {
     Some(match name {
-        "CanRaise" => true.to_variant(),
-        "CanQuit" | "HasTrackList" => false.to_variant(),
+        "CanRaise" | "CanQuit" => true.to_variant(),
+        "HasTrackList" => false.to_variant(),
         "Identity" => "Lumtub".to_variant(),
-        "DesktopEntry" => "lumtub".to_variant(),
+        "DesktopEntry" => desktop_entry(std::env::var("FLATPAK_ID").ok()).to_variant(),
         "SupportedUriSchemes" | "SupportedMimeTypes" => Vec::<String>::new().to_variant(),
         _ => return None,
     })
@@ -207,8 +227,10 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>, emit:
         let registered = bus
             .register_object(PATH, &root)
             .method_call(move |_, _, _, _, method, _, invocation| {
-                if method == "Raise" {
-                    emit("button", json!({"button": "raise"}));
+                match method {
+                    "Raise" => emit("button", json!({"button": "raise"})),
+                    "Quit" => emit("button", json!({"button": "quit"})),
+                    _ => {}
                 }
                 invocation.return_value(None);
             })
@@ -270,7 +292,6 @@ fn call(mpv: &Mpv, data: &Mutex<Data>, method: &str, parameters: &Variant) {
         }
         "Stop" => {
             mpv.set_property("pause", "yes");
-            mpv.command(&["seek", "0", "absolute"]);
         }
         "Seek" => {
             if let Some((offset,)) = parameters.get::<(i64,)>() {
@@ -305,7 +326,18 @@ impl Controls for MediaControls {
         data.track += 1;
         data.duration = 0.0;
         data.position = 0.0;
+        data.art = None;
         data.changed(&["Metadata"]);
+        let (held, track) = (Arc::clone(&self.data), data.track);
+        crate::media_art::fetch(&shown.thumbnail, move |path| {
+            let mut data = held.lock().expect("lock poisoned by a panic");
+            if data.track == track {
+                data.art = gio::glib::filename_to_uri(path, None)
+                    .ok()
+                    .map(|uri| uri.to_string());
+                data.changed(&["Metadata"]);
+            }
+        });
     }
 
     /// The player's state (REQUIREMENTS.md section 2) as MPRIS' status.
@@ -326,7 +358,14 @@ impl Controls for MediaControls {
     /// changes, the position only when asked, as MPRIS has it.
     fn timeline(&self, position: f64, duration: f64) {
         let mut data = self.data.lock().expect("lock poisoned by a panic");
+        let jumped = jumped(data.position, position.max(0.0));
         data.position = position.max(0.0);
+        if jumped && let Some(bus) = &data.bus {
+            let at = ((data.position * MICROS) as i64,).to_variant();
+            if let Err(err) = bus.emit_signal(None, PATH, PLAYER, "Seeked", Some(&at)) {
+                crate::app_debug!("media controls: {err}");
+            }
+        }
         if (data.duration - duration).abs() >= 0.5 {
             data.duration = duration.max(0.0);
             data.changed(&["Metadata"]);
@@ -414,5 +453,13 @@ mod tests {
         );
         assert!(data.player_property("Nope").is_none());
         assert!(root_property("Identity").is_some());
+    }
+
+    #[test]
+    fn a_seek_is_told_and_the_desktop_file_is_named() {
+        assert!(jumped(10.0, 60.0));
+        assert!(jumped(60.0, 10.0));
+        assert!(!jumped(10.0, 11.0));
+        assert_eq!(desktop_entry(Some("a.b".into())), "a.b");
     }
 }

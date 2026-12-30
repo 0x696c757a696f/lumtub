@@ -19,10 +19,13 @@ use serde_json::{Value, json};
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
+use crate::local_video;
 use crate::search::is_video_id;
 use crate::speech_service::{Audio, Recognizer};
 use crate::stream::{self, Subtitle};
+use crate::subtitles;
 use crate::translate::speech_now;
+use crate::translate_lang::{ALL, Lang};
 use crate::youtube::{message, on_core};
 use crate::{proxy, ytdlp};
 
@@ -40,6 +43,8 @@ const FETCH_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 const KEPT_IN_DB: usize = 500;
 /// The origins recognized subtitles are kept under.
 const ORIGINS: [&str; 2] = ["machine-local", "machine-cloud"];
+/// The largest subtitle file of an earlier version that is taken in.
+const MOST_OLD: u64 = 4 << 20;
 /// The most of a subtitle file read back.
 const MOST_VTT: u64 = 16 << 20;
 
@@ -234,6 +239,7 @@ type Heard = (u64, Value);
 async fn recognize_parts(
     recognizer: &Recognizer,
     parts: Vec<(PathBuf, f64)>,
+    language: Option<&str>,
 ) -> Result<Vec<Heard>, String> {
     let total = parts.len();
     set_progress(2, 0, total);
@@ -241,6 +247,7 @@ async fn recognize_parts(
     let mut tasks = JoinSet::new();
     for (i, (path, start)) in parts.into_iter().enumerate() {
         let (recognizer, permits) = (recognizer.clone(), Arc::clone(&permits));
+        let language = language.map(str::to_owned);
         tasks.spawn(async move {
             let _turn = permits.acquire().await;
             let heard = async {
@@ -256,7 +263,7 @@ async fn recognize_parts(
                             name: &name,
                             bytes: &bytes,
                         },
-                        None,
+                        language.as_deref(),
                     )
                     .await?;
                 recognizer.segments(&answer)
@@ -361,6 +368,23 @@ fn plain_tag(language: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
+/// The languages a speech subtitle in [language] is offered translated into.
+fn targets(language: &str) -> impl Iterator<Item = &'static Lang> {
+    let own = subtitles::spoken(language);
+    ALL.iter()
+        .filter(move |l| subtitles::spoken(l.youtube) != own)
+}
+
+/// Place [n] of the speech subtitle at [path] and its translations: the file
+/// itself first, then `Speech.translations` in order.
+pub(crate) fn address(path: &str, n: usize) -> Option<String> {
+    let Some(n) = n.checked_sub(1) else {
+        return Some(path.to_owned());
+    };
+    let target = targets(local_video::language_of(path)).nth(n)?;
+    Some(format!("{path}?tlang={}", target.youtube))
+}
+
 /// The subtitle in [language] at [path] the player loads for the video
 /// playing as [source], listed after its others.
 fn listed(source: f64, language: &str, path: String) -> Option<Subtitle> {
@@ -372,7 +396,17 @@ fn listed(source: f64, language: &str, path: String) -> Option<Subtitle> {
 }
 
 /// The 语音识别 of video [id] as it is made and kept.
-async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitle, String> {
+async fn make(
+    id: String,
+    source: f64,
+    spoken: String,
+    recognizer: Recognizer,
+) -> Result<Subtitle, String> {
+    let hint = spoken
+        .split('-')
+        .next()
+        .map(str::to_lowercase)
+        .filter(|l| !l.is_empty() && plain_tag(l));
     let _running = Running::start()
         .ok_or_else(|| message("Another video is being recognized, please wait", &[]))?;
     let folder = ytdlp::app_root()
@@ -382,15 +416,15 @@ async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitl
     set_progress(1, 0, 0);
     let done = async {
         let parts = fetch(&id, &folder).await?;
-        let heard = recognize_parts(&recognizer, parts).await?;
+        let heard = recognize_parts(&recognizer, parts, hint.as_deref()).await?;
         let vtt = vtt_of(&heard);
         if !vtt.contains("-->") {
             return Err(message("No speech was recognized", &[]));
         }
-        let language = heard
+        let answered = heard
             .first()
-            .and_then(|(_, answer)| language_tag(answer.get("language")))
-            .unwrap_or_else(|| "und".to_owned());
+            .and_then(|(_, answer)| language_tag(answer.get("language")));
+        let language = label(&spoken, answered.or(hint));
         crate::app_info!("speech recognition: {id} in {} part(s)", heard.len());
         if let Some(db) = crate::summary::database()
             && let Err(e) = store_texts::put_transcript(
@@ -415,6 +449,39 @@ async fn make(id: String, source: f64, recognizer: Recognizer) -> Result<Subtitl
     .await;
     let _ = tokio::fs::remove_dir_all(&folder).await;
     done
+}
+
+/// The language the subtitles are listed under: the video's own tag when it
+/// states one, which keeps the Chinese script, else what was [heard].
+fn label(spoken: &str, heard: Option<String>) -> String {
+    plain_tag(spoken)
+        .then(|| spoken.to_owned())
+        .or(heard)
+        .unwrap_or_else(|| "und".to_owned())
+}
+
+/// Takes the subtitles of video [id] that versions before lumtub.db kept as
+/// `speech/<id>.<language>.vtt` beside it into [db]; the language and text.
+fn moved_in(db: &str, id: &str) -> Option<(String, String)> {
+    let folder = Path::new(db).parent()?.join("speech");
+    let prefix = format!("{id}.");
+    let (path, language) = std::fs::read_dir(folder).ok()?.find_map(|entry| {
+        let entry = entry.ok()?;
+        let name = entry.file_name().into_string().ok()?;
+        let language = name.strip_prefix(&prefix)?.strip_suffix(".vtt")?;
+        plain_tag(language).then(|| (entry.path(), language.to_owned()))
+    })?;
+    if std::fs::metadata(&path).ok()?.len() > MOST_OLD {
+        return None;
+    }
+    let body = std::fs::read_to_string(&path).ok()?;
+    match store_texts::put_transcript(db, id, &language, "machine-cloud", "", &body, KEPT_IN_DB) {
+        Ok(_) => {
+            let _ = std::fs::remove_file(&path);
+        }
+        Err(e) => crate::app_warn!("speech recognition: could not keep subtitles: {e:?}"),
+    }
+    Some((language, body))
 }
 
 /// 语音识别 for TSX.
@@ -445,19 +512,33 @@ impl Speech {
         }
         let db = crate::summary::database()?;
         let origins = ORIGINS.map(str::to_owned);
-        let found = store_texts::transcripts(&db, &id, &origins)
+        let (language, body) = store_texts::transcripts(&db, &id, &origins)
             .map_err(|e| crate::app_warn!("speech recognition: could not read lumtub.db: {e:?}"))
             .ok()?
             .into_iter()
-            .find(|t| plain_tag(&t.lang))?;
-        let path = file_for(&id, &found.lang, &found.body)?;
-        listed(source, &found.lang, path)
+            .find(|t| plain_tag(&t.lang))
+            .map(|t| (t.lang, t.body))
+            .or_else(|| moved_in(&db, &id))?;
+        let path = file_for(&id, &language, &body)?;
+        listed(source, &language, path)
     }
 
-    /// Makes subtitles for video [id] playing as [source] from its audio
+    /// The translations listed after the speech subtitle in `language`.
+    pub fn translations(language: String) -> Vec<Subtitle> {
+        targets(&language)
+            .map(|l| Subtitle {
+                language: l.youtube.to_owned(),
+                name: String::new(),
+                kind: "translated".to_owned(),
+            })
+            .collect()
+    }
+
+    /// Makes subtitles for video [id] playing as [source], in the language
+    /// `spoken` when known (`Playable.language`), from its audio
     /// and lists them after the others; rejects with a message to show.
     /// The audio goes to the service only now, when asked.
-    pub async fn recognize(id: String, source: f64) -> Result<Subtitle, String> {
+    pub async fn recognize(id: String, source: f64, spoken: String) -> Result<Subtitle, String> {
         if !is_video_id(&id) {
             return Err(message("No video is playing", &[]));
         }
@@ -467,13 +548,20 @@ impl Speech {
                 &[],
             ));
         };
-        on_core(make(id, source, recognizer)).await
+        on_core(make(id, source, spoken, recognizer)).await
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_videos_own_tag_names_the_recognized_subtitles() {
+        assert_eq!(label("zh-Hant", Some("zh".to_owned())), "zh-Hant");
+        assert_eq!(label("", Some("ja".to_owned())), "ja");
+        assert_eq!(label("", None), "und");
+    }
 
     #[test]
     fn yt_dlp_saves_the_smallest_audio_and_prints_where() {
@@ -583,5 +671,15 @@ mod tests {
         let outside = format!("{}/../x", root.display());
         assert!(read_from(&root, &outside).is_none());
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_speech_subtitle_is_offered_translated() {
+        let path = "/s/abc.en.vtt";
+        assert_eq!(address(path, 0).as_deref(), Some(path));
+        let first = address(path, 1).unwrap();
+        assert_eq!(first, "/s/abc.en.vtt?tlang=zh-Hans");
+        assert!(crate::subtitle_files::translates_itself(&first));
+        assert!(targets("en").all(|l| l.youtube != "en"));
     }
 }

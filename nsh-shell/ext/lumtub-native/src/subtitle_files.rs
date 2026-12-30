@@ -165,10 +165,15 @@ pub(crate) fn add(
 ) {
     let generation = player.generation.load(Ordering::SeqCst);
     let (player, url) = (player.clone(), url.to_owned());
+    if std::ptr::eq(slot, &MAIN) {
+        url.clone_into(&mut MAIN_URL.lock().expect("lock poisoned by a panic"));
+    }
     http::runtime().spawn(async move {
         let shown = load(&player, generation, &url, flag, (slot, ask), added).await;
         if slot.is(ask) {
-            player.subtitle_came(generation, std::ptr::eq(slot, &SECOND));
+            let second = std::ptr::eq(slot, &SECOND);
+            player.subtitle_came(generation, second);
+            (player.emit)("subtitleCame", serde_json::json!({"second": second}));
         }
         if let Some(source) = shown {
             fetch_fonts(&player, generation, &source).await;
@@ -187,17 +192,34 @@ async fn load(
     added: impl FnOnce(&Mpv) + Send + 'static,
 ) -> Option<(String, String)> {
     let second = std::ptr::eq(slot, &SECOND);
+    let instead = if second {
+        in_its_language(url).await
+    } else {
+        None
+    };
+    let url = instead.as_deref().unwrap_or(url);
     let made = if translates_itself(url) {
-        path_for(player, generation, url).await.inspect_err(|e| {
-            let reason = plain(&e.message);
-            crate::app_warn!("subtitles: translating a track failed: {reason}");
-        })
+        path_for(player, generation, url).await
+    } else if let Some(source) = source_of(url) {
+        youtube_or_here(player, generation, url, &source).await
     } else {
         Err(unloaded())
     };
+    if let Err(e) = &made
+        && source_of(url).is_some()
+    {
+        let reason = plain(&e.message);
+        crate::app_warn!("subtitles: translating a track failed: {reason}");
+    }
     let (mut path, failure) = match made {
         Ok(path) => (path, unloaded()),
-        Err(e) => (fetched(url).await.unwrap_or_else(|| url.to_owned()), e),
+        // A file's translation falls back to the file itself.
+        Err(e) => (
+            fetched(url)
+                .await
+                .unwrap_or_else(|| url.split("?tlang=").next().unwrap_or(url).to_owned()),
+            e,
+        ),
     };
     if !slot.is(ask) {
         return None;
@@ -224,6 +246,7 @@ async fn load(
     }
     if !second {
         main_font(&mpv);
+        restyle_second(player, generation);
     }
     added(&mpv);
     Some(source)
@@ -231,7 +254,79 @@ async fn load(
 
 /// Whether the track at [url] is a translation, made here or by YouTube.
 pub(crate) fn translated(url: &str) -> bool {
-    param(url, "tlang").is_some_and(|language| !language.is_empty())
+    source_of(url).is_some()
+}
+
+/// The address of the first subtitle asked for last.
+static MAIN_URL: Mutex<String> = Mutex::new(String::new());
+
+/// [url], a second subtitle's, made from the first one shown when it is a
+/// translation, so that both say the same line for line (`translationOf`
+/// with `from`).
+pub(crate) fn from_first(url: String) -> String {
+    let main = MAIN_URL.lock().expect("lock poisoned by a panic").clone();
+    rebased(url, &main)
+}
+
+fn rebased(url: String, main: &str) -> String {
+    let Some(second) = source_of(&url) else {
+        return url;
+    };
+    let main = untranslated(main).unwrap_or_else(|| main.to_owned());
+    let base = |tag: &str| {
+        tag.split('-')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    match param(&main, "lang") {
+        // The same video's, in a language neither the target nor the one
+        // it is made from already.
+        Some(from)
+            if param(&main, "v") == param(&url, "v")
+                && base(from) != base(&second.target)
+                && base(from) != base(&second.from) =>
+        {
+            crate::subtitles::translated_url(&main, &second.target)
+        }
+        _ => url,
+    }
+}
+
+/// A translation to show instead of the uploaded track at [url], when what
+/// it holds is plainly not in its language: an uploader's English labelled
+/// Chinese, or the words of the first subtitle labelled Italian
+/// (lib/app/subtitle_actions.dart `_inItsLanguage`). It is made from the
+/// first subtitle's track.
+async fn in_its_language(url: &str) -> Option<String> {
+    if source_of(url).is_some() || is_asr(url) {
+        return None;
+    }
+    let language = param(url, "lang").filter(|l| !l.is_empty())?;
+    let main = MAIN_URL.lock().expect("lock poisoned by a panic").clone();
+    let main = untranslated(&main).unwrap_or(main);
+    let from = param(&main, "lang")?;
+    let base = |tag: &str| {
+        tag.split('-')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    // Without a first track of the same video in another language there is
+    // nothing to translate from.
+    if param(&main, "v") != param(url, "v") || base(from) == base(language) {
+        return None;
+    }
+    let text = get(url).await.ok()?;
+    let wrong = if core_cues::in_other_script(language) {
+        !core_cues::may_be_written_in(&text, language)
+    } else {
+        core_cues::same_words(&text, &get(&main).await.ok()?)
+    };
+    wrong.then(|| {
+        crate::app_warn!("subtitles: a track is not in its language; showing a translation");
+        crate::subtitles::translated_url(&main, language)
+    })
 }
 
 /// Gets the fonts the track of [source] (its file and language) needs and
@@ -285,6 +380,9 @@ fn told(failure: Failure) -> String {
 
 /// The language a track at [url] is in, empty when its address names none.
 fn language_of(url: &str) -> &str {
+    if let Some((_, target)) = file_translation(url) {
+        return target;
+    }
     param(url, "tlang")
         .or_else(|| param(url, "lang"))
         .unwrap_or_else(|| local_video::language_of(url))
@@ -354,9 +452,17 @@ fn cues_of(source: &str) -> Option<Vec<core_cues::Cue>> {
     {
         return None;
     }
-    // Automatic captions roll: only their new lines are kept.
+    // Automatic and broadcast captions roll on fragment by fragment: shown in
+    // whole lines, as their translations are.
     let cues = if core_cues::rolls(&text) {
-        core_cues::cues(&text)
+        caption_lines::lines_of(&core_cues::cues(&text))
+            .into_iter()
+            .map(|l| core_cues::Cue {
+                start: l.start,
+                end: l.end,
+                text: l.text,
+            })
+            .collect()
     } else {
         core_cues::cues_in(&text, true)
     };
@@ -382,10 +488,44 @@ fn written(copy: &Path, text: &str) -> Option<(String, bool)> {
 /// language) as the style is now: its path, and whether it changed. None
 /// when there are no cues to copy.
 fn style_copy(mpv: &Mpv, (source, language): &(String, String)) -> Option<(String, bool)> {
-    let cues = cues_of(source)?;
+    let Some(cues) = cues_of(source) else {
+        UNDER.store(false, Ordering::Relaxed);
+        return None;
+    };
     let scaled = mpv.string("secondary-sub-scale", 32).is_some();
-    let ass = sub_style::second_ass(&lines(&cues), language, scaled);
+    // The first subtitle's lines, when the player shows its copy of them.
+    let main = MAIN_SOURCE
+        .lock()
+        .expect("lock poisoned by a panic")
+        .clone()
+        .filter(|(main, _)| {
+            main_copy_of(main).is_some_and(|c| !tracks_of(mpv, &c.to_string_lossy()).is_empty())
+        })
+        .and_then(|(main, _)| cues_of(&main));
+    let under = main.as_deref().map(lines).unwrap_or_default();
+    UNDER.store(!under.is_empty(), Ordering::Relaxed);
+    let ass = sub_style::second_ass(&lines(&cues), &under, language, scaled);
     written(&copy_of(source)?, &ass)
+}
+
+/// Whether the second subtitle's copy holds the first one's lines.
+pub(crate) static UNDER: AtomicBool = AtomicBool::new(false);
+
+/// Makes the second subtitle's copy again for the first one's lines now.
+fn restyle_second(player: &Player, generation: u64) {
+    let Some(mpv) = player.live(generation) else {
+        return;
+    };
+    let source = SECOND_SOURCE
+        .lock()
+        .expect("lock poisoned by a panic")
+        .clone();
+    if let Some(source) = source
+        && copy_of(&source.0).is_some_and(|c| !tracks_of(&mpv, &c.to_string_lossy()).is_empty())
+        && let Some((copy, true)) = style_copy(&mpv, &source)
+    {
+        reload_track(player, generation, &copy);
+    }
 }
 
 /// The same for the first subtitle, with its lines broken for the player now.
@@ -501,7 +641,26 @@ struct Source {
     from: String,
 }
 
+/// The file and the language of the translation of a subtitle file, written
+/// `path?tlang=xx`.
+fn file_translation(url: &str) -> Option<(&str, &str)> {
+    url.rsplit_once("?tlang=")
+        .filter(|(path, target)| !path.contains("://") && !target.is_empty())
+}
+
+/// The address of the track [url] is a translation of.
+pub(crate) fn untranslated(url: &str) -> Option<String> {
+    source_of(url).map(|s| s.url)
+}
+
 fn source_of(url: &str) -> Option<Source> {
+    if let Some((path, target)) = file_translation(url) {
+        return Some(Source {
+            url: path.to_owned(),
+            target: target.to_owned(),
+            from: local_video::language_of(path).to_owned(),
+        });
+    }
     let target = param(url, "tlang").filter(|t| !t.is_empty())?;
     Some(Source {
         url: edited(url, &["tlang"], &[]),
@@ -517,7 +676,9 @@ fn is_asr(url: &str) -> bool {
 /// Whether [url], a translation, is made here rather than asked of YouTube
 /// (`translatesItself`).
 pub(crate) fn translates_itself(url: &str) -> bool {
-    source_of(url).is_some() && (is_asr(url) || crate::subtitles::by_service())
+    // YouTube cannot translate a file.
+    source_of(url).is_some()
+        && (file_translation(url).is_some() || is_asr(url) || crate::subtitles::by_service())
 }
 
 /// The automatic captions of the video the track a channel uploaded at
@@ -530,6 +691,49 @@ fn speech_of(url: &str) -> Option<String> {
     let lang = param(url, "lang").unwrap_or_default();
     (youtube && before.ends_with("/api/timedtext") && !is_asr(url) && !lang.is_empty())
         .then(|| edited(url, &["tlang", "name", "kind"], &[("kind", "asr")]))
+}
+
+/// The whole track at [url] to be saved, as the player shows it: rolling
+/// captions in whole lines, and a translation YouTube does not give made
+/// here (`wholePathFor`).
+pub(crate) async fn whole(url: &str) -> Option<String> {
+    let url = url.to_owned();
+    http::runtime()
+        .spawn(async move { whole_here(&url).await })
+        .await
+        .ok()
+        .flatten()
+}
+
+async fn whole_here(url: &str) -> Option<String> {
+    let in_lines = |text: String| {
+        if is_asr(url) || core_cues::rolls(&text) {
+            write(&line_cues(&caption_lines::lines_of(&core_cues::cues(
+                &text,
+            ))))
+        } else {
+            text
+        }
+    };
+    let Some(source) = source_of(url) else {
+        return get(url).await.ok().map(in_lines);
+    };
+    let original = get(&source.url).await.ok()?;
+    if !translates_itself(url)
+        && let Ok(text) = download(url).await
+        && core_cues::may_be_written_in(&text, &source.target)
+        && (core_cues::in_other_script(&source.target) || !core_cues::same_words(&text, &original))
+    {
+        let text = in_lines(text);
+        return Some(church::apply(&text, &source.target, church::playing(), ""));
+    }
+    let job = Arc::new(Job::new(&source.target, &source.from));
+    let rolling = is_asr(&source.url) || core_cues::rolls(&original);
+    let mut plan = Plan::new(&original, rolling, job.chunk_length());
+    for batch in plan.order(0).chunks(CONCURRENCY) {
+        plan.run(&job, batch).await.ok()?;
+    }
+    Some(plan.file())
 }
 
 /// The text at [url]; the status YouTube answered with (0 when there was
@@ -953,6 +1157,45 @@ async fn youtube_translation(url: &str, original: &str) -> Result<String, u16> {
     })
 }
 
+/// YouTube's own translation at [url] of an uploaded track, in the lines
+/// of its original and the Church's words; translated here when YouTube
+/// refuses it or gives it back untranslated.
+async fn youtube_or_here(
+    player: &Player,
+    generation: u64,
+    url: &str,
+    source: &Source,
+) -> Done<String> {
+    if let Ok(text) = download(url).await {
+        let original = get(&source.url).await.ok();
+        let untranslated = !core_cues::may_be_written_in(&text, &source.target)
+            || !core_cues::in_other_script(&source.target)
+                && original
+                    .as_deref()
+                    .is_some_and(|o| core_cues::same_words(&text, o));
+        if !untranslated {
+            let lines = match &original {
+                Some(o) if core_cues::rolls(o) => {
+                    caption_lines::translation_lines(&core_cues::cues(o), &core_cues::cues(&text))
+                }
+                _ => Vec::new(),
+            };
+            let text = if lines.is_empty() {
+                text
+            } else {
+                write(&line_cues(&lines))
+            };
+            let text = church::apply(&text, &source.target, church::playing(), "");
+            if let Ok(file) = file_of(&format!("youtube\0{url}"))
+                && save(&file, &text).is_ok()
+            {
+                return Ok(file.to_string_lossy().into_owned());
+            }
+        }
+    }
+    path_for(player, generation, url).await
+}
+
 /// Makes the file of [url] and writes its first part.
 async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Done<String> {
     // Why a file could not be read or written is for the log only.
@@ -962,12 +1205,21 @@ async fn start(player: &Player, generation: u64, url: &str, key: &str) -> Done<S
     };
     let source = source_of(url).ok_or_else(unloaded)?;
     let job = Arc::new(Job::new(&source.target, &source.from));
-    let original = get(&source.url)
-        .await
-        .map_err(|status| internal(format!("the track was refused (HTTP {status})")))?;
+    let original = if file_translation(url).is_some() {
+        let mut text = String::new();
+        std::fs::File::open(&source.url)
+            .and_then(|f| f.take(MAX_SOURCE).read_to_string(&mut text))
+            .map_err(|e| internal(e.kind().to_string()))?;
+        text
+    } else {
+        get(&source.url)
+            .await
+            .map_err(|status| internal(format!("the track was refused (HTTP {status})")))?
+    };
     let file = file_of(key).map_err(|e| internal(e.to_string()))?;
     let path = file.to_string_lossy().into_owned();
-    let mut plan = Plan::new(&original, is_asr(&source.url), job.chunk_length());
+    let rolling = is_asr(&source.url) || core_cues::rolls(&original);
+    let mut plan = Plan::new(&original, rolling, job.chunk_length());
     if plan.groups.is_empty() {
         save(&file, &original).map_err(internal)?;
         return Ok(path);
@@ -1036,6 +1288,7 @@ async fn follow(
             break;
         }
         let shown = reload(&player, generation, &file.to_string_lossy());
+        (player.emit)("subtitleGrew", serde_json::json!({}));
         if plan.done() {
             return;
         }
@@ -1099,6 +1352,9 @@ fn reload(player: &Player, generation: u64, path: &str) -> bool {
             main_copy(&source);
         }
         copied |= reload_track(player, generation, &copy);
+        if !second {
+            restyle_second(player, generation);
+        }
     }
     copied || reload_track(player, generation, path)
 }
@@ -1136,6 +1392,21 @@ fn reload_track(player: &Player, generation: u64, path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_second_translation_is_made_from_the_first_subtitle() {
+        let second = "https://y.example/t?v=1&lang=en&tlang=fr".to_owned();
+        let chinese = "https://y.example/t?v=1&lang=zh&fmt=vtt";
+        assert_eq!(
+            super::rebased(second.clone(), chinese),
+            "https://y.example/t?v=1&lang=zh&fmt=vtt&tlang=fr"
+        );
+        // The first is itself translated from the same source, or another video's.
+        let same = "https://y.example/t?v=1&lang=en&tlang=de";
+        assert_eq!(super::rebased(second.clone(), same), second);
+        let other = "https://y.example/t?v=2&lang=zh";
+        assert_eq!(super::rebased(second.clone(), other), second);
+    }
+
     use super::*;
 
     const OWN: &str = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello there, my\n\n00:00:02.000 --> 00:00:04.000\nfriend. How are you?\n\n00:00:10.000 --> 00:00:12.000\nFine & dandy.\n\n00:20:00.000 --> 00:20:02.000\nMuch later.\n";

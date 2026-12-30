@@ -1,7 +1,8 @@
 // Sync across devices (lib/learning/learning_sync.dart): makes the syncs the
 // Rust side says are due while sync is on, and reads again what one changed.
-import {effect, lifecycle} from 'nsh';
-import {LearningSync} from 'lumtub-native';
+import {cleanup, effect, lifecycle, signal} from 'nsh';
+import {Application, currentWindow} from 'nsh/desktop';
+import {LearningSync, Playback} from 'lumtub-native';
 
 import {readAppearance} from './appearance';
 import {startChannelSorts} from './channel-sorts';
@@ -16,6 +17,7 @@ import {readLooks} from './looks';
 import {startPlaylists} from './playlists';
 import {startPreferences} from './preferences';
 import {comeBackPages, openSignIn} from './sign-in';
+import {installOnQuit, installsOnQuit} from './updates';
 
 /** What reads each storage entry a sync may change; `learning` stands for
  * what was learnt, which the Rust side keeps. */
@@ -41,14 +43,21 @@ function read(keys: string[]): void {
   for (const reader of new Set(keys.map(key => READERS[key]))) void reader?.();
 }
 
+/** The longest a quit waits for the sync, in ms. */
+const QUIT_WAIT = 5000;
+
+/** Sync is on: a closing window waits for [quit]. */
+export const syncing = signal(false);
 let following = false;
 
 /** Makes the syncs that are due for as long as sync is on. */
 async function follow(): Promise<void> {
   if (following) return;
   following = true;
+  syncing.set(LearningSync.view().on);
   while (LearningSync.view().on) read(await LearningSync.next());
   following = false;
+  syncing.set(false);
 }
 
 /** Keeps this device in step from now on. */
@@ -59,6 +68,28 @@ export function startSync(): void {
     if (lifecycle() === 'background' && LearningSync.view().on)
       LearningSync.flush();
   });
+  effect(() => {
+    // The user's quit key and menu, which quit by themselves otherwise.
+    if (syncing() || installsOnQuit())
+      cleanup(Application.on('quitRequest', () => void quit()));
+  });
+}
+
+/** Quits Lumtub, once what changed since the last sync was sent, out of
+ * sight and for [QUIT_WAIT] at most (`_flushSync`), and a downloaded update's
+ * installer has started. */
+export async function quit(win = currentWindow()): Promise<void> {
+  Playback.hush();
+  const unsent = syncing() && (await LearningSync.unsent());
+  if (unsent || installsOnQuit()) win?.hide();
+  if (unsent) {
+    await Promise.race([
+      LearningSync.syncNow(),
+      new Promise(done => setTimeout(done, QUIT_WAIT)),
+    ]);
+  }
+  await installOnQuit();
+  Application.quit();
 }
 
 /** Sets sync up with a WebDAV folder, as `LearningSync.connect`. */

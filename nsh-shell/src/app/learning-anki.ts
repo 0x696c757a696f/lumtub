@@ -15,6 +15,7 @@ export async function sendToAnki(keys: string[]): Promise<void> {
   try {
     say(sentToAnki(await LearningExport.ankiSend(keys)));
   } catch (error) {
-    say(trMessage(error));
+    // Long enough to read what to do about it.
+    say(trMessage(error), undefined, 10_000);
   }
 }

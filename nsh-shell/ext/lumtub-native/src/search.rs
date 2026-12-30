@@ -19,8 +19,8 @@ pub(crate) const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) \
 /// The longest query sent; YouTube's own box stops at about this length.
 pub(crate) const MAX_QUERY: usize = 500;
 
-/// The most rows one page keeps (YouTube sends about 20).
-const MAX_ROWS: usize = 60;
+/// The most rows one page keeps: a search sends about 20, a playlist 100.
+const MAX_ROWS: usize = 200;
 
 /// The longest title or channel name kept, in characters.
 const MAX_TEXT: usize = 300;
@@ -58,7 +58,7 @@ pub struct VideoSummary {
     pub published: Option<f64>,
     /// How long ago it was published as YouTube wrote it in the interface
     /// language ("2年前"), where the list says it in words [published]
-    /// could not be read from; none otherwise.
+    /// could not be read from; a channel's description; none otherwise.
     pub age: Option<String>,
     /// Only the channel's members can watch it.
     pub members: bool,
@@ -160,7 +160,8 @@ impl Filters {
     /// keep their own.
     pub(crate) fn of(mode: Mode, date: u8, duration: u8) -> Filters {
         let (kind, sort, date, duration) = match mode {
-            Mode::Curated => (1, 0, 0, duration),
+            // A date only for Frontier's Selected.
+            Mode::Curated => (1, 0, if date == 5 { 5 } else { 0 }, duration),
             Mode::ForYou => (1, 0, 4, duration),
             Mode::Popular => (1, 3, date, duration),
             Mode::Latest => (1, 2, 0, duration),
@@ -390,7 +391,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         Some("YoutubeTab") if crate::channel::is_channel_id(id) => {
             let followers = entry.get("channel_follower_count").and_then(Value::as_f64);
             return Some(VideoSummary {
-                age: None,
+                age: Some(text("description")).filter(|d| !d.is_empty()),
                 members: false,
                 starts: None,
                 published: None,
@@ -434,6 +435,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         }
         _ => return None,
     }
+    crate::church::note_description(id, &text("description"));
     let live = entry.get("live_status").and_then(Value::as_str) == Some("is_live");
     let views = entry
         .get("view_count")
@@ -443,12 +445,25 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         .get("duration")
         .and_then(Value::as_f64)
         .filter(|_| !live);
+    let short = lumtub_extractor::filter::ShortInfo {
+        url: text("url"),
+        text: format!("{} {}", text("title"), text("description")),
+        duration: seconds.map(|s| s as i64),
+        listed: false,
+    };
+    if lumtub_extractor::filter::is_short(&short) {
+        crate::filters::note_short(id);
+    }
+    let members = entry.get("availability").and_then(Value::as_str) == Some("subscriber_only");
+    if members {
+        crate::account::note_members(id);
+    }
     Some(VideoSummary {
         age: entry
             .get("age")
             .and_then(Value::as_str)
             .map(|age| age.chars().take(MAX_AGE).collect()),
-        members: entry.get("availability").and_then(Value::as_str) == Some("subscriber_only"),
+        members,
         starts: (entry.get("live_status").and_then(Value::as_str) == Some("is_upcoming"))
             .then(|| entry.get("release_timestamp").and_then(Value::as_f64))
             .flatten(),
@@ -505,6 +520,17 @@ pub(crate) fn page_where(
     }
 }
 
+/// The rows of the entries yt-dlp listed, at most [MAX_ROWS], each id once.
+pub(crate) fn rows(entries: &[Value], language: &str) -> Vec<VideoSummary> {
+    let mut seen = HashSet::new();
+    entries
+        .iter()
+        .filter_map(|entry| summary(entry, language))
+        .filter(|v| seen.insert(v.id.clone()))
+        .take(MAX_ROWS)
+        .collect()
+}
+
 /// [page] with the videos Settings' filters hide left out
 /// ([crate::filters]), for lists that were not opened for one channel.
 pub(crate) fn filtered(mut page: SearchPage) -> SearchPage {
@@ -519,7 +545,10 @@ pub(crate) fn searched(mut page: SearchPage, query: &str) -> SearchPage {
     page
 }
 
-/// [lists] taken in turn, one from each, each video once.
+/// How many videos of one list are taken before the next one's turn.
+const RUN: usize = 3;
+
+/// [lists] taken in turn, [RUN] from each, each video once.
 pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
     let mut out: Vec<VideoSummary> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
@@ -528,7 +557,7 @@ pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
     loop {
         let mut any = false;
         for list in &mut lists {
-            if let Some(video) = list.next() {
+            for video in list.by_ref().take(RUN) {
                 any = true;
                 if seen.insert(video.id.clone()) {
                     out.push(video);
@@ -652,7 +681,7 @@ mod tests {
 
     #[test]
     fn rows_are_capped() {
-        let ids: Vec<String> = (0..100).map(|n| format!("abcdefgh{n:03}")).collect();
+        let ids: Vec<String> = (0..250).map(|n| format!("abcdefgh{n:03}")).collect();
         let items = ids.iter().map(|id| renderer(id, "t")).collect();
         assert_eq!(page(&answer(items), "en").videos.len(), MAX_ROWS);
     }
@@ -667,7 +696,7 @@ mod tests {
         let ids: Vec<&str> = mixed.iter().map(|v| v.id.as_str()).collect();
         assert_eq!(
             ids,
-            ["aaaaaaaaaaa", "ccccccccccc", "bbbbbbbbbbb", "ddddddddddd"]
+            ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc", "ddddddddddd"]
         );
     }
 
@@ -704,5 +733,14 @@ mod tests {
         assert_eq!(body["continuation"], "token");
         assert!(body.get("query").is_none());
         assert_eq!(request("cats", None)["query"], "cats");
+    }
+
+    #[test]
+    fn yt_dlp_entries_become_rows_once() {
+        let video = serde_json::json!({"ie_key": "Youtube", "id": "dQw4w9WgXcQ", "title": "A", "duration": 61});
+        let other = serde_json::json!({"ie_key": "Other", "id": "x"});
+        let rows = super::rows(&[video.clone(), video, other], "en");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].length, "1:01");
     }
 }

@@ -1,6 +1,7 @@
-import {computed, Image, openUrl, signal, Text} from 'nsh';
+import {computed, Image, openUrl, signal, Text, token} from 'nsh';
 import {type ChatPart, LinkedSpans, type TextSpan} from 'lumtub-native';
 import {openLink} from '../app/links';
+import {rests, tip} from './Tip';
 import {type} from './tokens';
 
 /** Opens a link of a text: a YouTube one inside the app, as a pasted link
@@ -17,6 +18,8 @@ function Emoji(props: {span: TextSpan; size: number}) {
       <Image
         src={props.span.picture}
         accessibilityLabel={props.span.text}
+        tooltip={tip(props.span.text)}
+        onMouseEnter={rests}
         onError={() => missing.set(true)}
         style={{
           width: props.size,
@@ -40,6 +43,9 @@ export function LinkedText(props: {
   const spans = computed(() =>
     LinkedSpans.split(props.text, props.emojis ?? []),
   );
+  // Where the accent would read faint the link is in the text's colour, its
+  // line in the accent (lib/ui/link_style.dart).
+  const plain = () => token('link-plain') === 1;
   return (
     <Each of={spans()}>
       {span => (
@@ -53,7 +59,16 @@ export function LinkedText(props: {
         >
           <Text
             role="link"
-            class="text-primary"
+            class={plain() ? 'text-foreground' : 'text-primary'}
+            style={
+              plain()
+                ? {
+                    textDecorationLine: 'underline',
+                    textDecorationColor: String(token('primary')),
+                    textDecorationThickness: 1.5,
+                  }
+                : undefined
+            }
             onPress={() =>
               span().kind === 'time'
                 ? props.onSeek(span().seconds)

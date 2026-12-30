@@ -23,6 +23,8 @@ export interface Slide {
   /** The unit after the number, with the space it takes. */
   suffix?: string;
   onChange: (value: number) => void;
+  /** Shows a value while the thumb moves, without keeping it. */
+  onPreview?: (value: number) => void;
 }
 
 /** The widest spread of a scale's list on a TV, in values. */

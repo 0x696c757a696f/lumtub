@@ -19,6 +19,7 @@ import {
   useShortcutReset,
   volumeStep,
 } from '../app/preferences';
+import {keyboardControls} from '../app/preferences';
 import {keysOf, recordingKey, shortcutKeys} from '../app/shortcuts';
 import {Button, dismiss, Modal, space, type} from '../ui';
 import {SettingRow} from './setting-tiles';
@@ -361,6 +362,7 @@ export function ShortcutsRow() {
       <SettingRow
         icon="keyboard"
         title={tr('Customize shortcuts')}
+        disabled={!keyboardControls()}
         onPress={() => open.set(true)}
       />
       <If when={open()}>

@@ -1,8 +1,10 @@
 import {
+  cleanup,
   batch,
   computed,
   effect,
   type JSX,
+  List,
   openUrl,
   Scroll,
   type ScrollRef,
@@ -31,7 +33,8 @@ import {history} from '../app/history';
 import {orderChannels} from '../app/list-order';
 import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
-import {back, navigate} from '../app/nav';
+import {holdBack} from '../app/back-hold';
+import {back, navigate, page} from '../app/nav';
 import {tv} from '../app/tv';
 import {
   channelOrder,
@@ -61,14 +64,16 @@ import {
   Pressable,
   SearchField,
   SideRail,
+  smoothWheel,
   space,
   type,
   VideoGrid,
   HeadingLine,
   PageHeading,
   SkeletonGrid,
-  tip,
 } from '../ui';
+import {pressScale} from '../ui/press-scale';
+import {SideScroll} from '../ui/SideScroll';
 import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
@@ -330,12 +335,29 @@ export function ChannelView(props: {
     query.set(words || null);
     within.set(words ? into : null);
   };
+  // Back clears the search before it leaves the channel.
+  cleanup(
+    holdBack(() => {
+      const shown = page();
+      if (shown.name !== 'channel' || shown.channel.id !== id) return false;
+      // Comments over the posts close first.
+      if (commentsFor() && !sideBySide()) {
+        commentsFor.set(null);
+        return true;
+      }
+      if (query() === null) return false;
+      typed.set('');
+      search('', null);
+      return true;
+    }),
+  );
   const load = (continuation: string | null) => {
     const q = query();
     const asked = q === null ? tab() : (within() ?? 'search');
     const order = sort() === LATEST || q !== null ? null : sort();
     return YouTube.channel(
       id,
+      untracked(known).name,
       asked,
       order,
       q,
@@ -347,6 +369,7 @@ export function ChannelView(props: {
   const orderedPart = (part: string | null) =>
     YouTube.channelOrdered(
       id,
+      untracked(known).name,
       tab(),
       sort(),
       byLength() ? length() : 'any',
@@ -578,7 +601,7 @@ export function ChannelView(props: {
       <SearchField
         value={typed()}
         placeholder={
-          tab() === 'posts'
+          (query() ? within() : tab()) === 'posts'
             ? tr("Search this channel's posts")
             : tr('Search videos in this channel')
         }
@@ -586,7 +609,9 @@ export function ChannelView(props: {
           typed.set(text);
           if (!text) search('', null);
         }}
-        onSubmit={text => search(text, tab() === 'posts' ? 'posts' : null)}
+        onSubmit={text =>
+          search(text, !query() && tab() === 'posts' ? 'posts' : within())
+        }
       />
     );
     const backButton = () => (
@@ -786,31 +811,45 @@ export function ChannelView(props: {
         style={{flex: 1, flexDirection: 'row'}}
         onLayout={e => pageWidth.set(e.bounds.size.width)}
       >
-        <If when={!(commentsFor() && !sideBySide())}>
-          <View style={{flex: 1}}>
-            <PagedList
-              key={key()}
-              first={first}
-              next={next}
-              items={page => page.posts}
-              list={postList(
-                known,
-                props.onOpen,
-                commentsFor,
-                openComments,
-                onScroll,
-              )}
-              header={header}
-              empty={empty()}
-              failure={why => tr("Couldn't load community posts: {0}", why)}
-            />
-          </View>
-        </If>
+        {/* Kept under the comments: its pages and its place stay. */}
+        <View
+          style={{
+            flex: 1,
+            visibility: commentsFor() && !sideBySide() ? 'hidden' : 'visible',
+          }}
+        >
+          <PagedList
+            key={key()}
+            first={first}
+            next={next}
+            items={page => page.posts}
+            list={postList(
+              known,
+              props.onOpen,
+              commentsFor,
+              openComments,
+              onScroll,
+            )}
+            header={header}
+            empty={empty()}
+            failure={why => tr("Couldn't load community posts: {0}", why)}
+          />
+        </View>
         <If when={commentsFor()}>
           {post => (
             <View
               class={sideBySide() ? 'border-l border-border' : ''}
-              style={sideBySide() ? {width: COMMENTS_PANEL} : {flex: 1}}
+              style={
+                sideBySide()
+                  ? {width: COMMENTS_PANEL}
+                  : {
+                      position: 'absolute',
+                      top: 0,
+                      right: 0,
+                      bottom: 0,
+                      left: 0,
+                    }
+              }
             >
               <PostComments
                 post={post()}
@@ -848,6 +887,9 @@ const SHOWN = 60;
 const railWidth = signal(RAIL_MIN);
 /** How new a video is, in seconds, for its channel to carry the dot. */
 const FRESH = 2 * 86400;
+/** The subscription group shown, or none for every channel; kept, as the
+ * channel picked is, when the page is built again. */
+const groupId = signal<number | undefined>(undefined);
 /** The channel the feed is narrowed to. */
 const narrowed = signal<ChannelSummary | null>(null);
 
@@ -869,9 +911,10 @@ export function ChannelRow(props: {result: VideoSummary}) {
       .filter(part => part)
       .join(' · ');
   const room = () => (isPhone() ? space.md : space.lg);
+  const press = pressScale();
   return (
     <View
-      class="bg-panel border border-border rounded-(--radius-lg)"
+      class={`bg-panel border border-border rounded-(--radius-lg) ${press.class()}`}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -887,6 +930,8 @@ export function ChannelRow(props: {result: VideoSummary}) {
           .filter(part => part)
           .join(', ')}
         onPress={() => openChannel(channel())}
+        onPressDown={press.down}
+        onPressUp={press.up}
         style={{
           flex: 1,
           flexDirection: 'row',
@@ -912,6 +957,14 @@ export function ChannelRow(props: {result: VideoSummary}) {
               style={{fontSize: type.caption, numberOfLines: 1}}
             >
               {meta()}
+            </Text>
+          </If>
+          <If when={props.result.age}>
+            <Text
+              class="text-muted-foreground"
+              style={{fontSize: type.caption, numberOfLines: isPhone() ? 1 : 2}}
+            >
+              {props.result.age ?? ''}
             </Text>
           </If>
         </View>
@@ -942,7 +995,7 @@ function StripItem(props: {
       look="tile"
       accessibilityLabel={props.label}
       accessibilityState={{selected: props.selected}}
-      tooltip={tip(props.label)}
+      tip={props.label}
       onPress={props.onPress}
       style={{
         width: props.width,
@@ -1074,15 +1127,18 @@ function ChannelStrip(props: {
       when={props.vertical}
       else={
         <View style={{flexDirection: 'row', alignItems: 'center'}}>
-          <Scroll horizontal scrollbar={false} style={{flex: 1}}>
+          <SideScroll style={{flex: 1}}>
             <View style={{flexDirection: 'row'}}>{items}</View>
-          </Scroll>
+          </SideScroll>
           {showAll}
         </View>
       }
     >
       <View style={{flex: 1}}>
-        <Scroll style={{flex: 1, paddingTop: space.sm, paddingHorizontal: 6}}>
+        <Scroll
+          smoothWheel={smoothWheel()}
+          style={{flex: 1, paddingTop: space.sm, paddingHorizontal: 6}}
+        >
           {items}
         </Scroll>
         <View
@@ -1125,7 +1181,7 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
         autoFocus
         onChange={v => query.set(v)}
       />
-      <Scroll style={{height: 420}}>
+      <View style={{height: 420}}>
         <If
           when={matches().length > 0}
           else={
@@ -1135,7 +1191,13 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
             />
           }
         >
-          <Each of={matches()} key={(c: ChannelSummary) => c.id}>
+          <List
+            smoothWheel={smoothWheel()}
+            each={matches()}
+            keyExtractor={(c: ChannelSummary) => c.id}
+            estimatedItemSize={52}
+            style={{flex: 1}}
+          >
             {c => (
               <View
                 style={{
@@ -1179,9 +1241,9 @@ function AllChannels(props: {channels: ChannelSummary[]; onClose: () => void}) {
                 />
               </View>
             )}
-          </Each>
+          </List>
         </If>
-      </Scroll>
+      </View>
     </Modal>
   );
 }
@@ -1201,8 +1263,6 @@ export function SubscriptionsPage(props: {
   });
   const width = signal(0);
   const listing = signal(false);
-  /** The subscription group shown, or none for every channel. */
-  const groupId = signal<number | undefined>(undefined);
   const managing = signal(false);
   const choosing = signal<number | undefined>(undefined);
   const group = () => groups().find(g => g.id === groupId());
@@ -1423,11 +1483,16 @@ export function SubscriptionsPage(props: {
             detail={tr(
               'Tap "Follow" on a player or channel page, and the channel\'s new videos will show up here. You can also import your follow list from a NewPipe, FreeTube or Google Takeout file, or sign in to YouTube to import your subscriptions. Your follow list is stored only on this device.',
             )}
-            action={{
-              label: tr('Import from file'),
-              icon: 'downloadSimple',
-              onPress: () => void importFollows().then(s => s && say(s)),
-            }}
+            // A TV has no file picker.
+            action={
+              tv()
+                ? undefined
+                : {
+                    label: tr('Import from file'),
+                    icon: 'downloadSimple',
+                    onPress: () => void importFollows().then(s => s && say(s)),
+                  }
+            }
             extra={
               <If
                 when={

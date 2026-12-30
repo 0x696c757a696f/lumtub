@@ -4,6 +4,7 @@ import {PHONE_BELOW} from '../app/form';
 import {rtl, tr} from '../app/l10n';
 import {tv, tvStop} from '../app/tv';
 import {
+  Button,
   compact,
   dismiss,
   Icon,
@@ -14,6 +15,7 @@ import {
   type PickerItem,
   Pressable,
   RadioMark,
+  smoothWheel,
   space,
   STATE_LAYER,
   TickBox,
@@ -69,15 +71,17 @@ export function SelectDialog(props: {
   items: PickerItem[];
   value: string;
   onChange: (value: string) => void;
+  /** A choice that is told when picked while already chosen. */
+  again?: string;
   /** What stands under the choices, given what closes the dialog first. */
   below?: Below;
   onDone: () => void;
 }) {
   const take = (value: string) =>
     dismiss(() => {
-      const {value: before, onChange, onDone} = props;
+      const {value: before, again, onChange, onDone} = props;
       onDone();
-      if (value !== before) onChange(value);
+      if (value !== before || value === again) onChange(value);
     });
   const row = (item: () => PickerItem) => {
     const on = () => item().value === props.value;
@@ -133,6 +137,7 @@ export function SelectDialog(props: {
         }
       >
         <List
+          smoothWheel={smoothWheel()}
           each={props.items}
           keyExtractor={item => item.value}
           estimatedItemSize={48}
@@ -196,6 +201,8 @@ export function SettingRow(props: {
     onChange: (value: string) => void;
     label?: string;
     below?: Below;
+    /** A choice with its own editor: picked again, it opens that. */
+    again?: string;
   };
   /** A number on a scale: the row opens a slider, on a TV a list. */
   slide?: Slide;
@@ -212,8 +219,10 @@ export function SettingRow(props: {
           label: props.slide.label,
         }
       : props.pick;
+  // A menu says nothing of the choice made already, so a TV shows the
+  // dialog while the one with an editor is chosen.
   const asks = () =>
-    !tv() &&
+    (!tv() || (!!props.pick && props.pick.value === props.pick.again)) &&
     (props.slide ? true : !!props.pick && props.subtitle !== undefined);
   const menu = () => (asks() ? undefined : pick());
   const press = () => (asks() ? () => open.set(true) : props.onPress);
@@ -395,6 +404,7 @@ export function SettingRow(props: {
             items={picked().items}
             value={picked().value}
             onChange={picked().onChange}
+            again={picked().again}
             below={picked().below}
             onDone={() => open.set(false)}
           />
@@ -702,6 +712,49 @@ export function SlideRow(props: {icon: IconName; title: string; slide: Slide}) {
     >
       <SettingRow icon={props.icon} title={props.title} slide={props.slide} />
     </If>
+  );
+}
+
+/** A slider drawn where it stands, its value beside the name, over a
+ * playing video: each move shows and letting go keeps it. A TV's remote
+ * steps it with minus and plus. */
+export function InlineSlide(props: {title: string; slide: Slide}) {
+  const digits = () => props.slide.digits ?? 0;
+  const worded = () =>
+    `${props.slide.value.toFixed(digits())}${props.slide.suffix ?? ''}`;
+  const step = (by: number) => {
+    const {value, min, max, step, onChange} = props.slide;
+    onChange(+Math.min(Math.max(value + by * step, min), max).toFixed(2));
+  };
+  return (
+    <View style={{paddingHorizontal: space.md}}>
+      <Text style={{fontSize: type.body}}>
+        {props.title} · {worded()}
+      </Text>
+      <If
+        when={tv()}
+        else={
+          <View style={{flexDirection: 'row', height: 48}}>
+            <ValueSlider
+              label={props.slide.label ?? props.title}
+              value={props.slide.value}
+              min={props.slide.min}
+              max={props.slide.max}
+              step={props.slide.step}
+              onChange={v =>
+                (props.slide.onPreview ?? props.slide.onChange)(+v.toFixed(2))
+              }
+              onChangeEnd={v => props.slide.onChange(+v.toFixed(2))}
+            />
+          </View>
+        }
+      >
+        <View style={{flexDirection: 'row', gap: space.sm}}>
+          <Button label="−" variant="ghost" onPress={() => step(-1)} />
+          <Button label="+" variant="ghost" onPress={() => step(1)} />
+        </View>
+      </If>
+    </View>
   );
 }
 

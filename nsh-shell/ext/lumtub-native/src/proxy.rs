@@ -62,7 +62,7 @@ pub(crate) fn choose(choice: Choice) {
         match &choice {
             Choice::System => configure_http(None, true),
             Choice::Direct => configure_http(None, false),
-            Choice::Manual(address) => configure_http(Some(address), false),
+            Choice::Manual(address) => configure_http(Some(&remote_dns(address)), false),
         }
         state.choice = choice;
         state.read = None;
@@ -86,6 +86,7 @@ pub(crate) async fn route() -> Route {
             Choice::Direct => None,
             Choice::Manual(address) => Some(address.clone()),
         };
+        let address = address.map(|a| remote_dns(&a));
         let mut state = STATE.lock().expect("lock poisoned by a panic");
         // Chosen again while the system's setting was read: this read is
         // dropped and the next route reads the new choice.
@@ -197,6 +198,81 @@ pub(crate) fn secure(security: Security) {
         (http.1.clone(), http.2)
     };
     configure_http(address.as_deref(), system);
+}
+
+/// A SOCKS proxy is given the host names to look up, as the DNS here may
+/// be tampered with or blocked (`network_proxy.dart`).
+fn remote_dns(address: &str) -> String {
+    match address.split_once("://") {
+        Some(("socks5", rest)) => format!("socks5h://{rest}"),
+        Some(("socks4", rest)) => format!("socks4a://{rest}"),
+        _ => address.to_owned(),
+    }
+}
+
+/// Downloads the interface's pictures with the core's client, so that they
+/// take the same proxy, DNS and certificate settings as everything else.
+struct Pictures;
+
+/// Hands [Pictures] to the picture loader; only the first call counts.
+pub(crate) fn carry_pictures() {
+    nsh_core::image::loader::set_transport(std::sync::Arc::new(Pictures));
+}
+
+impl nsh_core::image::loader::Transport for Pictures {
+    fn get(
+        &self,
+        get: nsh_core::image::loader::Get<'_>,
+    ) -> Result<nsh_core::image::Fetched, String> {
+        use nsh_core::image::loader::{MAX_BYTES, redirect};
+        use nsh_core::image::{CacheHeaders, Fetched};
+        use std::sync::atomic::Ordering;
+
+        lumtub_net::http::runtime().handle().block_on(async {
+            route().await;
+            let mut request = lumtub_net::http::client()
+                .get(get.url)
+                .timeout(Duration::from_secs(60));
+            for (name, value) in get.headers {
+                request = request.header(*name, value);
+            }
+            // The errors leave out the address, which may be signed.
+            let failed = |e: reqwest::Error| e.without_url().to_string();
+            let mut response = request.send().await.map_err(failed)?;
+            let status = response.status().as_u16();
+            let mut redirects = Vec::new();
+            if response.url().as_str() != get.url {
+                match redirect(get.access, get.url, response.url().as_str()) {
+                    Ok(next) => redirects.push(next),
+                    Err(refusal) => return Ok(Fetched::refused(status, refusal)),
+                }
+            }
+            let cache = CacheHeaders::from_lookup(|name| {
+                let values: Vec<&str> = response
+                    .headers()
+                    .get_all(name)
+                    .iter()
+                    .filter_map(|v| v.to_str().ok())
+                    .collect();
+                (!values.is_empty()).then(|| values.join(", "))
+            });
+            let total = response.content_length().unwrap_or(0);
+            let mut bytes = Vec::new();
+            while status < 300
+                && let Some(chunk) = response.chunk().await.map_err(failed)?
+            {
+                if get.cancelled.load(Ordering::Relaxed) {
+                    return Err("cancelled".to_owned());
+                }
+                if (bytes.len() + chunk.len()) as u64 > MAX_BYTES {
+                    return Err("the picture is too large".to_owned());
+                }
+                bytes.extend_from_slice(&chunk);
+                (get.progress)(bytes.len() as u64, total);
+            }
+            Ok(Fetched::new(status, cache, bytes).redirected(redirects))
+        })
+    }
 }
 
 /// Sends the core's HTTP client (search, home, quick start) through
@@ -587,5 +663,12 @@ mod tests {
         assert!(env.iter().all(|(_, v)| v == "socks5://u:secret@a:1"));
         assert_eq!(redacted("socks5://u:secret@a:1"), "socks5://a:1");
         assert_eq!(for_ytdlp(None), (Vec::new(), Vec::new()));
+    }
+
+    #[test]
+    fn a_socks_proxy_looks_up_host_names() {
+        assert_eq!(remote_dns("socks5://a:1"), "socks5h://a:1");
+        assert_eq!(remote_dns("socks4://a:1"), "socks4a://a:1");
+        assert_eq!(remote_dns("http://a:1"), "http://a:1");
     }
 }

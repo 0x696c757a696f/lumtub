@@ -19,7 +19,8 @@
 //! rotate, zoom}`), `fit` (`{fit, boxAspect}`), `audioTrack` (`{id}` of the `tracks` event),
 //! `screenshot` (`{path}`, a .png Screenshots.path named), `subSeek`
 //! (`{skip}`: -1 the line before, 1 the next, 0 the line shown again),
-//! `lineLoop` (loops the line shown, or ends a loop), `stats` (the
+//! `lineLoop` (loops the line shown, or ends a loop), `linePause` (`{on?,
+//! starts?, ends?}`: pauses as each of those lines ends), `stats` (the
 //! statistics once, as a `stats` event), `subtitlesShown` (`{on, main?, second?}`: `main` false hides only the
 //! first subtitle, `second` false only the second, as the app draws that line itself),
 //! `blurSecond` (`{on}`, the second subtitle mpv draws),
@@ -58,6 +59,7 @@ use nsh_core::JsonValue;
 use serde_json::json;
 
 use crate::mpv::{self, Mpv};
+use crate::picture_health::Fix;
 use crate::search::clock;
 use crate::stream;
 use crate::subtitle_files;
@@ -184,21 +186,27 @@ const MAX_SUB_TEXT: usize = 4096;
 const MAX_CACHE_STATE: usize = 64 * 1024;
 /// The longest `audio-files` read, in bytes (only whether there are any).
 const MAX_AUDIO_FILES: usize = 64 * 1024;
-/// The most audio tracks told to the page.
-const MAX_AUDIO_TRACKS: usize = 32;
+/// The most tracks of one kind told to the page.
+const MAX_TRACKS: usize = 32;
 /// The zoom levels and turns the picture takes (lib/picture_transform.dart).
 const MAX_ZOOM: f64 = 4.0;
 
-/// The audio tracks of mpv's track list as the page lists them: id,
-/// title, language and whether it plays.
-fn audio_tracks(mpv: &Mpv) -> Vec<serde_json::Value> {
+/// The audio tracks, and the subtitles the file itself holds (those added
+/// beside it are the page's own list), of mpv's track list: id, title,
+/// language and whether it plays.
+fn tracks(mpv: &Mpv) -> serde_json::Value {
     let list = mpv
         .string("track-list", MAX_TRACK_LIST)
         .and_then(|text| serde_json::from_str::<Vec<serde_json::Value>>(&text).ok())
         .unwrap_or_default();
+    json!({"audio": listed(&list, "audio"), "subtitles": listed(&list, "sub")})
+}
+
+fn listed(list: &[serde_json::Value], kind: &str) -> Vec<serde_json::Value> {
     list.iter()
-        .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some("audio"))
-        .take(MAX_AUDIO_TRACKS)
+        .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some(kind))
+        .filter(|t| t.get("external").and_then(serde_json::Value::as_bool) != Some(true))
+        .take(MAX_TRACKS)
         .map(|t| {
             let text = |key: &str| {
                 t.get(key)
@@ -339,6 +347,7 @@ pub(crate) struct Running {
     skips: Skips,
     /// Whether silence is skipped, and the viewer's own speed.
     silence: Silence,
+    stops: Stops,
     /// The statistics are being read.
     stats_reading: Arc<AtomicBool>,
     /// The video held until its translated subtitles are loaded.
@@ -349,11 +358,98 @@ pub(crate) struct Running {
     bullets: crate::danmaku::Bullets,
 }
 
+/// How long before a line's end playback pauses at normal speed: libmpv
+/// takes that long to stop, and the next line may start where this ends.
+const LINE_LEAD: f64 = 0.12;
+/// A step longer than this between two positions is a seek.
+const LINE_SEEK: f64 = 1.5;
+/// The most lines kept to pause after.
+const MOST_STOPS: usize = 200_000;
+
+/// "Pause after each line" (`LinePause`): the lines of the video playing,
+/// in order of start, and where playback was last.
+#[derive(Default)]
+pub(crate) struct LineStops {
+    /// The video playing, which the lines and an A-B loop belong to.
+    video: String,
+    on: bool,
+    lines: Vec<(f64, f64)>,
+    last: Option<f64>,
+}
+
+impl LineStops {
+    /// Takes the video now playing; true when it is another one, whose
+    /// lines are then forgotten.
+    fn open(&mut self, video: &str) -> bool {
+        let other = self.video != video;
+        self.last = None;
+        if other {
+            video.clone_into(&mut self.video);
+            self.lines.clear();
+        }
+        other
+    }
+
+    /// Whether playback, now at `position`, passed where the line playing
+    /// at the last one pauses. A seek never pauses.
+    fn observe(&mut self, position: f64, rate: f64) -> bool {
+        let Some(last) = self.last.replace(position) else {
+            return false;
+        };
+        let speed = rate.clamp(0.25, 4.0);
+        if !self.on || position <= last || position - last > LINE_SEEK * speed {
+            return false;
+        }
+        let Some(index) = self.lines.partition_point(|l| l.0 <= last).checked_sub(1) else {
+            return false;
+        };
+        let (start, end) = self.lines[index];
+        let at = (end - LINE_LEAD * speed).max(start);
+        last < at && position >= at
+    }
+}
+
+type Stops = Arc<Mutex<LineStops>>;
+
 /// Skip silence's state, shared with the event thread.
 type Silence = Arc<Mutex<crate::silence::Skipper>>;
 
 /// Parts of the playing video to skip, as the watch page hands them over.
-type Skips = Arc<Mutex<Vec<(f64, f64, String)>>>;
+type Skips = Arc<Mutex<SkipParts>>;
+
+/// The parts still to skip, and where those already skipped start: each is
+/// skipped once, so seeking back into one plays it.
+#[derive(Default)]
+struct SkipParts {
+    list: Vec<(f64, f64, String)>,
+    done: Vec<f64>,
+}
+
+impl SkipParts {
+    /// Takes the parts of the video; none at all belong to another one.
+    fn set(&mut self, mut parts: Vec<(f64, f64, String)>) {
+        if parts.is_empty() {
+            self.done.clear();
+        }
+        parts.retain(|(start, ..)| !self.done.contains(start));
+        self.list = parts;
+    }
+
+    /// Where to jump from [position], and the category left out.
+    fn take(&mut self, position: f64, duration: f64) -> Option<(f64, String)> {
+        let (end, category) = crate::extras::skip_from(&self.list, position, duration)?;
+        let category = category.to_owned();
+        let done = &mut self.done;
+        self.list.retain(|(start, other, _)| {
+            let jumped = *start < end && *other > position;
+            if jumped {
+                done.push(*start);
+            }
+            !jumped
+        });
+        Some((end, category))
+    }
+}
 
 /// Creates libmpv with [OPTIONS] and the platform's [video] options, and
 /// its event thread; none when libmpv is missing or refuses to start.
@@ -389,8 +485,13 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
                 .iter()
                 .map(|(name, value)| (name.as_str(), value.as_str())),
         );
+    let custom = crate::tuning::tuning().custom_names();
+    let mut refused = Vec::new();
     for (name, value) in options {
         if !mpv.option(name, value) {
+            if custom.iter().any(|c| c.as_str() == name) {
+                refused.push(name.to_owned());
+            }
             // A libmpv built without Lua (iOS's) has neither of the first
             // two, nothing to turn off; one before 0.41 keeps libass's own
             // cache sizes.
@@ -435,12 +536,13 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
     let media: Media = Arc::new(Mutex::new(None));
-    let skips: Skips = Arc::new(Mutex::new(Vec::new()));
+    let skips: Skips = Arc::default();
     let silence: Silence = Arc::default();
+    let stops: Stops = Arc::default();
     let unseen: Arc<AtomicBool> = Arc::default();
     let (done, finished) = mpsc::channel();
     let thread = {
-        let (mpv, stop, generation, media, emit, skips, silence, unseen) = (
+        let (mpv, stop, generation, media, emit, skips, silence, unseen, stops) = (
             Arc::clone(&mpv),
             Arc::clone(&stop),
             Arc::clone(&generation),
@@ -449,6 +551,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
             Arc::clone(&skips),
             Arc::clone(&silence),
             Arc::clone(&unseen),
+            Arc::clone(&stops),
         );
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
@@ -461,6 +564,8 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
                         skips: &skips,
                         silence: &silence,
                         unseen: &unseen,
+                        stops: &stops,
+                        refused,
                     },
                     &media,
                     &*emit,
@@ -483,6 +588,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
         emit,
         skips,
         silence,
+        stops,
         unseen,
         stats_reading: Arc::new(AtomicBool::new(false)),
         held: Arc::default(),
@@ -527,7 +633,11 @@ impl Running {
         if source.is_some() && self.mpv.unhush() {
             self.mpv.set_property("pause", "no");
         }
-        self.skips.lock().expect("lock poisoned by a panic").clear();
+        self.skips
+            .lock()
+            .expect("lock poisoned by a panic")
+            .list
+            .clear();
         // A new video starts at the viewer's speed, not in silence.
         if let Some(back) = self
             .silence
@@ -554,6 +664,29 @@ impl Running {
             drop(balance);
             if strength > 0 {
                 self.balance(strength, live);
+            }
+        }
+        // A loop, a turned or zoomed picture and the lines to pause after
+        // belong to the video they were set on.
+        let video = if addresses.id.is_empty() {
+            number.to_string()
+        } else {
+            addresses.id.clone()
+        };
+        if self
+            .stops
+            .lock()
+            .expect("lock poisoned by a panic")
+            .open(&video)
+        {
+            for (name, value) in [
+                ("ab-loop-a", "no"),
+                ("ab-loop-b", "no"),
+                ("vf", ""),
+                ("video-rotate", "0"),
+                ("video-zoom", "0"),
+            ] {
+                self.mpv.set_property(name, value);
             }
         }
         // A video opened again after a failure goes on where it stopped;
@@ -767,6 +900,7 @@ impl Running {
             crate::app_debug!("player: no subtitle {index} for this video");
             return;
         };
+        let url = subtitle_files::from_first(url);
         // Added without taking the first subtitle's place, then shown as
         // the second: the newest track is the one just added.
         let show = |mpv: &Mpv| {
@@ -967,6 +1101,26 @@ impl Running {
                     subtitle_files::restyle(self.files());
                 }
             }
+            "linePause" => {
+                let numbers = |key: &str| {
+                    args.get(key)
+                        .and_then(JsonValue::as_array)
+                        .map(Vec::as_slice)
+                        .unwrap_or_default()
+                        .iter()
+                        .take(MOST_STOPS)
+                        .map(|n| n.as_f64().unwrap_or(f64::NAN))
+                };
+                let mut stops = self.stops.lock().expect("lock poisoned by a panic");
+                if let Some(on) = args.get("on").and_then(JsonValue::as_bool) {
+                    stops.on = on;
+                }
+                // Without lines, only the switch changes.
+                if args.get("starts").is_some() {
+                    stops.lines = numbers("starts").zip(numbers("ends")).collect();
+                    stops.last = None;
+                }
+            }
             "skips" => {
                 let list = args
                     .get("segments")
@@ -989,7 +1143,10 @@ impl Running {
                     })
                     .collect();
                 kept.sort_by(|a, b| a.0.total_cmp(&b.0));
-                *self.skips.lock().expect("lock poisoned by a panic") = kept;
+                self.skips
+                    .lock()
+                    .expect("lock poisoned by a panic")
+                    .set(kept);
             }
             "abLoop" => {
                 // Both points, or neither: mpv loops from A to B.
@@ -1083,6 +1240,11 @@ impl Running {
                 };
                 // A ratio stretches the picture to it, bordered in the box.
                 self.mpv.set_property("video-aspect-override", ratio);
+            }
+            "fileSubtitle" => {
+                if let Some(id) = number("id").filter(|id| *id >= 1.0) {
+                    self.mpv.set_property("sid", &format!("{id:.0}"));
+                }
             }
             "audioTrack" => {
                 if let Some(id) = number("id").filter(|id| *id >= 1.0) {
@@ -1187,7 +1349,12 @@ pub(crate) fn place_second(mpv: &Mpv) {
     let stretched = STRETCHES_LINES && mpv.string("keepaspect", 8).as_deref() == Some("no");
     let aspect = if stretched { width / height } else { aspect };
     let canvas = crate::sub_style::Canvas::of(width, height, aspect);
-    let position = crate::sub_style::style().second_position(&main, canvas);
+    let style = crate::sub_style::style();
+    let position = if subtitle_files::UNDER.load(Ordering::Relaxed) {
+        style.under_position(canvas)
+    } else {
+        style.second_position(&main, canvas)
+    };
     mpv.set_property("secondary-sub-pos", &format!("{position:.1}"));
 }
 
@@ -1236,6 +1403,11 @@ struct Lightening {
     allowed: bool,
     next: Instant,
     looks: u32,
+    /// What the options were before the battery or decoding on the
+    /// processor lightened them.
+    before: Vec<(&'static str, String)>,
+    /// The processor's decoding lightened them, not the battery.
+    decoding: bool,
 }
 
 impl Lightening {
@@ -1243,7 +1415,27 @@ impl Lightening {
     /// when the processor decodes a tall picture or drawing a frame takes
     /// most of its time ([crate::rendering]).
     fn check(&mut self, mpv: &Mpv, playing: bool) {
-        if !self.allowed || !playing || Instant::now() < self.next {
+        if !playing || Instant::now() < self.next {
+            return;
+        }
+        if !self.allowed {
+            self.next = Instant::now() + DRAW_CHECK_EVERY;
+            // Back when what asked for it is over: a later picture
+            // decodes in hardware, or the computer is plugged in.
+            let over = if self.decoding {
+                mpv.string("hwdec-current", 32)
+                    .is_some_and(|d| !d.is_empty() && d != "no")
+            } else {
+                !crate::power::saving()
+            };
+            if !self.before.is_empty() && over {
+                for (name, value) in self.before.drain(..) {
+                    mpv.set_property(name, &value);
+                }
+                self.allowed = true;
+                self.looks = 0;
+                crate::app_info!("Scaling back to normal");
+            }
             return;
         }
         self.looks += 1;
@@ -1253,6 +1445,12 @@ impl Lightening {
             } else {
                 DRAW_CHECK_EVERY
             };
+        // Only the automatic strategy lightens, and no scaling or debanding
+        // the viewer chose since the player was made.
+        if crate::formats::strategy() != "auto" || !crate::playback::settings().lightenable() {
+            return;
+        }
+        let mut decoding = false;
         // On battery at once, as the Flutter app; else once drawing is slow.
         let why = if crate::power::saving() {
             "On battery".to_owned()
@@ -1264,6 +1462,7 @@ impl Lightening {
                 mpv.int64("height").unwrap_or(0),
             )
         {
+            decoding = true;
             "player: the processor decodes the picture".to_owned()
         } else {
             let fps = mpv.double("container-fps").unwrap_or(0.0);
@@ -1276,7 +1475,20 @@ impl Lightening {
             format!("player: frames take {draw:.1} ms to draw")
         };
         self.allowed = false;
-        for (name, value) in crate::rendering::FAST {
+        // The viewer's own mpv lines stay.
+        let own = crate::tuning::tuning().custom_names();
+        let fast = || {
+            crate::rendering::FAST
+                .into_iter()
+                .filter(|(name, _)| !own.iter().any(|o| o == name))
+        };
+        self.decoding = decoding;
+        if decoding || crate::power::saving() {
+            self.before = fast()
+                .filter_map(|(name, _)| Some((name, mpv.string(name, 256)?)))
+                .collect();
+        }
+        for (name, value) in fast() {
             if !mpv.set_property(name, value) {
                 crate::app_debug!("player: mpv refused {name}");
             }
@@ -1365,6 +1577,8 @@ const MPV_LINES: usize = 200;
 struct MpvLines {
     last: String,
     count: usize,
+    /// The last errors of this file, for why it did not play.
+    errors: std::collections::VecDeque<String>,
 }
 
 impl MpvLines {
@@ -1375,6 +1589,12 @@ impl MpvLines {
             return false;
         };
         let text = without_paths(text.trim());
+        if level != "warn" && !prefix.contains("sub") && text != self.last {
+            if self.errors.len() >= KEPT_ERRORS {
+                self.errors.pop_front();
+            }
+            self.errors.push_back(text.clone());
+        }
         if text == self.last || self.count >= MPV_LINES {
             return false;
         }
@@ -1455,10 +1675,13 @@ fn without_paths(text: &str) -> String {
 /// What the event thread reads of the file playing: its generation, the
 /// parts of it to skip and whether nobody sees it.
 struct Playing<'a> {
+    stops: &'a Mutex<LineStops>,
     generation: &'a AtomicU64,
-    skips: &'a Mutex<Vec<(f64, f64, String)>>,
+    skips: &'a Mutex<SkipParts>,
     silence: &'a Mutex<crate::silence::Skipper>,
     unseen: &'a AtomicBool,
+    /// The custom options mpv did not take.
+    refused: Vec<String>,
 }
 
 /// Whether mpv sizes the subtitles by the whole player when the picture is
@@ -1474,15 +1697,62 @@ pub(crate) fn shown_aspect(mpv: &Mpv) -> Option<f64> {
     Some(if turned { 1.0 / aspect } else { aspect })
 }
 
+/// The most of mpv's error lines kept for a file.
+const KEPT_ERRORS: usize = 20;
+
+/// The first of mpv's [errors] that says why a video did not play.
+fn cause<'a>(errors: impl IntoIterator<Item = &'a String>) -> Option<&'a str> {
+    use lumtub_extractor::failure::{self, FailureKind};
+    errors.into_iter().map(String::as_str).find(|line| {
+        failure::classify(&[line]).kind != FailureKind::Unknown
+            || failure::is_bare_open_failure(line)
+    })
+}
+
 /// Tells the page the video stopped for good, by YouTube when it [refused]
-/// the address.
-fn stopped(refused: bool, emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
+/// the address, else by what mpv's [said] errors tell.
+fn stopped(refused: bool, said: &MpvLines, emit: &(dyn Fn(&str, JsonValue) + Send + Sync)) {
     let message = if refused {
         "HTTP error 403 Forbidden"
     } else {
-        "Something went wrong; please try again"
+        cause(&said.errors).unwrap_or("Something went wrong; please try again")
     };
     emit("state", json!({"state": "error", "message": message}));
+}
+
+/// Makes the picture's output again after its surfaces were lost, decoding
+/// in software the second time; at most three times in ten minutes, and
+/// once for the lines one loss brings.
+fn remake_output(
+    mpv: &Mpv,
+    remade: &mut Vec<Instant>,
+    emit: &(dyn Fn(&str, JsonValue) + Send + Sync),
+) {
+    let now = Instant::now();
+    remade.retain(|at| now.duration_since(*at) < Duration::from_secs(600));
+    let just = remade
+        .last()
+        .is_some_and(|at| now.duration_since(*at) < Duration::from_secs(5));
+    if just || remade.len() >= 3 {
+        return;
+    }
+    let again = !remade.is_empty();
+    remade.push(now);
+    if again {
+        mpv.set_property("hwdec", "no");
+    }
+    mpv.set_property("vid", "no");
+    mpv.set_property("vid", "auto");
+    crate::app_warn!("player: the graphics surfaces were lost; making the picture again");
+    let text = if again {
+        "The graphics driver reset again; decoding in software until Lumtub restarts"
+    } else {
+        "The graphics driver reset; the picture was made again"
+    };
+    emit(
+        "notice",
+        json!({"text": crate::youtube::message(text, &[])}),
+    );
 }
 
 /// The `video-crop` for the picture now decoded, empty for none.
@@ -1519,6 +1789,8 @@ fn events(
         skips,
         silence,
         unseen,
+        stops,
+        mut refused,
     } = file;
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
@@ -1531,7 +1803,12 @@ fn events(
         allowed: lighten,
         next: Instant::now(),
         looks: 0,
+        before: Vec::new(),
+        decoding: false,
     };
+    // When the video output was made again, the last 10 minutes of it.
+    let mut remade: Vec<Instant> = Vec::new();
+    let mut frozen = crate::picture_health::Frozen::default();
     let mut memory = MemoryNote::new();
     let mut parking = crate::parking::Parking::default();
     while !stop.load(Ordering::SeqCst) {
@@ -1543,7 +1820,9 @@ fn events(
         told(mpv, Moment::Passing { playing });
         let current = seen.generation == generation.load(Ordering::SeqCst);
         screen.set(
-            current && lumtub_player::engine::keeps_awake(seen.last_state, audio_only),
+            current
+                && !unseen.load(Ordering::Relaxed)
+                && lumtub_player::engine::keeps_awake(seen.last_state, audio_only),
             controls().as_deref(),
         );
         if current && seen.last_state != "error" {
@@ -1553,9 +1832,42 @@ fn events(
                 waiting: seen.waiting,
             };
             if !seen.watch.tick(&now, emit) {
-                stopped(seen.watch.was_refused(), emit);
+                stopped(seen.watch.was_refused(), &said, emit);
                 seen.last_state = "error";
             }
+        }
+        // Only a picture somebody sees, and not at the end, where the sound
+        // may outlast it.
+        let watched = current
+            && seen.loaded
+            && seen.last_state == "playing"
+            && !audio_only
+            && !unseen.load(Ordering::Relaxed)
+            && (seen.duration <= 0.0 || seen.duration - seen.position > 15.0)
+            && mpv
+                .string("current-tracks/video/image", 8)
+                .is_none_or(|image| image != "yes");
+        let pts = match mpv.double("video-pts") {
+            Some(pts) => Some(pts),
+            // A picture stream of its own that never opened.
+            None => mpv
+                .string("options/audio-files", MAX_AUDIO_FILES)
+                .is_some_and(|files| !files.is_empty())
+                .then_some(-1.0),
+        };
+        match frozen.look(pts.filter(|_| watched), Instant::now()) {
+            Some(Fix::RestartDecoder) => {
+                crate::app_warn!("player: the picture stopped; restarting the decoder");
+                mpv.command(&["seek", "0", "relative+exact"]);
+            }
+            Some(Fix::Reopen) => {
+                crate::app_warn!("player: the picture is gone; opening the video again");
+                if !seen.watch.lost(emit) {
+                    stopped(seen.watch.was_refused(), &said, emit);
+                    seen.last_state = "error";
+                }
+            }
+            None => {}
         }
         let Some(event) = mpv.wait(0.5) else { continue };
         let now = generation.load(Ordering::SeqCst);
@@ -1582,6 +1894,11 @@ fn events(
                 if said.log(event) {
                     crate::app_info!("{}", behind(mpv));
                 }
+                if let Some((_, _, text)) = mpv::log_message(event)
+                    && text.contains("Mapping hardware decoded surface failed")
+                {
+                    remake_output(mpv, &mut remade, emit);
+                }
                 if let Some((prefix, _, text)) = mpv::log_message(event)
                     && seen.last_state != "error"
                     && !seen.watch.said(
@@ -1591,21 +1908,31 @@ fn events(
                         emit,
                     )
                 {
-                    stopped(seen.watch.was_refused(), emit);
+                    stopped(seen.watch.was_refused(), &said, emit);
                     seen.last_state = "error";
                 }
                 continue;
             }
             mpv::EVENT_FILE_LOADED => {
                 seen.loaded = true;
+                if !refused.is_empty() {
+                    let names = std::mem::take(&mut refused).join(", ");
+                    let text = crate::youtube::message(
+                        "Saved; not supported by this libmpv: {0}.",
+                        &[&names],
+                    );
+                    emit("notice", json!({"text": text}));
+                }
                 // Its sound comes from an address of its own, which was
                 // refused: the picture alone would play on in silence.
                 let silent = mpv
                     .string("options/audio-files", MAX_AUDIO_FILES)
                     .is_some_and(|files| !files.is_empty())
-                    && audio_tracks(mpv).is_empty();
+                    && tracks(mpv)["audio"]
+                        .as_array()
+                        .is_none_or(|audio| audio.is_empty());
                 if !seen.watch.loaded(silent, emit) {
-                    stopped(seen.watch.was_refused(), emit);
+                    stopped(seen.watch.was_refused(), &said, emit);
                     seen.last_state = "error";
                     mpv.command(&["stop"]);
                 }
@@ -1616,7 +1943,7 @@ fn events(
                 if end.reason == mpv::END_FILE_ERROR {
                     crate::app_error!("player: the video stopped with mpv error {}", end.error);
                     if !seen.watch.lost(emit) {
-                        stopped(seen.watch.was_refused(), emit);
+                        stopped(seen.watch.was_refused(), &said, emit);
                         seen.last_state = "error";
                     }
                 }
@@ -1656,12 +1983,34 @@ fn events(
                             let rate = if seen.rate > 0.0 { seen.rate } else { 1.0 };
                             seen.watch.time(seen.position, playing, rate);
                         }
-                        if !seen.seeking
-                            && let Some((end, category)) = crate::extras::skip_from(
-                                &skips.lock().expect("lock poisoned by a panic"),
+                        if number.is_some() && !seen.seeking {
+                            let rate = silence.lock().expect("lock poisoned by a panic").on_lines(
+                                &stops.lock().expect("lock poisoned by a panic").lines,
                                 seen.position,
-                                seen.duration,
-                            )
+                            );
+                            if let Some(rate) = rate {
+                                mpv.set_property("speed", &format!("{rate:.2}"));
+                            }
+                        }
+                        if number.is_some() {
+                            let mut stops = stops.lock().expect("lock poisoned by a panic");
+                            if seen.seeking || seen.paused || seen.waiting {
+                                stops.last = None;
+                            } else if stops.observe(seen.position, seen.rate)
+                                // A line looping plays again instead.
+                                && mpv.double("ab-loop-b").is_none()
+                            {
+                                mpv.set_property("pause", "yes");
+                                // This position reaches the page before the
+                                // pause does: a study moves on with it.
+                                seen.last_progress = None;
+                            }
+                        }
+                        if !seen.seeking
+                            && let Some((end, category)) = skips
+                                .lock()
+                                .expect("lock poisoned by a panic")
+                                .take(seen.position, seen.duration)
                         {
                             mpv.command(&["seek", &format!("{end:.3}"), "absolute"]);
                             emit("skipped", json!({"category": category, "to": end}));
@@ -1694,11 +2043,17 @@ fn events(
                     SUB_TEXT => {
                         place_second(mpv);
                         let text = mpv::property_string(property, MAX_SUB_TEXT).unwrap_or_default();
+                        if crate::sub_style::cant_draw(&text, false) {
+                            emit("cantDraw", json!({}));
+                        }
                         emit("subText", json!({"text": text}));
                         continue;
                     }
                     SECOND_TEXT => {
                         let text = mpv::property_string(property, MAX_SUB_TEXT).unwrap_or_default();
+                        if crate::sub_style::cant_draw(&text, true) {
+                            emit("cantDraw", json!({}));
+                        }
                         emit("secondText", json!({"text": text}));
                         continue;
                     }
@@ -1707,7 +2062,7 @@ fn events(
                         continue;
                     }
                     TRACKS => {
-                        emit("tracks", json!({"audio": audio_tracks(mpv)}));
+                        emit("tracks", tracks(mpv));
                         continue;
                     }
                     LOOP_A | LOOP_B => {
@@ -1870,5 +2225,42 @@ mod tests {
         if let Ok(mpv) = Arc::try_unwrap(mpv) {
             mpv.destroy();
         }
+    }
+
+    #[test]
+    fn playback_pauses_as_a_line_ends_and_never_on_a_seek() {
+        let mut stops = super::LineStops {
+            on: true,
+            // Back to back, as automatic captions are.
+            lines: vec![(0.0, 2.0), (2.0, 4.0)],
+            ..Default::default()
+        };
+        assert!(!stops.observe(1.8, 1.0));
+        assert!(stops.observe(1.9, 1.0));
+        assert!(!stops.observe(2.0, 1.0));
+        assert!(!stops.observe(9.0, 1.0));
+        assert!(stops.open("another"));
+        assert!(stops.lines.is_empty() && !stops.open("another"));
+    }
+
+    #[test]
+    fn a_skipped_part_is_skipped_once() {
+        let part = || vec![(10.0, 20.0, "sponsor".to_owned())];
+        let mut parts = super::SkipParts::default();
+        parts.set(part());
+        assert!(parts.take(11.0, 100.0).is_some());
+        assert!(parts.take(11.0, 100.0).is_none());
+        parts.set(part());
+        assert!(parts.take(11.0, 100.0).is_none());
+        parts.set(Vec::new());
+        parts.set(part());
+        assert!(parts.take(11.0, 100.0).is_some());
+    }
+
+    #[test]
+    fn mpv_errors_say_why_it_did_not_play() {
+        let lines = ["noise".to_owned(), "HTTP error 403 Forbidden".to_owned()];
+        assert_eq!(super::cause(&lines), Some("HTTP error 403 Forbidden"));
+        assert_eq!(super::cause(&lines[..1]), None);
     }
 }

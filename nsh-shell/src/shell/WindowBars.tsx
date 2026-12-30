@@ -11,9 +11,11 @@ import {
   signal,
   Text,
   token,
+  untracked,
   View,
   type ViewStyle,
 } from 'nsh';
+import {LEGACY_SKIN, skin} from '../app/appearance';
 import {Skins, type VideoSummary} from 'lumtub-native';
 import {shortcutHelpOpen} from '../features/shortcut-help';
 import {checkComponents} from '../app/components';
@@ -25,7 +27,6 @@ import {
   Toolbar,
 } from 'nsh/base';
 import {
-  Application,
   currentWindow,
   Menu as ApplicationMenu,
   type MenuItem as DesktopMenuItem,
@@ -52,11 +53,17 @@ import {
   type Page,
 } from '../app/nav';
 import {contains, toggle, WATCH_LATER} from '../app/playlists';
-import {incognito, toggleIncognito} from '../app/preferences';
+import {
+  danmaku,
+  incognito,
+  toggleIncognito,
+  useDanmaku,
+} from '../app/preferences';
 import {say} from '../app/say';
 import {actionOf, keysOf} from '../app/shortcuts';
-import {openChannel} from '../features/channel';
-import {compact, Icon, Pressable, space, Surface, tip, type} from '../ui';
+import {quit} from '../app/sync';
+import {viewChannel} from '../features/video-menu';
+import {compact, Icon, Pressable, space, Surface, type} from '../ui';
 import {RAIL_ENTRIES} from './Rail';
 import {focusSearch} from './TopBar';
 import {WindowButtons} from './WindowButtons';
@@ -101,6 +108,11 @@ function playMenu(video: VideoSummary | undefined): Item[] {
     action('&Mute', 'mute'),
     action('&Audio only', 'audioOnly'),
     action('Picture in p&icture', 'pip'),
+    {
+      label: 'Bullet chat',
+      run: () => useDanmaku({enabled: !danmaku().enabled}),
+      checked: danmaku().enabled,
+    },
     action('Screenshot', 'screenshot'),
     'divider',
     ...(url && video
@@ -125,21 +137,8 @@ function playMenu(video: VideoSummary | undefined): Item[] {
           video.live
             ? {label: 'Record the live stream', run: () => recordLive(video)}
             : {label: 'Downloads', run: () => askDownload(video)},
-          {label: 'Cast'},
-          ...(video.channelId
-            ? [
-                {
-                  label: 'View channel',
-                  run: () =>
-                    openChannel({
-                      id: video.channelId,
-                      name: video.channel,
-                      avatar: '',
-                      subscribers: '',
-                    }),
-                },
-              ]
-            : []),
+          {label: 'Cast', run: actionOf('cast')},
+          {label: 'View channel', run: () => void viewChannel(video)},
         ]
       : []),
   ];
@@ -159,7 +158,7 @@ function menus(appMenu: boolean): SkinMenu[] {
   };
   const exit: Entry = {
     label: 'E&xit',
-    run: () => Application.quit(),
+    run: () => void quit(),
     key: appMenu ? `${primary}+q` : undefined,
   };
   const about: Entry = {
@@ -274,6 +273,10 @@ function menus(appMenu: boolean): SkinMenu[] {
   ];
 }
 
+/** The actions whose keys the macOS menu bar shows
+ * (lib/ui/mac_menu_bar.dart). */
+const MAC_MENU_KEYS = ['search', 'incognito', 'back', 'help'];
+
 /** The application menu macOS shows in its menu bar: the menu bar's own
  * menus, with the app menu's standard items (Hide, Quit) and the Edit and
  * Window menus every Mac app has, whose roles act on the focused field and
@@ -287,7 +290,13 @@ function applicationMenu(): DesktopMenuItem[] {
           onSelect: item.run,
           disabled: !item.run,
           checked: item.checked,
-          shortcut: item.key,
+          shortcut:
+            item.key ??
+            (item.keys && MAC_MENU_KEYS.includes(item.keys)
+              ? keysOf(item.keys)[0]
+              : undefined),
+          // A field that has the keyboard keeps its own keys.
+          when: item.key ? undefined : 'notEditing',
         };
   const separator = {type: 'separator'} as const;
   const [app, file, ...rest] = menus(true);
@@ -326,13 +335,26 @@ function applicationMenu(): DesktopMenuItem[] {
         {role: 'selectAll'},
       ],
     },
-    ...rest.flatMap(submenu),
+    ...rest.flatMap((menu, index) =>
+      // Full Screen ends the View menu, the first of these.
+      index === 0
+        ? submenu(menu).map(view => ({
+            ...view,
+            submenu: [
+              ...menu.items.map(entry),
+              separator,
+              {role: 'toggleFullScreen'} as const,
+            ],
+          }))
+        : submenu(menu),
+    ),
     {
       label: tr('Window'),
       submenu: [
         {role: 'minimize'},
         {role: 'zoom'},
-        {role: 'toggleFullScreen'},
+        separator,
+        {role: 'bringAllToFront'},
         separator,
         {role: 'close'},
       ],
@@ -409,6 +431,29 @@ const peek = signal(false);
 let altAlone = false;
 /** Alt is held: access keys show underlined (`MenuAcceleratorLabel`). */
 const altHeld = signal(false);
+/** The menu of the bar that is open, by its label. */
+const openMenu = signal('');
+
+/** macOS has its menus in the system's bar unless the skin copies a Windows
+ * desktop (`drawsMenuBar`). */
+export const drawsMenuBar = () =>
+  platform.os !== 'macos' || token('titlebar-own-buttons-on-mac') === 1;
+
+/** The app draws the window's title bar. The legacy look keeps the
+ * system's frame until "Hide the title bar" puts its menu bar there. */
+export const ownTitle = () =>
+  token('titlebar-height') > 0 &&
+  !systemTitleBar() &&
+  (skin() !== LEGACY_SKIN ||
+    (hideTitleBar() && !hideMenuBar() && drawsMenuBar()));
+
+/** A press on the page at [y] puts the peeking menu bar away; [bars] is
+ * where the window's bars end. */
+export function pressedAt(y: number, bars: number) {
+  if (peek() && openMenu() === '' && y > bars) peek.set(false);
+}
+/** Where the window's bars end. */
+export const barsHeight = signal(0);
 
 /** Alt pressed and let go on its own shows the hidden menu bar for a
  * moment, and hides it again (`_WindowChromeState._onKey`); for the
@@ -433,7 +478,8 @@ export const menuBarKeys = {
 /** The skin's menu bar: its menus' titles in a row, as a desktop's, its
  * clock at the end where the skin has one. */
 function MenuRow() {
-  const open = signal('');
+  const open = openMenu;
+  cleanup(() => open.set(''));
   const round = () => token('menu-radius') > 0;
   return (
     <View style={{flexDirection: 'row', alignItems: 'center', height: '100%'}}>
@@ -451,8 +497,13 @@ function MenuRow() {
           {menu => (
             <Menu
               offset={0}
+              open={open() === menu().label}
               popupClass={`bg-menu border border-menu-border min-w-45 ${round() ? 'rounded-b-(--menu-radius) p-1' : 'p-0.5'}`}
-              onOpenChange={e => open.set(e.open ? menu().label : '')}
+              onOpenChange={e => {
+                // Another menu may have taken its place already.
+                if (e.open) open.set(menu().label);
+                else if (open() === menu().label) open.set('');
+              }}
               trigger={
                 <View
                   role="button"
@@ -510,6 +561,9 @@ function MenuEntry(props: {item: Item}): JSX.Element {
           disabled={!entry().run}
           checked={entry().checked}
           onSelect={() => {
+            // What it switches may make the menus anew, which would leave
+            // this one open.
+            openMenu.set('');
             peek.set(false);
             entry().run?.();
           }}
@@ -558,8 +612,31 @@ export function WindowBars() {
     effect(() => ApplicationMenu.setApplicationMenu(applicationMenu()));
   }
   const win = currentWindow();
-  const ownTitle = () => token('titlebar-height') > 0 && !systemTitleBar();
-  const menuBar = () => ownTitle() && token('menubar-height') > 0;
+  const menuBar = () =>
+    ownTitle() && token('menubar-height') > 0 && drawsMenuBar();
+  // Alt and a menu's letter opens it, showing a hidden bar.
+  if (platform.os !== 'macos') {
+    let unbind: (() => void) | undefined;
+    effect(() => {
+      const table: Record<string, () => void> = {};
+      if (menuBar()) {
+        for (const menu of menus(token('menubar-app-menu') === 1)) {
+          const word = tr(menu.label);
+          const letter = word[word.indexOf('&') + 1];
+          if (!word.includes('&') || !letter) continue;
+          table[`alt+${letter.toLowerCase()}`] = () => {
+            if (hideMenuBar()) peek.set(true);
+            openMenu.set(menu.label);
+          };
+        }
+      }
+      untracked(() => {
+        unbind?.();
+        unbind = keymap.bind(table);
+      });
+    });
+    cleanup(() => unbind?.());
+  }
   const menuShown = () => menuBar() && (!hideMenuBar() || peek());
   const merged = () => menuShown() && hideTitleBar();
   /** macOS keeps its red, amber and green buttons unless the skin copies a
@@ -591,7 +668,7 @@ export function WindowBars() {
       <Pressable
         look="bar"
         accessibilityLabel={tr('Show the menu bar')}
-        tooltip={tip(tr('Show the menu bar'))}
+        tip={tr('Show the menu bar')}
         onPress={() => peek.set(!peek())}
         style={{
           width: Math.max(token('window-button-width'), 24),
@@ -706,19 +783,22 @@ export function WindowBars() {
       {row()}
     </Surface>
   );
+  // Above the title bar or below it, its empty part moves the window too.
   const menuRow = () => (
-    <Surface
-      part="menuBar"
-      plain="bg-menubar"
-      style={{height: token('menubar-height')}}
-    >
-      <MenuRow />
-    </Surface>
+    <View desktop={{windowDrag: true}}>
+      <Surface
+        part="menuBar"
+        plain="bg-menubar"
+        style={{height: token('menubar-height')}}
+      >
+        <MenuRow />
+      </Surface>
+    </View>
   );
 
   return (
     <If when={ownTitle()}>
-      <View>
+      <View onLayout={e => barsHeight.set(e.bounds.size.height)}>
         <If when={menuShown() && !merged() && token('menubar-top')}>
           {menuRow()}
         </If>
@@ -736,11 +816,10 @@ export function WindowBars() {
  * the app lays over the window's sides. */
 export function ResizeEdges() {
   const shown = () =>
-    token('titlebar-height') > 0 &&
-    !systemTitleBar() &&
+    ownTitle() &&
     platform.os === 'linux' &&
     currentWindow().state()?.mode === 'normal';
-  const EDGE = 4;
+  const EDGE = 5;
   const edges: {edge: ResizeEdge; style: ViewStyle}[] = [
     {edge: 'top', style: {top: 0, left: EDGE, right: EDGE, height: EDGE}},
     {edge: 'bottom', style: {bottom: 0, left: EDGE, right: EDGE, height: EDGE}},

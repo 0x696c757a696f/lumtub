@@ -88,6 +88,23 @@ fn rite_of(about: &str) -> Option<Rite> {
     }
 }
 
+/// Listed videos whose description alone may tell their rite, by id.
+static DESCRIBED: LazyLock<Mutex<Recent<Rite>>> =
+    LazyLock::new(|| Mutex::new(Recent::new(DESCRIBED_KEPT)));
+const DESCRIBED_KEPT: usize = 2000;
+
+fn described() -> MutexGuard<'static, Recent<Rite>> {
+    DESCRIBED.lock().expect("lock poisoned by a panic")
+}
+
+/// Keeps what the description of the listed video `id` says, as cards do
+/// not carry it (`aboutOf`).
+pub(crate) fn note_description(id: &str, description: &str) {
+    if let Some(rite) = rite_of(description) {
+        described().put(id.to_owned(), rite);
+    }
+}
+
 /// Whether a channel name starts with a Catholic cleric's or religious'
 /// title: fra, frate, fray, frei (friars), Padre, Pe., Fr., Pater, Père,
 /// Abbé, Otec, Romo, Linh mục / Lm., Kun., suor, sor, sœur, Mons., Mgr.,
@@ -571,7 +588,9 @@ impl Church {
         channel_id: String,
         id: String,
     ) -> String {
-        let rite = rite_of(&format!("{title}\n{channel}")).or_else(|| {
+        let rite = rite_of(&format!("{title}\n{channel}"));
+        let rite = rite.or_else(|| described().get(&id).copied());
+        let rite = rite.or_else(|| {
             with_channels(|channels| channels.video((&id, &title, &channel, &channel_id), "", true))
         });
         apply(&translation, &target, rite, &title)
@@ -841,5 +860,12 @@ mod tests {
         assert_eq!(flutter.rite_of("UCc"), Some(Rite::Latin));
         assert_eq!(flutter.rite_of("UCd"), Some(Rite::Latin));
         assert_eq!(flutter.tallies.get("UCe"), None);
+    }
+
+    #[test]
+    fn a_listed_description_tells_the_rite() {
+        note_description("described00", "A homily from the Catholic Church");
+        assert_eq!(described().get("described00"), Some(&Rite::Latin));
+        assert_eq!(described().get("another0000"), None);
     }
 }

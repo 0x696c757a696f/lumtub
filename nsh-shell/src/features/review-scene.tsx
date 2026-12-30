@@ -13,12 +13,14 @@ import {
   windowSize,
 } from 'nsh';
 import {type BookCard, ReviewText, Reviews, WordMedia} from 'lumtub-native';
+import {wordFace} from '../app/appearance';
 import {isPhone, textGrowth, touchFirst} from '../app/form';
 import {clockOf} from '../app/clock';
 import {tr} from '../app/l10n';
 import {watchMoment} from '../app/learning-study';
 import {tv} from '../app/tv';
 import {
+  smoothWheel,
   Button,
   type Ground,
   Icon,
@@ -33,6 +35,7 @@ import {
   tint,
   type,
 } from '../ui';
+import {PictureWarmth} from '../ui/PictureWarmth';
 import {LineSound} from './line-sound';
 import {GradeButtons} from './review-grades';
 import {CardLine} from './saved-word';
@@ -96,11 +99,14 @@ function Frame(props: {card: BookCard; large?: boolean}) {
       }
     >
       {picture => (
-        <Image
-          src={picture()}
-          accessible={false}
-          style={{width: '100%', height: '100%', objectFit: 'cover'}}
-        />
+        <>
+          <Image
+            src={picture()}
+            accessible={false}
+            style={{width: '100%', height: '100%', objectFit: 'cover'}}
+          />
+          <PictureWarmth />
+        </>
       )}
     </If>
   );
@@ -474,7 +480,7 @@ function Back(props: SceneProps & {ground: Ground}) {
           <CardLine
             card={card()}
             color={props.ground.learning}
-            style={body()}
+            style={{...body(), fontFamily: wordFace(card().language)}}
           />
         </Row>
       </If>
@@ -681,6 +687,7 @@ export function ReviewScene(props: SceneProps) {
         <SceneLine card={props.card} shown={props.shown} size={LINE.phone} />
       </View>
       <Scroll
+        smoothWheel={smoothWheel()}
         style={{flex: 1}}
         contentStyle={{padding: space.lg, gap: space.md}}
       >
@@ -714,6 +721,7 @@ function WideScene(props: SceneProps) {
       />
       <View style={{flex: 1}} onLayout={e => height.set(e.bounds.size.height)}>
         <Scroll
+          smoothWheel={smoothWheel()}
           style={{flex: 1}}
           contentStyle={{
             minHeight: height(),

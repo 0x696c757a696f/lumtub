@@ -23,7 +23,7 @@ use crate::player::Emit;
 use crate::wander::core;
 
 /// What [Shadow::start] says when the microphone was refused.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 const DENIED: &str = "denied";
 /// Shorter than this, a take is a slip of the key and is not kept.
 const SHORTEST: f64 = 0.1;
@@ -315,8 +315,16 @@ impl Shadow {
         if !crate::android_phone::microphone_allowed().await {
             return Some(DENIED.to_owned());
         }
+        #[cfg(target_os = "ios")]
+        if !crate::apple_media::microphone(true).await {
+            return Some(DENIED.to_owned());
+        }
         let line = (start * 1000.0).round() as i64;
         let done = http::runtime().spawn_blocking(mic::start).await;
+        #[cfg(target_os = "ios")]
+        if !matches!(done, Ok(Ok(()))) {
+            crate::apple_media::microphone(false).await;
+        }
         match done {
             Ok(Ok(())) => {
                 held(|h| h.recording = Some(line));
@@ -331,7 +339,10 @@ impl Shadow {
     /// earlier one: its length in seconds; none when nothing was heard.
     pub async fn stop() -> Option<f64> {
         let line = held(|h| h.recording.take())?;
-        let heard = http::runtime().spawn_blocking(mic::stop).await.ok()??;
+        let heard = http::runtime().spawn_blocking(mic::stop).await.ok();
+        #[cfg(target_os = "ios")]
+        crate::apple_media::microphone(false).await;
+        let heard = heard??;
         let (samples, rate) = heard;
         if rate == 0 || samples.is_empty() {
             return None;
@@ -505,9 +516,7 @@ fn export(what: u8, video: &str) -> Result<Exported, String> {
             .collect();
         mic::join(&parts, GAP)?
     };
-    let folder = PathBuf::from(crate::downloads::directory());
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    let path = folder.join(name);
+    let path = crate::local_files::export_staging(&name)?;
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     Ok(Exported {
         path: path.to_string_lossy().into_owned(),

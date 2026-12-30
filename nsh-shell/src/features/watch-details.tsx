@@ -1,10 +1,10 @@
+import {translatedTitle} from '../app/titles';
 import {forYouVideos} from '../app/for-you';
 import {
   cleanup,
   Clipboard,
   computed,
   effect,
-  Image,
   type JSX,
   List,
   type ScrollRef,
@@ -31,7 +31,8 @@ import {
   playOrder,
   usePlayOrder,
   showComments,
-  showRelated,
+  reversedPlaylists,
+  useReversed,
 } from '../app/preferences';
 import {
   Button,
@@ -61,9 +62,12 @@ import {
   Delayed,
   Skeleton,
   SkeletonBox,
+  Avatar,
+  smoothWheel,
 } from '../ui';
 import {account} from '../app/account';
 import {playing, playingAt, timestampLink} from '../app/nav';
+import {scrollKeys, watchLists} from '../app/page-scroll';
 import {watched} from '../app/progress';
 import {playingList, playQueue, removeFromUpNext, upNext} from '../app/queue';
 import {PlayQueuePanel} from './play-queue';
@@ -85,7 +89,7 @@ import {Comments} from './comments';
 import {type SubtitleListSource, SubtitleLines} from './subtitle-list';
 import {titleFor} from '../app/dearrow';
 import {shortcutHelpOpen} from './shortcut-help';
-import {SummaryDialog} from './summary-dialog';
+import {reopenSummary, SummaryDialog} from './summary-dialog';
 import {Translatable} from './translatable';
 
 /** About how tall a video of Up next is before it is measured, in points: a list
@@ -168,22 +172,13 @@ function ChannelRow(props: {
               flexShrink: 1,
             }}
           >
-            <View
-              class="bg-muted rounded-full"
-              style={{width: 36, height: 36, overflow: 'hidden'}}
-            >
-              <If when={channel().avatar}>
-                <Image
-                  src={channel().avatar}
-                  accessible={false}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                  }}
-                />
-              </If>
-            </View>
+            <Avatar
+              channel={{
+                name: channel().name || props.channel || '',
+                avatar: channel().avatar,
+              }}
+              size={36}
+            />
             <Text
               class="text-foreground hover:underline"
               style={{
@@ -281,6 +276,10 @@ function PlayOrderItems() {
  * shares the video. */
 function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
   const summaryOpen = signal(false);
+  reopenSummary(
+    () => props.video.id,
+    () => summaryOpen.set(true),
+  );
   const link = () => watchUrl(props.video.id);
   const action = (
     label: string,
@@ -397,6 +396,25 @@ function Toolbar(props: {video: VideoSummary; details: DetailsProps}) {
   );
 }
 
+/** The start time, who watches or how many views, and the day; the list's
+ * count stands in until the details say. */
+function factsOf(props: DetailsProps): string {
+  const views = props.details?.views || props.video?.count;
+  return [
+    props.video?.starts != null
+      ? tr('Starts {0}', startOf(props.video.starts))
+      : '',
+    props.video?.live && props.video.count
+      ? tr('{0} watching', props.video.count)
+      : views && views !== '0'
+        ? tr('{0} views', views)
+        : '',
+    cameOut(props.details),
+  ]
+    .filter(part => part)
+    .join(' · ');
+}
+
 /** Under the picture: the actions, the title, the channel, views and day,
  * and the description folded to a few lines (lib/ui/pages/watch_page.dart
  * `_Details`). */
@@ -408,14 +426,10 @@ function DesktopDetails(props: DetailsProps) {
       id: props.video?.id ?? '',
       title: props.details?.title || props.title,
     });
-  const facts = () =>
-    [
-      props.details?.views ? tr('{0} views', props.details.views) : '',
-      cameOut(props.details),
-    ]
-      .filter(part => part)
-      .join(' · ');
+  const facts = () => factsOf(props);
   const description = () => props.details?.description ?? '';
+  const more = () =>
+    description().length > 240 || description().split('\n').length > 3;
   return (
     <View
       style={{
@@ -444,7 +458,6 @@ function DesktopDetails(props: DetailsProps) {
               fontWeight: '600',
               lineHeight: type.titleLarge * 1.3,
               marginTop: space.xs,
-              numberOfLines: 2,
             }}
           >
             {text}
@@ -461,6 +474,7 @@ function DesktopDetails(props: DetailsProps) {
         <View
           class="bg-muted rounded-(--radius-lg)"
           style={{padding: space.md, gap: space.xs}}
+          onPress={() => more() && open.set(!open())}
         >
           <If when={facts()}>
             <Text
@@ -487,14 +501,16 @@ function DesktopDetails(props: DetailsProps) {
                 </Text>
               )}
             />
-            <View style={{flexDirection: 'row'}}>
-              <Button
-                label={open() ? tr('Collapse') : tr('Expand')}
-                variant="ghost"
-                size="sm"
-                onPress={() => open.set(!open())}
-              />
-            </View>
+            <If when={more()}>
+              <View style={{flexDirection: 'row'}}>
+                <Button
+                  label={open() ? tr('Collapse') : tr('Expand')}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => open.set(!open())}
+                />
+              </View>
+            </If>
           </If>
         </View>
       </If>
@@ -514,27 +530,16 @@ function Slot(props: {children?: JSX.Element}) {
 function PhoneDetails(props: DetailsProps) {
   const open = signal(expandDescription());
   const summaryOpen = signal(false);
+  reopenSummary(
+    () => props.video?.id ?? '',
+    () => summaryOpen.set(true),
+  );
   const title = () =>
     titleFor({
       id: props.video?.id ?? '',
       title: props.details?.title || props.title,
     });
-  const meta = () => {
-    const views = props.details?.views;
-    return [
-      props.video?.starts != null
-        ? tr('Starts {0}', startOf(props.video.starts))
-        : '',
-      props.video?.live && props.video.count
-        ? tr('{0} watching', props.video.count)
-        : views && views !== '0'
-          ? tr('{0} views', views)
-          : '',
-      cameOut(props.details),
-    ]
-      .filter(part => part)
-      .join(' · ');
-  };
+  const meta = () => factsOf(props);
   const description = () => props.details?.description ?? '';
   return (
     <View
@@ -981,39 +986,62 @@ export function UpNext(props: {
           </>
         }
       >
-        {list => (
-          <>
-            <Text
-              role="header"
-              class="text-foreground"
-              style={{
-                fontSize: type.title,
-                fontWeight: '600',
-                numberOfLines: 2,
-              }}
-            >
-              {list().title}
-            </Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-              }}
-            >
+        {list => {
+          const translation = translatedTitle(() => list().title);
+          return (
+            <>
               <Text
-                class="text-muted-foreground"
-                style={{fontSize: type.caption}}
+                role="header"
+                class="text-foreground"
+                style={{
+                  fontSize: type.title,
+                  fontWeight: '600',
+                  numberOfLines: 2,
+                }}
               >
-                {place() < 0
-                  ? tr('Playlist · {0} videos', list().items.length)
-                  : tr('Playlist · {0}/{1}', place() + 1, list().items.length)}
+                {translation() || list().title}
               </Text>
-              <View style={{flex: 1}} />
-              {autoplay()}
-            </View>
-          </>
-        )}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.sm,
+                }}
+              >
+                <Text
+                  class="text-muted-foreground"
+                  style={{fontSize: type.caption}}
+                >
+                  {place() < 0
+                    ? tr('Playlist · {0} videos', list().items.length)
+                    : tr(
+                        'Playlist · {0}/{1}',
+                        place() + 1,
+                        list().items.length,
+                      )}
+                </Text>
+                <View style={{flex: 1}} />
+                <Button
+                  label={
+                    reversedPlaylists().includes(list().id)
+                      ? tr('Reversed')
+                      : tr('In order')
+                  }
+                  icon="arrowsDownUp"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() =>
+                    useReversed(
+                      list().id,
+                      !reversedPlaylists().includes(list().id),
+                    )
+                  }
+                />
+                {autoplay()}
+              </View>
+            </>
+          );
+        }}
       </If>
     </View>
   );
@@ -1127,9 +1155,13 @@ export function UpNext(props: {
         );
     }
   };
+  // The scroll keys move it where it is the page's own column.
+  const keys = props.beside ? undefined : scrollKeys(watchLists);
   return (
     <List
-      ref={node => props.listRef?.(node)}
+      smoothWheel={smoothWheel()}
+      ref={node => (keys?.ref(node), props.listRef?.(node))}
+      onScroll={keys?.onScroll}
       each={entries()}
       keyExtractor={entry => entry.key}
       estimatedItemSize={ROW_ESTIMATE}
@@ -1183,11 +1215,11 @@ export function WatchPanel(props: {
   type Id = 'intro' | 'next' | 'comments' | 'chat' | 'subtitles';
   // The tab stays chosen while the player's states, and the next video, make
   // the panel anew (`sidePanelTab`).
-  const tab = signal<Id>(
-    (lastTab as Id | undefined) ?? (props.intro ? 'intro' : 'next'),
-  );
+  // None chosen yet: the first tab, a theatre's live chat.
+  const tab = signal<Id | undefined>(lastTab as Id | undefined);
   effect(() => {
-    lastTab = tab();
+    const chosen = tab();
+    if (chosen) lastTab = chosen;
   });
   // The player's Comments and subtitle list buttons ask for a tab
   // (`sidePanelTab`).
@@ -1203,7 +1235,8 @@ export function WatchPanel(props: {
     return [
       ...(props.intro ? [{id: 'intro', label: tr('Overview')}] : []),
       ...(props.chatFirst ? chat : []),
-      ...(!props.intro && showRelated()
+      // The queue and the playlist stay with related videos hidden.
+      ...(!props.intro
         ? [
             {
               id: 'next',
@@ -1297,18 +1330,7 @@ export function WatchPanel(props: {
         />
       </View>
     );
-    return (
-      <If
-        when={showRelated()}
-        else={
-          <Scroll ref={r => (lists.intro = r)} style={{flex: 1}}>
-            {top}
-          </Scroll>
-        }
-      >
-        {next(top)}
-      </If>
-    );
+    return next(top);
   };
   const subtitles = () => (
     <If when={subtitlesTab()}>
@@ -1326,7 +1348,11 @@ export function WatchPanel(props: {
   return (
     <If
       when={shown() !== undefined}
-      else={<Scroll style={{flex: 1}}>{props.header}</Scroll>}
+      else={
+        <Scroll smoothWheel={smoothWheel()} style={{flex: 1}}>
+          {props.header}
+        </Scroll>
+      }
     >
       <If
         when={fixed()}

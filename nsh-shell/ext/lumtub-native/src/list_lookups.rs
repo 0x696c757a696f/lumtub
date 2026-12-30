@@ -3,8 +3,9 @@
 //! here they wait for it, and rest under the name the Flutter app's file of
 //! pauses shares.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lumtub_discover::list_lookups::{Gate, REFUSED_MOST, REST, Turn};
 
@@ -39,9 +40,21 @@ pub(crate) fn resting() -> bool {
     cooldowns::until(PAUSE).is_some() || gate().spent(Instant::now())
 }
 
+/// Whether a phone's app is out of sight: the system suspends it within
+/// seconds, and a lookup started then stalls until it times out.
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn hidden(on: bool) {
+    HIDDEN.store(on, Ordering::Relaxed);
+}
+
 /// Waits for a lookup's turn; false when none is to be asked for now.
 pub(crate) async fn turn() -> bool {
     while cooldowns::until(PAUSE).is_none() {
+        if HIDDEN.load(Ordering::Relaxed) {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            continue;
+        }
         let turn = gate().turn(Instant::now());
         match turn {
             Turn::Wait(for_) => tokio::time::sleep(for_).await,

@@ -288,9 +288,7 @@ fn csv_of(words: &[Word]) -> String {
 }
 
 fn download(name: &str) -> Result<std::path::PathBuf, String> {
-    let folder = std::path::PathBuf::from(crate::downloads::directory());
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    Ok(folder.join(name))
+    crate::local_files::export_staging(name)
 }
 
 /// Giving the book out.
@@ -299,7 +297,7 @@ pub struct LearningExport;
 
 #[module]
 impl LearningExport {
-    /// Saves the words as a CSV file in the download folder; its path.
+    /// Writes the words as a CSV file to hand out; its path.
     pub fn csv() -> Result<String, String> {
         let words = chosen(&[]);
         let path = download("lumtub-vocabulary.csv")?;
@@ -308,7 +306,7 @@ impl LearningExport {
         Ok(path.display().to_string())
     }
 
-    /// Saves the words as an Anki package in the download folder, with the
+    /// Writes the words as an Anki package to hand out, with the
     /// sound of each line and the picture of each video; its path.
     pub async fn anki_file() -> Result<String, String> {
         let words = chosen(&[]);

@@ -6,7 +6,15 @@ import {signal} from 'nsh';
 import {Queue, type VideoSummary} from 'lumtub-native';
 import {remember} from './history';
 import {tr} from './l10n';
-import {navigate, playing} from './nav';
+import {
+  navigate,
+  page,
+  playing,
+  playingAt,
+  playingLength,
+  previousPage,
+} from './nav';
+import {playFrom} from './progress';
 import type {PlayOrder} from './preferences';
 import {say} from './say';
 
@@ -48,6 +56,59 @@ function currentId(): string | undefined {
   return 'video' in now ? now.video.id : undefined;
 }
 
+/** The list and queue of a watch page left for another video. */
+const left = new WeakMap<object, [VideoSummary[], PlayingList | undefined]>();
+
+/** Where its video was then; none within 5 s of the end, which starts over. */
+const stopped = new WeakMap<object, [string, number]>();
+
+function keepLeft(): void {
+  const now = page();
+  left.set(now, [queue(), playingList()]);
+  const id = currentId();
+  const [at, length] = [playingAt(), playingLength()];
+  if (id && at > 0 && !(length > 0 && at > length - 5))
+    stopped.set(now, [id, at]);
+  else stopped.delete(now);
+}
+
+/** Gives the watch page [entry], gone back to, the queue and place it had,
+ * also in incognito or without saved positions. */
+export function restoreQueue(entry: object): void {
+  const place = stopped.get(entry);
+  if (place) playFrom(...place);
+  const kept = left.get(entry);
+  if (!kept) return;
+  queue.set(kept[0]);
+  playingList.set(kept[1]);
+}
+
+/** Plays the list [id] in [items]' order, when it is the one playing. */
+export function followOrder(
+  id: string,
+  items: (now: VideoSummary[]) => VideoSummary[],
+): void {
+  const list = playingList();
+  if (list?.id !== id) return;
+  const next = items(list.items);
+  playingList.set({...list, items: next});
+  queue.set(next);
+}
+
+/** Whether the video that ends is played again from its start, by [order]. */
+export function replaysAfterEnd(order: PlayOrder): boolean {
+  const [queued, after, listed] = [playQueue(), upNext(), queue()];
+  return (
+    Queue.afterEnd(order, queued.length, after.length, listed.length, 0) ===
+    'replay'
+  );
+}
+
+/** What is likely played next, without taking it from the queue. */
+export function peekNext(): VideoSummary | undefined {
+  return playQueue()[0] ?? upNext()[0];
+}
+
 /** The video before the playing one in [queue], when it has one. */
 function previousInQueue(): VideoSummary | undefined {
   const at = Queue.before(idsOf(queue()), currentId() ?? '');
@@ -86,6 +147,7 @@ export function openVideo(
     Queue.played(now.video);
   }
   remember(video);
+  if (page().name === 'watch') keepLeft();
   if (from) {
     playingList.set(undefined);
     queue.set(from);
@@ -96,9 +158,13 @@ export function openVideo(
 /** Plays [list], from [start] or its first video (`playList`). */
 export function openList(list: PlayingList, start?: VideoSummary): void {
   if (list.items.length === 0) return;
+  if (page().name === 'watch') keepLeft();
+  const before = left.get(page());
   playingList.set(list);
   queue.set(list.items);
   openVideo(start ?? list.items[0]);
+  // [openVideo] kept the new list for the page left: the old one is its own.
+  if (before) left.set(previousPage()!, before);
 }
 
 /** [list] in the order [places] give, which name places in [list], and the

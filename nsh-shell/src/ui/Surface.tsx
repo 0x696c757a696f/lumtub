@@ -1,6 +1,8 @@
 import {
   colorScheme,
+  computed,
   Image,
+  type ImageAsset,
   type JSX,
   signal,
   token,
@@ -9,8 +11,10 @@ import {
 } from 'nsh';
 import {type SkinPicture, Skins, type SurfaceEdges} from 'lumtub-native';
 import {skin, warmNow} from '../app/appearance';
+import {PictureWarmth} from './PictureWarmth';
 import {touchFirst} from '../app/form';
 import {glassAlpha, glassOn, glassState} from '../app/glass';
+import {drawing, forgetDrawing} from './drawing';
 
 /** How a picture drawn at its box's own size is fitted. A phone draws a
  * stretched vector picture with its short side as long as the box's long
@@ -54,6 +58,7 @@ const GLASS_PARTS = new Set([
   'statusBar',
   'tabBar',
   'card',
+  'panel',
 ]);
 
 /** How much of a glass skin's page colour stays over its backdrop: all
@@ -69,8 +74,10 @@ export function glassThinning(): number {
 /** Forgets what was drawn of the skins, as after the user's skins were
  * read again. */
 export function forgetSkinDrawings(): void {
+  for (const fill of fills.values()) retire(fill);
   fills.clear();
   edgeCache.clear();
+  stateCache.clear();
   pictureCache.clear();
   skinRevision.set(skinRevision() + 1);
 }
@@ -83,9 +90,31 @@ function glassShown(): boolean {
 
 /** Fills drawn so far, by skin, part, appearance, warmth and size, the
  * latest used last: a page shows many boxes alike, each drawn once. */
-const fills = new Map<string, string>();
+const fills = new Map<string, ImageAsset | null>();
 const MAX_FILLS = 160;
+/** Pictures taken out of [fills], which a box may still show: the last ones
+ * are kept, the older ones let go. */
+const retired: (ImageAsset | null)[] = [];
+const MAX_RETIRED = 40;
+
+function retire(fill: ImageAsset | null): void {
+  retired.push(fill);
+  if (retired.length > MAX_RETIRED) forgetDrawing(retired.shift() ?? null);
+}
+
+function keepFill(key: string, svg: string): ImageAsset | null {
+  const fill = drawing(svg);
+  if (fills.size >= MAX_FILLS) {
+    const [oldest, drawn] = fills.entries().next().value!;
+    fills.delete(oldest);
+    retire(drawn);
+  }
+  fills.set(key, fill);
+  return fill;
+}
+
 const edgeCache = new Map<string, SurfaceEdges | null>();
+const stateCache = new Map<string, boolean>();
 /** The window's frame, which the desktop shows through with window transparency. */
 const FRAME_PARTS = new Set([
   'window',
@@ -105,20 +134,19 @@ function fillOf(
   dark: boolean,
   width: number,
   height: number,
-): string {
-  if (part.startsWith('window') && !skinBackdrop()) return '';
+): ImageAsset | null {
+  if (part.startsWith('window') && !skinBackdrop()) return null;
   const plain = plainSkin() || (part.startsWith('window') && solidBackdrop());
   const key = `${skin()}|${skinRevision()}|${part}|${dark}|${warmNow()}|${plain}|${width}x${height}`;
-  let url = fills.get(key);
-  if (url === undefined) {
-    const svg = Skins.surface(skin(), part, dark, width, height, plain);
-    url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
-    if (fills.size >= MAX_FILLS) fills.delete(fills.keys().next().value ?? '');
-  } else {
-    fills.delete(key);
-  }
-  fills.set(key, url);
-  return url;
+  const kept = fills.get(key);
+  if (kept === undefined)
+    return keepFill(
+      key,
+      Skins.surface(skin(), part, dark, width, height, plain),
+    );
+  fills.delete(key);
+  fills.set(key, kept);
+  return kept;
 }
 
 function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
@@ -134,7 +162,13 @@ export function skinHasState(
   state: string,
   dark = colorScheme() === 'dark',
 ): boolean {
-  return Skins.hasState(skin(), part, state, dark);
+  const key = `${skin()}|${skinRevision()}|${part}|${state}|${dark}`;
+  let has = stateCache.get(key);
+  if (has === undefined) {
+    has = Skins.hasState(skin(), part, state, dark);
+    stateCache.set(key, has);
+  }
+  return has;
 }
 
 const pictureCache = new Map<string, SkinPicture[]>();
@@ -192,10 +226,13 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
   const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;
   const dark = () => !!scene?.() || colorScheme() === 'dark';
-  const fill = () =>
+  // Read for each part of the box: worked out once per change.
+  const edges = computed(() => edgesOf(part(), dark()));
+  const fill = computed(() =>
     part() && size().width > 0
       ? fillOf(part(), dark(), size().width, size().height)
-      : '';
+      : null,
+  );
   /** How much of the frame's colour stays over the desktop behind, or of
    * a glass skin's pane over its backdrop. */
   const see = () => {
@@ -205,13 +242,19 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
     return GLASS_PARTS.has(name) && token('skin-glass') === 1 ? skinGlass() : 1;
   };
   const style = (): ViewStyle => ({
-    ...edgeStyle(edgesOf(part(), dark())),
+    ...edgeStyle(edges()),
     ...(see() < 1 ? {backgroundColor: 'transparent'} : {}),
+    ...halo(),
   });
-  const line = () => {
-    const edges = edgesOf(part(), dark());
-    return edges?.border ? edges : null;
+  // Words on the see-through frame keep a glow of the page colour round
+  // them, so they read whatever lies behind (`GlassPlate`).
+  const halo = (): ViewStyle => {
+    const name = part().split(':')[0];
+    return name !== 'window' && FRAME_PARTS.has(name) && glassShown()
+      ? ({textShadow: `0px 0px 3px ${token('background')}`} as ViewStyle)
+      : {};
   };
+  const line = () => (edges()?.border ? edges() : null);
   const measure = (width: number, height: number) => {
     const next = {width: Math.round(width), height: Math.round(height)};
     if (next.width === size().width && next.height === size().height) return;
@@ -222,7 +265,7 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
   // The last fill drawn stays until the next one is, or a box whose look
   // changes (the pointer comes over it, its window loses the focus) would
   // show what lies behind it for a moment.
-  let drawn: string | undefined;
+  let drawn: ImageAsset | undefined;
   const layer = (radius?: number) => (
     <>
       <Each of={picturesOf(part(), dark())}>
@@ -249,6 +292,9 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
           />
         )}
       </Each>
+      <If when={picturesOf(part(), dark()).length > 0}>
+        <PictureWarmth />
+      </If>
       <If when={fill()}>
         {src => (
           <Image
@@ -293,9 +339,9 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
     style,
     measure,
     layer,
-    has: () => edgesOf(part(), dark()) !== null,
+    has: () => edges() !== null,
     /** Whether the fill is there to stand in for the box's own colour. */
-    filled: () => fill() !== '',
+    filled: () => fill() !== null,
   };
 }
 
@@ -329,11 +375,13 @@ export function Surface(props: {
   );
   const corner = () =>
     props.corner ? parseFloat(String(token(props.corner))) : undefined;
-  const boxStyle = (): ViewStyle => ({
-    borderRadius: corner(),
-    ...props.style,
-    ...look.style(),
-  });
+  const boxStyle = computed(
+    (): ViewStyle => ({
+      borderRadius: corner(),
+      ...props.style,
+      ...look.style(),
+    }),
+  );
   return (
     <View
       class={`${props.class ?? ''} ${look.has() ? '' : (props.plain ?? '')}`}
@@ -373,17 +421,14 @@ export function SkinDecorations(props: {above: boolean}) {
       glassShown() ||
       !skinBackdrop()
     )
-      return '';
+      return null;
     const key = `${skin()}|${skinRevision()}|decorations:${props.above}|${dark()}|${warmNow()}|${width}x${height}`;
-    let url = fills.get(key);
-    if (url === undefined) {
-      const svg = Skins.decorations(skin(), dark(), width, height, props.above);
-      url = svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : '';
-      if (fills.size >= MAX_FILLS)
-        fills.delete(fills.keys().next().value ?? '');
-      fills.set(key, url);
-    }
-    return url;
+    const kept = fills.get(key);
+    if (kept !== undefined) return kept;
+    return keepFill(
+      key,
+      Skins.decorations(skin(), dark(), width, height, props.above),
+    );
   };
   return (
     <View

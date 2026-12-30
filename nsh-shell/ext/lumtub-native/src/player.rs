@@ -1416,6 +1416,12 @@ impl Seen {
             _ => "playing",
         }
     }
+
+    /// Whether the video is left paused. The pause itself, not the state:
+    /// letting the cache go seeks, which is no return of the viewer.
+    fn rests(&self) -> bool {
+        self.loaded && self.paused && !self.ended
+    }
 }
 
 /// Whether the scaling may still be lightened, and when to look next.
@@ -1835,7 +1841,7 @@ fn events(
         let playing = seen.last_state == "playing";
         light.check(mpv, playing);
         memory.check(mpv, playing);
-        let idle = unseen.load(Ordering::Relaxed) && seen.last_state == "paused";
+        let idle = unseen.load(Ordering::Relaxed) && seen.rests();
         parking.check(mpv, idle);
         told(mpv, Moment::Passing { playing });
         let current = seen.generation == generation.load(Ordering::SeqCst);
@@ -2144,6 +2150,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_paused_video_that_seeks_still_rests() {
+        let mut seen = Seen {
+            loaded: true,
+            paused: true,
+            seeking: true,
+            ..Seen::default()
+        };
+        assert_eq!((seen.state(), seen.rests()), ("seeking", true));
+        seen.paused = false;
+        assert!(!seen.rests());
+    }
+
+    #[test]
     fn the_cache_state_gives_its_sizes() {
         let state = r#"{"cache-end":63.2,"reader-pts":3.1,"total-bytes":81788928,"fw-bytes": 67108864,"seekable-ranges":[{"start":0.0,"end":63.2}]}"#;
         assert_eq!(cache_bytes(state, "total-bytes"), Some(81_788_928));
@@ -2213,7 +2232,10 @@ mod tests {
             let Some(times) = picture_time(&mpv).filter(|(picture, _)| *picture > 0.3) else {
                 continue;
             };
-            if read.last().is_none_or(|(picture, _): &(f64, f64)| times.0 - picture > 1.0) {
+            if read
+                .last()
+                .is_none_or(|(picture, _): &(f64, f64)| times.0 - picture > 1.0)
+            {
                 read.push(times);
             }
         }

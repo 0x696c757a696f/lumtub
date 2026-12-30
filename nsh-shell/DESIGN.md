@@ -115,7 +115,9 @@ neutral with the colour taken out (`m3.ts`). A snack bar's swipe away
 
 nsh-m3 0.1.0 came in on the day it was published (2026-12-20), skipping
 the 7-day dependency cooldown (docs/REQUIREMENTS.md) by the owner's
-choice; its version and checksum are pinned in `nsh.lock`.
+choice; its version and checksum are pinned in `nsh.lock`. NSH 0.12.0 and
+the nsh-m3 made for it (0.4.3) came in the same way on 2026-12-30, the day
+both were published.
 
 ## Icons
 

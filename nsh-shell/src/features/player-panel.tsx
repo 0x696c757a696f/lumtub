@@ -128,8 +128,6 @@ export interface PanelActions {
   openSubtitleList: () => void;
   copySubtitle: () => void;
   reload: () => void;
-  /** Reloads for a choice made here: the panel stays. */
-  apply: () => void;
   openShortcuts: () => void;
   close: () => void;
 }
@@ -342,7 +340,7 @@ export function MorePanel(props: {
           label={tr('Audio quality')}
           items={AUDIO_QUALITIES.map(q => ({value: q.id, title: tr(q.name)}))}
           value={audioQuality()}
-          onPick={id => (useFormats({audio: id}), a.apply())}
+          onPick={id => useFormats({audio: id})}
         />
         <Choices
           icon="musicNotes"
@@ -350,7 +348,7 @@ export function MorePanel(props: {
           collapsed
           items={DUBBED_AUDIO.map(d => ({value: d.id, title: tr(d.name)}))}
           value={dubbedAudio()}
-          onPick={id => (useDubbedAudio(id), a.apply())}
+          onPick={useDubbedAudio}
         />
         <If when={props.languages.length > 1}>
           <Choices
@@ -409,7 +407,7 @@ export function MorePanel(props: {
           label={tr('Playback strategy')}
           items={STRATEGIES.map(st => ({value: st.id, title: tr(st.name)}))}
           value={strategy()}
-          onPick={id => (useFormats({strategy: id}), a.apply())}
+          onPick={id => useFormats({strategy: id})}
         />
         <Link
           icon="prohibit"
@@ -460,22 +458,14 @@ export function MorePanel(props: {
           onPress={a.openShortcuts}
         />
       </Scroll>
-      <CodecsDialog
-        open={codecsOpen()}
-        onClose={() => codecsOpen.set(false)}
-        onChanged={a.apply}
-      />
+      <CodecsDialog open={codecsOpen()} onClose={() => codecsOpen.set(false)} />
     </PlayerPanel>
   );
 }
 
 /** The codecs never picked (`pickDisabledCodecs`): what is ticked counts
  * once confirmed. */
-function CodecsDialog(props: {
-  open: boolean;
-  onClose: () => void;
-  onChanged: () => void;
-}) {
+function CodecsDialog(props: {open: boolean; onClose: () => void}) {
   const off = signal<string[]>([]);
   effect(() => {
     if (props.open) off.set(untracked(formatStatus).disabled);
@@ -484,7 +474,7 @@ function CodecsDialog(props: {
     const before = formatStatus().disabled;
     const same =
       before.length === off().length && before.every(c => off().includes(c));
-    if (!same && disableCodecs(off())) props.onChanged();
+    if (!same) disableCodecs(off());
     props.onClose();
   };
   return (

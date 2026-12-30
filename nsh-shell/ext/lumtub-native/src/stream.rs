@@ -477,11 +477,8 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         },
         // Without HLS the split's sound goes with its picture.
         audio: match &live {
-            Some(l) => l
-                .split
-                .as_ref()
-                .filter(|_| l.hls.is_none())
-                .map(|s| s.1.clone()),
+            Some(l) if l.hls.is_some() => l.hls_sound.clone(),
+            Some(l) => l.split.as_ref().map(|s| s.1.clone()),
             None => Some(url(audio?)?.to_owned()),
         },
         user_agent: user_agent.to_owned(),

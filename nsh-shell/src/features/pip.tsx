@@ -189,10 +189,6 @@ export function PipControls(props: {
 }) {
   const scale = () => Math.min(2, Math.max(0.6, props.shortSide / PIP_SIDE));
   const seek = () => longSeekSeconds();
-  const round = (size: number) => ({
-    backgroundColor: BACKING(),
-    borderRadius: size,
-  });
   return (
     <View style={{position: 'absolute', left: 0, top: 0, right: 0, bottom: 0}}>
       <View
@@ -220,6 +216,7 @@ export function PipControls(props: {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
+            padding: space.xs,
             paddingLeft: space.sm,
             backgroundImage: `linear-gradient(to bottom, ${tint('video', 0.6)}, transparent)`,
           }}
@@ -234,17 +231,16 @@ export function PipControls(props: {
           >
             {props.title}
           </Text>
-          <View style={round(4)}>
-            <Button
-              label={tr('Leave picture in picture')}
-              icon="arrowsOutSimple"
-              iconOnly
-              variant="video"
-              width={26}
-              iconSize={18}
-              onPress={props.onLeave}
-            />
-          </View>
+          <Button
+            label={tr('Leave picture in picture')}
+            icon="arrowsOutSimple"
+            iconOnly
+            variant="disc"
+            width={26}
+            height={26}
+            iconSize={18}
+            onPress={props.onLeave}
+          />
         </View>
         <View
           style={{
@@ -256,40 +252,36 @@ export function PipControls(props: {
             pointerEvents: 'box-none',
           }}
         >
-          <View style={round(20 * scale())}>
-            <Button
-              label={tr('Back {0} s', seek())}
-              icon="clockCounterClockwise"
-              iconOnly
-              variant="video"
-              width={34 * scale()}
-              iconSize={26 * scale()}
-              onPress={() => props.onSeek(Math.max(0, props.position - seek()))}
-            />
-          </View>
-          <View style={round(26 * scale())}>
-            <Button
-              label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
-              icon={props.playing ? 'pauseCircle' : 'playCircle'}
-              fill={!props.playing}
-              iconOnly
-              variant="video"
-              width={46 * scale()}
-              iconSize={38 * scale()}
-              onPress={props.onToggle}
-            />
-          </View>
-          <View style={round(20 * scale())}>
-            <Button
-              label={tr('Forward {0} s', seek())}
-              icon="clockClockwise"
-              iconOnly
-              variant="video"
-              width={34 * scale()}
-              iconSize={26 * scale()}
-              onPress={() => props.onSeek(props.position + seek())}
-            />
-          </View>
+          <Button
+            label={tr('Back {0} s', seek())}
+            icon="clockCounterClockwise"
+            iconOnly
+            variant="disc"
+            width={34 * scale()}
+            height={34 * scale()}
+            iconSize={26 * scale()}
+            onPress={() => props.onSeek(Math.max(0, props.position - seek()))}
+          />
+          <Button
+            label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
+            icon={props.playing ? 'pauseFill' : 'playFill'}
+            iconOnly
+            variant="disc"
+            width={46 * scale()}
+            height={46 * scale()}
+            iconSize={23 * scale()}
+            onPress={props.onToggle}
+          />
+          <Button
+            label={tr('Forward {0} s', seek())}
+            icon="clockClockwise"
+            iconOnly
+            variant="disc"
+            width={34 * scale()}
+            height={34 * scale()}
+            iconSize={26 * scale()}
+            onPress={() => props.onSeek(props.position + seek())}
+          />
         </View>
         <View
           style={{

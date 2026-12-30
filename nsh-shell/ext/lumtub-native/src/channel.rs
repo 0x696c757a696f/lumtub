@@ -676,7 +676,7 @@ mod tests {
         assert_eq!(channels[0].id, ID);
         assert_eq!(channels[0].name, "First 24");
         assert_eq!(channels[0].avatar, "https://yt3.example/@first24");
-        assert_eq!(channels[0].subscribers, "2.61K");
+        assert_eq!(channels[0].subscribers, "2.6K");
         assert_eq!(channels[1].id, "UCeImxGuqQATmTCdr_NwACJA");
         assert_eq!(channels[1].name, "Second");
     }

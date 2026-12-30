@@ -224,6 +224,8 @@ export function SubtitlePanel(props: {
 
   const row = (which: Side, index: number, text: string, icon?: IconName) => {
     const selected = () => index === chosen(which);
+    /** "Off" (-1) is never on its way. */
+    const loading = () => index >= 0 && props.loading?.[which] === index;
     const swap = () => index >= 0 && index === chosen(across(which));
     return (
       <Pressable
@@ -270,10 +272,10 @@ export function SubtitlePanel(props: {
         >
           {text}
         </Text>
-        <If when={selected() && props.loading?.[which] === index}>
+        <If when={selected() && loading()}>
           <Spinner label={tr('Loading…')} />
         </If>
-        <If when={selected() && props.loading?.[which] !== index}>
+        <If when={selected() && !loading()}>
           <Icon name="check" size={18} tone="primary" />
         </If>
         <If when={!selected() && swap()}>

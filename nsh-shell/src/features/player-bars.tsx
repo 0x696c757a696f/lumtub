@@ -1003,9 +1003,10 @@ function VolumeControl(props: {
       style={{flexDirection: 'row', alignItems: 'center'}}
       onMouseEnter={() => change(hovered, true)}
       onMouseLeave={() => change(hovered, false)}
-      // A click presses without focusing: the focus here is the keyboard's,
-      // but for a slider a pointer has hold of.
-      onFocusIn={() => !hovered() && !dragged() && change(focused, true)}
+      // Only the keyboard's focus counts: a click or a tap brings one too.
+      onFocusIn={() =>
+        !hovered() && !dragged() && !tapped() && change(focused, true)
+      }
       onFocusOut={() => change(focused, false)}
       onTouchStartCapture={() => change(dragged, true)}
       onTouchEndCapture={() => change(dragged, false)}

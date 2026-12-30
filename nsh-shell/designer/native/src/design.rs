@@ -420,10 +420,10 @@ pub(crate) fn change(skin: &Value, index: usize, change: Change, dark: bool) -> 
             let rounded = (number.clamp(min, max) * 100.0).round() / 100.0;
             set(field.path, json!(rounded))
         }
-        (Kind::Flag, Change::Switch(on)) => {
-            set(field.path, if on { json!(true) } else { Value::Null })
+        (Kind::Flag, Change::Switch(true)) => set(field.path, json!(true)),
+        (Kind::Flag | Kind::Part, Change::Switch(false)) => {
+            skin_edit::take_out(skin, field.path, dark)
         }
-        (Kind::Part, Change::Switch(false)) => set(field.path, Value::Null),
         (Kind::Part, Change::Switch(true)) => {
             let mut made = Map::new();
             // A status bar is a surface: it starts as the bars' colour.
@@ -507,6 +507,28 @@ mod tests {
         )
         .unwrap();
         assert!(off["window"].get("titleBar").is_none());
+    }
+
+    #[test]
+    fn the_dark_side_turns_off_what_the_light_one_has() {
+        let skin = json!({"brightness": "auto",
+            "window": {"glass": true, "titleBar": {"height": 30}}});
+        for (path, kind, label) in [
+            (
+                "window.glass",
+                Kind::Flag,
+                "Glass (users can make parts clearer)",
+            ),
+            ("window.titleBar", Kind::Part, "Title bar (computers)"),
+        ] {
+            let off = change(&skin, index(path, kind), Change::Switch(false), true).unwrap();
+            assert!(!row(&rows(&off, true), label).unwrap().on, "{path}");
+            assert!(row(&rows(&off, false), label).unwrap().on, "{path}");
+            let on = change(&off, index(path, kind), Change::Switch(true), true).unwrap();
+            assert!(row(&rows(&on, true), label).unwrap().on, "{path}");
+            let left = change(&off, index(path, kind), Change::Leave, true).unwrap();
+            assert!(row(&rows(&left, true), label).unwrap().on, "{path}");
+        }
     }
 
     #[test]

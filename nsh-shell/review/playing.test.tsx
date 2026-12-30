@@ -18,4 +18,8 @@ test('pictures of a playing video', async () => {
   expect(app.shows('label:Pause (Space)')).toBe(true);
   expect(app.shows('text:/Playback failed/')).toBe(false);
   await app.screenshot('shots/playing-controls.png');
-});
+  // Past the time after which a picture counts as stopped: the run's log
+  // must not say that this one was (build.yml reads it).
+  await app.wait(12000);
+  expect(app.shows('text:/Playback failed/')).toBe(false);
+}, 90000);

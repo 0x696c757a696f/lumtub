@@ -44,7 +44,8 @@ import {tv, tvStop, TV} from '../app/tv';
  * `outline` one the skin never draws, `tonal` a filled button in the chosen
  * colour (`IconButton.filledTonal`), `ghost` inside toolbars and rows, `bar`
  * a ghost on the top bar in the skin's colour for it, `video`
- * over a playing video (white, named by a tooltip), `chip` and `chosen` a
+ * over a playing video (white, named by a tooltip), `disc` that one on a
+ * dark round ground of its own, for a small window, `chip` and `chosen` a
  * choice chip and the one picked, `picked` that one filled in the text's
  * colour, as the learning pages do, `soft` a faint wash over a video and
  * `stop` what ends a recording (red); `sceneMain` (the learning green) and
@@ -60,6 +61,7 @@ export type ButtonVariant =
   | 'ghost'
   | 'bar'
   | 'video'
+  | 'disc'
   | 'chip'
   | 'chosen'
   | 'picked'
@@ -177,6 +179,7 @@ const surface: Record<ButtonVariant, string> = {
   ghost: `bg-transparent ${BUTTON_LAYER}`,
   bar: `bg-transparent ${BUTTON_LAYER}`,
   video: 'bg-transparent hover:bg-on-video/8 active:bg-on-video/33',
+  disc: 'bg-video/70 hover:bg-video/85 active:bg-video',
   chip: 'bg-chip hover:bg-chip/92 active:bg-chip/70 border border-chip-border',
   chosen:
     'bg-chip-selected hover:bg-chip-selected/92 active:bg-chip-selected/70 border border-chip-selected-border',
@@ -230,6 +233,7 @@ const ink: Record<ButtonVariant, {text: string; icon: IconTone}> = {
   ghost: PLAIN_INK,
   bar: {text: 'text-topbar-foreground', icon: 'topbar-foreground'},
   video: VIDEO_INK,
+  disc: VIDEO_INK,
   chip: {text: 'text-chip-foreground', icon: 'chip-foreground'},
   chosen: {
     text: 'text-chip-selected-foreground',
@@ -258,6 +262,7 @@ const SCENE = new Set<ButtonVariant>(['sceneMain', 'scene']);
 const DARK = new Set<ButtonVariant>([
   ...SCENE,
   'video',
+  'disc',
   'soft',
   'stop',
   'sponsor',
@@ -510,7 +515,11 @@ function SkinButton(props: ButtonProps) {
    * looks the same under every skin. */
   const skinned = () => look.has() && !lit();
   const corner = () =>
-    stop ? tvCorner() : parseFloat(String(token('radius')));
+    stop
+      ? tvCorner()
+      : variant() === 'disc'
+        ? height() / 2
+        : parseFloat(String(token('radius')));
   // An icon alone is a finger's square on a phone; words keep their drawn
   // height and get the room round it, and so does a filled icon (Material's
   // `IconButton.filled` and `.filledTonal`, 40 in a place of 48).
@@ -586,7 +595,9 @@ function SkinButton(props: ButtonProps) {
       class={`group ${ground()} rounded-(--radius) ${pressMotion()} ${off() && !inverse() && !look.has() ? 'opacity-38' : ''} ${stop ? (props.iconOnly ? TV_ICON_LIT : '') : 'focus-visible:ring-2 focus-visible:ring-ring'}`}
       style={{
         height: height(),
-        ...(stop ? {borderRadius: corner()} : undefined),
+        ...(stop || variant() === 'disc'
+          ? {borderRadius: corner()}
+          : undefined),
         ...(stop && props.iconOnly && stop.focused()
           ? {borderWidth: TV.focusBorder, borderColor: token('tv-focus')}
           : undefined),

@@ -775,7 +775,8 @@ function App() {
       </EdgeSwipe>
       <SkinDecorations above />
       <ResizeEdges />
-      <If when={settingUp()}>
+      {/* The file a measuring run opens needs no components. */}
+      <If when={settingUp() && !bench}>
         <ComponentSetup />
       </If>
       <Guarded>

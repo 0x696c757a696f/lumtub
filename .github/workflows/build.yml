@@ -136,9 +136,12 @@ jobs:
           ffmpeg -hide_banner -loglevel error -y -i test.mp4 -an -c copy picture.mp4
           ffmpeg -hide_banner -loglevel error -y -i test.mp4 -vn -c copy sound.m4a
 
+      # Every upload of this workflow overwrites: a job run again would be
+      # refused (409) by the file its first attempt left.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nsh-test-video
+          overwrite: true
           path: ${{ runner.temp }}/video
           retention-days: 3
 
@@ -255,6 +258,7 @@ jobs:
           # is played: one file with both does not go that way.
           LD_LIBRARY_PATH="$RUNNER_TEMP/libmpv" LUMTUB_NSH_BENCH_VIDEO="$RUNNER_TEMP/picture.mp4" \
             LUMTUB_NSH_BENCH_AUDIO="$RUNNER_TEMP/sound.m4a" \
+            LUMTUB_HOME="$RUNNER_TEMP/playing" \
             LUMTUB_NSH_BENCH_MPV="log-file=$RUNNER_TEMP/mpv.log" \
             xvfb-run -a -s "-screen 0 1600x1000x24" nsh test review/playing.test.tsx --target linux
           grep -m1 'cplayer\] mpv' "$RUNNER_TEMP/mpv.log"
@@ -263,6 +267,11 @@ jobs:
             exit 1
           fi
           echo "Drawn with gpu-next (libplacebo through the render API)"
+          test -d "$RUNNER_TEMP/playing/logs"
+          if grep -rE 'the picture stopped|playback interrupted' "$RUNNER_TEMP/playing/logs"; then
+            echo "::error::a video that played was taken for a stopped one"
+            exit 1
+          fi
 
       # What someone has in the released Flutter app is there after the
       # update: its AppImage runs first, then this app's pages on the same
@@ -287,6 +296,7 @@ jobs:
         if: ${{ !cancelled() && matrix.package_arch == 'x64' }}
         with:
           name: nsh-shell-linux-playing
+          overwrite: true
           path: |
             nsh-shell/shots
             ${{ runner.temp }}/mpv.log
@@ -330,6 +340,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-linux-${{ matrix.package_arch }}-appimage
+          overwrite: true
           path: |
             ${{ runner.temp }}/appimage/Lumtub_*.AppImage
             ${{ runner.temp }}/appimage/Lumtub_*.AppImage.zsync
@@ -356,6 +367,7 @@ jobs:
         if: matrix.package_arch != 'x64-v3'
         with:
           name: Lumtub-nsh-linux-${{ matrix.package_arch }}-flatpak
+          overwrite: true
           path: ${{ runner.temp }}/Lumtub_*.flatpak
           compression-level: 0
           if-no-files-found: error
@@ -521,6 +533,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-windows-${{ matrix.package_arch }}-release
+          overwrite: true
           path: ${{ runner.temp }}/release
           if-no-files-found: error
           retention-days: 14
@@ -692,6 +705,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: nsh-shell-windows-look
+          overwrite: true
           path: ${{ runner.temp }}/look
           if-no-files-found: ignore
           retention-days: 14
@@ -709,12 +723,14 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-windows-x64
+          overwrite: true
           path: ${{ env.LUMTUB_NSH_PACKAGE }}
           retention-days: 14
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-windows-x64-release
+          overwrite: true
           path: ${{ runner.temp }}/release
           if-no-files-found: error
           retention-days: 14
@@ -939,6 +955,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-android
+          overwrite: true
           path: nsh-shell/dist/Lumtub-*android*.apk
           retention-days: 14
 
@@ -965,6 +982,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: nsh-shell-android-start
+          overwrite: true
           path: ${{ runner.temp }}/start
           if-no-files-found: ignore
 
@@ -1081,6 +1099,7 @@ jobs:
         if: matrix.part == 'package'
         with:
           name: Lumtub-nsh-ios
+          overwrite: true
           path: |
             nsh-shell/dist/Lumtub_*ios.ipa
             nsh-shell/dist/Lumtub_*ios-trollstore.tipa
@@ -1101,6 +1120,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part == 'start' }}
         with:
           name: nsh-shell-ios-start
+          overwrite: true
           path: |
             ${{ runner.temp }}/start
             !${{ runner.temp }}/start/app
@@ -1243,7 +1263,6 @@ jobs:
           name: Lumtub-nsh-macos-${{ matrix.cpu }}-dmg
           path: nsh-shell/dist/Lumtub_*-${{ matrix.cpu }}.dmg
           if-no-files-found: error
-          # A second attempt may upload it again.
           overwrite: true
           retention-days: 14
 
@@ -1294,6 +1313,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: nsh-shell-macos-start-arm64
+          overwrite: true
           path: ${{ runner.temp }}/start
           if-no-files-found: ignore
 
@@ -1345,6 +1365,7 @@ jobs:
         if: failure()
         with:
           name: nsh-shell-windows-upgrade
+          overwrite: true
           path: |
             ${{ runner.temp }}/upgrade/*.log
             ~/AppData/Local/Lumtub/logs

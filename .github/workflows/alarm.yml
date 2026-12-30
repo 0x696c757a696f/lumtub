@@ -1,11 +1,11 @@
 name: Retry and report
 
-# Watches the runs nobody is looking at: scheduled checks, main, release
-# tags and the branches the bots keep (deps/*). A run that fails is run
-# again, up to three attempts with a wait before each; when the last one
-# fails too, an issue labelled `automation` says so (one per workflow,
-# commented on again when it keeps failing), and the next run that passes
-# closes it.
+# Watches the runs nobody is looking at: scheduled checks, main (the builds
+# of formal releases too), release tags and the branches the bots keep
+# (deps/*). A run that fails is run again, up to three attempts with a wait
+# before each; when the last one fails too, an issue labelled `automation`
+# says so (one per workflow, commented on again when it keeps failing), and
+# the next run that passes closes it.
 on:
   workflow_run:
     workflows: [Build, Checks, Refresh lockfiles, Audit, Block lists, Stream settings, YouTube canary, Upstream updates, Fuzz, Challenges, QuickJS gaps]
@@ -25,7 +25,8 @@ jobs:
       (github.event.workflow_run.event == 'schedule' ||
        startsWith(github.event.workflow_run.head_branch, 'deps/') ||
        startsWith(github.event.workflow_run.head_branch, 'v') ||
-       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+       ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+        github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-24.04
     steps:
       - name: Retry or report

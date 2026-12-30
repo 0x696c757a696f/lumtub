@@ -1056,7 +1056,7 @@ test('a digit key jumps to that tenth of the video', async () => {
 });
 
 test('a mouse button held on the playing picture doubles the speed and is no click', async () => {
-  const app = await open('../App.tsx', desktop);
+  const app = await open('../App.tsx', {...desktop, clock: {}});
   await app.waitFor('label:Play (Space)');
   const hold = () => app.drag('id:picture-press', {x: 0, y: 0}, {hold: 700});
   // Not playing: a hold changes nothing.
@@ -1067,8 +1067,11 @@ test('a mouse button held on the playing picture doubles the speed and is no cli
     state: 'playing',
   });
   await app.waitFor('label:Pause (Space)');
+  // Only the hold's time passes here: the message, shown for less than a
+  // second, is still there when a slow computer gets to look for it.
+  app.clock!.pause();
   await hold();
-  await app.waitFor('text:Playing at 2x');
+  expect(app.shows('text:Playing at 2x')).toBe(true);
   // Letting go did not pause it, as a click would have.
   expect(app.shows('label:Pause (Space)')).toBe(true);
 });

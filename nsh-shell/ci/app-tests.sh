@@ -38,7 +38,7 @@ flaky() {
 
 # Writes part [1] of [2] of the file: every [2]th test, from the [1]th on.
 split() {
-  sed "s|^import {expect, open, test, type App} from 'nsh/test';|import {expect, open, test as each, type App} from 'nsh/test';\\
+  sed "s|^import {expect, open, test, type App\\(.*\\)} from 'nsh/test';|import {expect, open, test as each, type App\\1} from 'nsh/test';\\
 let nth = 0;\\
 const test = (name: string, run: Parameters<typeof each>[1]) => {\\
   if (nth++ % $2 === $1) each(name, run, $limit_ms);\\

@@ -389,7 +389,12 @@ fn build(mtm: MainThreadMarker, answer: oneshot::Sender<Option<String>>) -> Opti
         page
     };
     let address = NSString::from_str(if checking() { "about:blank" } else { SIGN_IN });
-    let shown = RcBlock::new(|| crate::app_info!("The sign-in page is open"));
+    // Under the page's name: a package's system log, where the start check
+    // reads it, keeps no other line below a warning.
+    let shown = RcBlock::new(|| {
+        let open = format_args!("The sign-in page is open");
+        crate::app_log::record("js", log::Level::Info, open);
+    });
     // SAFETY: as above.
     unsafe {
         let url: Option<Retained<AnyObject>> =

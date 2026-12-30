@@ -1053,9 +1053,14 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # It is only looked at to start: without link-time optimisation the
+      # build takes a fraction of the time.
       - name: Start on a simulator
         if: matrix.part == 'start'
         working-directory: nsh-shell
+        env:
+          CARGO_PROFILE_RUNNER_LTO: 'off'
+          CARGO_PROFILE_RUNNER_CODEGEN_UNITS: '16'
         run: ci/ios-start.sh "$APP_ID" "$RUNNER_TEMP/start"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1107,9 +1112,14 @@ jobs:
   macos:
     name: macOS DMGs and start
     if: ${{ inputs.packages_run == '' && github.event_name != 'pull_request' }}
+    # A machine for each CPU, side by side: a release build takes 45 minutes
+    # here, and one universal package needs both.
+    strategy: &macos-cpus
+      fail-fast: false
+      matrix:
+        cpu: [arm64, x64]
     runs-on: macos-15-intel
-    # The two release runners alone take 80 to 100 minutes on this runner.
-    timeout-minutes: 240
+    timeout-minutes: 150
     env: &macos-env
       APP_ID: io.github.lumtub.lumtub
       CARGO_INCREMENTAL: '0'
@@ -1184,8 +1194,8 @@ jobs:
           echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
           echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
 
-      # One universal build; each half names its own package for the
-      # self-updater (updater.rs): Lumtub_<version>_nsh-macos-arm64.dmg and
+      # Each CPU's package has a name of its own for the self-updater
+      # (updater.rs): Lumtub_<version>_nsh-macos-arm64.dmg and
       # Lumtub_<version>_nsh-macos-x64.dmg. A formal release's say macos14-
       # in place of nsh-macos-: a Flutter app on an older macOS then finds
       # none and stays.
@@ -1197,42 +1207,37 @@ jobs:
           LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: ${{ env.TEST }}macos
+          CPU: ${{ matrix.cpu }}
         run: |
-          nsh package --target macos --arch universal --id "$APP_ID" --out dist
-          lipo -info dist/Lumtub.app/Contents/MacOS/*
+          arch=${CPU/x64/x86_64}
+          nsh package --target macos --arch "$arch" --id "$APP_ID" --out dist
           system=nsh-macos
           [ -n "$TEST" ] || system=macos14
-          for arch in arm64 x86_64; do
-            name=$arch
-            [ "$arch" = x86_64 ] && name=x64
-            ci/macos-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" \
-              "$PWD/dist/Lumtub_${LUMTUB_VERSION}_$system-$name.dmg" "$arch"
-          done
+          ci/macos-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" \
+            "$PWD/dist/Lumtub_${LUMTUB_VERSION}_$system-$CPU.dmg" "$arch"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Lumtub-nsh-macos-arm64-dmg
-          path: nsh-shell/dist/Lumtub_*-arm64.dmg
+          name: Lumtub-nsh-macos-${{ matrix.cpu }}-dmg
+          path: nsh-shell/dist/Lumtub_*-${{ matrix.cpu }}.dmg
           if-no-files-found: error
+          # A second try builds both, also the one the first had finished.
+          overwrite: true
           retention-days: 14
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: Lumtub-nsh-macos-x64-dmg
-          path: nsh-shell/dist/Lumtub_*-x64.dmg
-          if-no-files-found: error
-          retention-days: 14
-
+      # The other one starts on an Apple silicon Mac (macos-start).
       - name: Start
+        if: matrix.cpu == 'x64'
         working-directory: nsh-shell
         run: ci/macos-start.sh dist/Lumtub_*-x64.dmg "$RUNNER_TEMP/start"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.cpu == 'x64' }}
         with:
           name: nsh-shell-macos-start
           path: ${{ runner.temp }}/start
           if-no-files-found: ignore
+          overwrite: true
 
       # The App tests are not run here. They are headless and the same on
       # every system, and pass in the Windows job; this runner took 66
@@ -1244,8 +1249,9 @@ jobs:
     name: macOS DMGs and start, second try
     needs: macos
     if: ${{ !cancelled() && inputs.packages_run == '' && needs.macos.result == 'cancelled' }}
+    strategy: *macos-cpus
     runs-on: macos-15-intel
-    timeout-minutes: 240
+    timeout-minutes: 150
     env: *macos-env
     steps: *macos-steps
 

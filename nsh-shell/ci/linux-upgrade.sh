@@ -43,7 +43,13 @@ run() {
   for _ in $(seq 90); do
     if [ "$(shown)" != "$before" ]; then
       sleep 10
-      kill -0 "$app" || { tail -n 40 "$work/out.log"; echo "::error::It ended by itself"; exit 1; }
+      if ! kill -0 "$app" 2> /dev/null; then
+        local code=0
+        wait "$app" || code=$?
+        tail -n 40 "$work/out.log" "$log" || true
+        echo "::error::It ended by itself with $code (128 and more: a crash)"
+        exit 1
+      fi
       kill -- "-$app"
       wait "$app" 2> /dev/null || true
       sleep 2

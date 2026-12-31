@@ -70,6 +70,13 @@ Contents:
   never unwinds into its caller. A callback from native code (mpv, the core's
   threads) checks that its receiver still exists before it runs; nothing
   calls into a disposed view, player or window.
+- **MUST — one receiver for the core's answers.** The core posts every
+  answer through one function for the whole app (`lumtub_http_init`). Only
+  `ports.rs` of the native bridge installs it, and it hands each message to
+  the port it is for. A second caller would take the answers of the first:
+  up to 0.3.3 that left a signed-in iPhone without comments and without a
+  refreshed Home. The same holds for any callback that exists once: one
+  owner sets it and passes on what arrives.
 - **MUST — concurrency.** No lock is held across an `await` or a blocking
   call. Where two locks are taken, the order is written next to them. Every
   queue and channel has a bound. Background work has an owner that cancels
@@ -244,6 +251,14 @@ value*) says why.
   first byte, and silence while reading. A total limit only for requests
   that should end (API calls); downloads, live streams and casting have no
   total limit but stop after a long silence.
+- **MUST — every wait for an answer ends**, also one between two parts of
+  Lumtub (a port, a channel, a child process), not only the request on the
+  network. The limits are in the table of PERFORMANCE.md (20 s for a request
+  to YouTube, 60 s for a signed-in one). Only a wait for the user has none (a sign-in
+  page, a permission): it ends when that page closes. A read that runs once at a time
+  lets the next one start after a failure too, so that one lost answer never
+  blocks every later refresh. A test covers the read that fails and the one
+  after it.
 - **MUST — bounded retries with back-off and jitter.** Only requests that
   are safe to repeat are retried automatically (reads, and writes with an
   idempotency key or a check that they did not happen). A comment, like or

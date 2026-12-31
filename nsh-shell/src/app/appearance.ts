@@ -135,6 +135,7 @@ function applyDark(): void {
     choice.darkEnd,
     new Date().getHours(),
     choice.mode === 'sun' && sunToday().night,
+    skin(),
   );
   setColorScheme(scheme as Parameters<typeof setColorScheme>[0]);
 }
@@ -367,6 +368,8 @@ export async function startAppearance(): Promise<void> {
   });
   effect(() => {
     forcedDark();
+    skin();
+    skinRevision();
     untracked(applyDark);
   });
   effect(() => {

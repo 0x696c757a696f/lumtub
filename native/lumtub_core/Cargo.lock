@@ -1615,9 +1615,9 @@ dependencies = [
 
 [[package]]
 name = "lindera"
-version = "7.4.2"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d28e6cc679d21e4a8e8d36bad1f8c361f1fa65d96dec01ae89b482572abbdb3f"
+checksum = "261cb1770c0f88492b876dc1b41592e7bea8efa6200fdda44a8763d1e33d73af"
 dependencies = [
  "lindera-analysis",
  "lindera-segmenter",
@@ -1625,14 +1625,13 @@ dependencies = [
 
 [[package]]
 name = "lindera-analysis"
-version = "7.4.2"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14b47dd01aa60a4e50ee0e91338f771f1e0d971c7b0d6e272675398ff0458fbb"
+checksum = "ca659167f731a426325074d2a21601ce2ddfd1ed1c6400e49a3b085c270069e2"
 dependencies = [
  "anyhow",
  "daachorse",
  "kanaria",
- "lindera-crf",
  "lindera-segmenter",
  "log",
  "regex",
@@ -1646,9 +1645,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-crf"
-version = "7.4.2"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dd46095a8a523234d69e7d7e886805e6dccdc1f8a701a859a87324f59b291989"
+checksum = "68363d6f587212fcb2f82181c8a43d98460f504b4f643b605d03a3756e456927"
 dependencies = [
  "hashbrown 0.17.1",
  "rkyv",
@@ -1656,9 +1655,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-dictionary"
-version = "7.4.2"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7837c9b66265abcb62753b95c43995d5c1f1b4cfc6f66641a9b637ee91b0b412"
+checksum = "142736576501bba89f408acbed8c2b9c9ab8fedd3f1892761d39cc1673b5b4dc"
 dependencies = [
  "anyhow",
  "byteorder",
@@ -1683,11 +1682,12 @@ dependencies = [
 
 [[package]]
 name = "lindera-segmenter"
-version = "7.4.2"
+version = "7.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b0f81057b23704e80e803f5118c971d5e9e3edf07c1988c9812bf11d4f1804e"
+checksum = "8cda5e70d9cd2539edc82f73953b2011831b1470bb85525bd492274861b6be9c"
 dependencies = [
  "anyhow",
+ "lindera-crf",
  "lindera-dictionary",
  "log",
  "percent-encoding",
@@ -1920,17 +1920,6 @@ dependencies = [
  "tokio",
  "xaes-256-gcm",
  "zeroize",
-]
-
-[[package]]
-name = "lumtub-solver"
-version = "0.1.0"
-dependencies = [
- "lumtub-ffi",
- "rquickjs",
- "serde",
- "serde_json",
- "sha2",
 ]
 
 [[package]]

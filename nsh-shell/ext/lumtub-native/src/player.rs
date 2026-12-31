@@ -1317,6 +1317,9 @@ impl Running {
         }
         let _ = self.thread.join();
         let threads = asked.elapsed().as_millis();
+        // What was sent last is nobody's to take any more.
+        UNTAKEN_SINCE.store(0, Ordering::Relaxed);
+        STALLED.store(false, Ordering::Relaxed);
         // The controls' handlers hold libmpv: they go before it.
         self.media.lock().expect("lock poisoned by a panic").take();
         LIVE.lock()

@@ -381,9 +381,9 @@ pub fn phone_fonts(files: &[String], ios: bool) -> Fonts {
     };
     let cjk = if ios {
         [
-            ("ja", own("NotoSansJP", "Noto Sans JP")),
-            ("ko", own("NotoSansKR", "Noto Sans KR")),
-            ("zh-Hant", own("NotoSansTC", "Noto Sans TC")),
+            ("ja", own("NotoSansJP-", "Noto Sans JP")),
+            ("ko", own("NotoSansKR-", "Noto Sans KR")),
+            ("zh-Hant", own("NotoSansTC-", "Noto Sans TC")),
             ("zh", "Noto Sans SC"),
         ]
     } else {

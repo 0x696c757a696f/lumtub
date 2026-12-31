@@ -1,6 +1,6 @@
 {
   "id": "fonts-noto-sans-jp",
-  "version": "2.004.0",
+  "version": "2.004.1",
   "kind": "language",
   "title": {
     "en": "Noto Sans JP (Japanese font)",
@@ -12,7 +12,7 @@
   },
   "license": "OFL-1.1",
   "notice": "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).",
-  "source": "https://github.com/google/fonts/tree/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansjp",
+  "source": "https://github.com/notofonts/noto-cjk/tree/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/SubsetOTF/JP",
   "minApp": "0.2.60",
   "platforms": [
     "linux-x64",
@@ -21,10 +21,10 @@
   ],
   "files": [
     {
-      "path": "NotoSansJP.ttf",
-      "url": "https://github.com/google/fonts/raw/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf",
-      "sha256": "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
-      "size": 9589900
+      "path": "NotoSansJP-Regular.otf",
+      "url": "https://github.com/notofonts/noto-cjk/raw/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf",
+      "sha256": "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073",
+      "size": 4533028
     }
   ]
 }

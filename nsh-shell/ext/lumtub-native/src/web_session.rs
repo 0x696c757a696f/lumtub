@@ -2,173 +2,60 @@
 //! `lumtub_web_*` functions (crates/lumtub-extractor/src/web_account.rs), called
 //! as the Flutter app calls them. They keep the cookies sealed in
 //! `<data>/youtube-cookies.bin`, open them when a request needs them and
-//! answer on a Dart port; here each port is a channel, and the VM's
-//! `postCObject` that the core posts through is a function that hands the
-//! message to the call waiting for it. Nothing here sees a cookie.
+//! answer on a port (`ports.rs`). Nothing here sees a cookie.
 
-use std::collections::HashMap;
 use std::ffi::{CStr, c_char};
 use std::path::Path;
-use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{LazyLock, Mutex, Once};
+use std::time::Duration;
 
 use lumtub_extractor::web_account as core;
-use lumtub_net::http::CObject;
 use serde_json::{Value, json};
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
-/// One element of a message the core posts.
-#[derive(Debug, PartialEq)]
-pub(crate) enum Item {
-    Int(i64),
-    Text(String),
-    Bytes(Vec<u8>),
-    Null,
-}
-
-// `Dart_CObject` of dart_native_api.h, as the core builds it.
-const K_INT64: i32 = 3;
-const K_STRING: i32 = 5;
-const K_ARRAY: i32 = 6;
-const K_TYPED_DATA: i32 = 7;
-const K_UINT8: i32 = 2;
-/// The most elements one message is read to have.
-const MAX_ITEMS: isize = 16;
-
-#[repr(C)]
-struct Raw {
-    kind: i32,
-    value: RawValue,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct RawArray {
-    length: isize,
-    values: *mut *mut Raw,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct RawBytes {
-    kind: i32,
-    length: isize,
-    values: *const u8,
-}
-
-#[repr(C)]
-union RawValue {
-    as_int64: i64,
-    as_string: *const c_char,
-    as_array: RawArray,
-    as_typed_data: RawBytes,
-    _size: [u64; 5],
-}
-
-/// The elements of the array message [message].
-///
-/// # Safety
-/// [message] must be a `Dart_CObject` the core built: an array whose
-/// elements are integers, strings, uint8 data or null, alive for the call.
-unsafe fn read(message: *mut Raw) -> Vec<Item> {
-    // SAFETY: `message` is a live array object, per this function's `# Safety`.
-    let (kind, array) = unsafe { ((*message).kind, (*message).value.as_array) };
-    if kind != K_ARRAY || array.length > MAX_ITEMS || array.length < 0 {
-        return Vec::new();
-    }
-    (0..array.length as usize)
-        .map(|i| {
-            // SAFETY: the array holds `length` pointers to live elements.
-            let element = unsafe { &**array.values.add(i) };
-            // SAFETY: each arm reads the union member its `kind` names.
-            unsafe {
-                match element.kind {
-                    K_INT64 => Item::Int(element.value.as_int64),
-                    K_STRING if !element.value.as_string.is_null() => Item::Text(
-                        CStr::from_ptr(element.value.as_string)
-                            .to_string_lossy()
-                            .into_owned(),
-                    ),
-                    K_TYPED_DATA if element.value.as_typed_data.kind == K_UINT8 => {
-                        let data = element.value.as_typed_data;
-                        Item::Bytes(if data.values.is_null() || data.length <= 0 {
-                            Vec::new()
-                        } else {
-                            std::slice::from_raw_parts(data.values, data.length as usize).to_vec()
-                        })
-                    }
-                    _ => Item::Null,
-                }
-            }
-        })
-        .collect()
-}
-
-type Ports = HashMap<i64, UnboundedSender<Vec<Item>>>;
-
-static PORTS: LazyLock<Mutex<Ports>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-static NEXT_PORT: AtomicI64 = AtomicI64::new(1);
-static INSTALLED: Once = Once::new();
-
-/// The core's `postCObject`: hands the message to the port's channel.
-///
-/// # Safety
-/// Called by the core with a `Dart_CObject` array it keeps alive for the call.
-unsafe extern "C" fn deliver(port: i64, message: *mut CObject) -> bool {
-    // SAFETY: the core's `CObject` is `Dart_CObject`, which `Raw` mirrors.
-    let items = unsafe { read(message.cast::<Raw>()) };
-    PORTS
-        .lock()
-        .expect("lock poisoned by a panic")
-        .get(&port)
-        .is_some_and(|channel| channel.send(items).is_ok())
-}
-
-/// A port answers wait on; closed when dropped.
-pub(crate) struct Port {
-    id: i64,
-    answers: UnboundedReceiver<Vec<Item>>,
-}
-
-impl Port {
-    fn new() -> Port {
-        INSTALLED.call_once(|| {
-            // SAFETY: `deliver` is a `postCObject` of the shape the core expects.
-            unsafe { lumtub_net::http::lumtub_http_init(deliver) };
-        });
-        let id = NEXT_PORT.fetch_add(1, Ordering::Relaxed);
-        let (sender, answers) = unbounded_channel();
-        PORTS
-            .lock()
-            .expect("lock poisoned by a panic")
-            .insert(id, sender);
-        Port { id, answers }
-    }
-
-    /// The next message; none once the call is over.
-    pub async fn next(&mut self) -> Option<Vec<Item>> {
-        self.answers.recv().await
-    }
-}
-
-impl Drop for Port {
-    fn drop(&mut self) {
-        PORTS
-            .lock()
-            .expect("lock poisoned by a panic")
-            .remove(&self.id);
-    }
-}
+use crate::ports::{Item, Port};
 
 /// A core function that answers on a port.
 type Call = unsafe extern "C" fn(i64, *const u8, usize) -> bool;
 
+/// A core call going on; its port closes when this goes.
+struct Answers {
+    items: UnboundedReceiver<Vec<Item>>,
+    _port: Port,
+}
+
+impl Answers {
+    /// The next message; none once the call is over.
+    async fn next(&mut self) -> Option<Vec<Item>> {
+        self.items.recv().await
+    }
+
+    /// The one message of a call that asks YouTube; none after [LIMIT].
+    async fn only(self) -> Vec<Item> {
+        self.within(LIMIT).await
+    }
+
+    async fn within(mut self, limit: Duration) -> Vec<Item> {
+        match tokio::time::timeout(limit, self.next()).await {
+            Ok(items) => items.unwrap_or_default(),
+            Err(_) => {
+                crate::app_warn!("A signed-in request got no answer in {limit:?}");
+                Vec::new()
+            }
+        }
+    }
+}
+
+/// How long a signed-in request may take in all: the core gives each of its
+/// own up to 20 s, and the user may have to answer the system's prompt first.
+const LIMIT: Duration = Duration::from_secs(60);
+
 /// Starts [call] with [request]; none when the core did not take it.
-fn start(call: Call, request: &Value) -> Option<Port> {
-    let port = Port::new();
+fn start(call: Call, request: &Value) -> Option<Answers> {
+    let (send, items) = unbounded_channel();
+    let port = Port::new(move |message| send.send(message).is_ok());
     let text = request.to_string();
     // SAFETY: the pointer and length are those of `text`, which lives through the call.
-    unsafe { call(port.id, text.as_ptr(), text.len()) }.then_some(port)
+    unsafe { call(port.id(), text.as_ptr(), text.len()) }.then_some(Answers { items, _port: port })
 }
 
 /// The JSON text a core function returned, which it hands over to free.
@@ -276,10 +163,10 @@ fn event(items: &[Item]) -> Option<Event> {
 /// Runs a sign-in [call] (`lumtub_web_browser_sign_in`, `_import`, `_reseal`)
 /// with [request], telling [on] each step until it ends.
 async fn sign_in(call: Call, request: Value, mut on: impl FnMut(Event)) {
-    let Some(mut port) = start(call, &request) else {
+    let Some(mut answers) = start(call, &request) else {
         return on(Event::Failed("did not start".to_owned()));
     };
-    while let Some(items) = port.next().await {
+    while let Some(items) = answers.next().await {
         let Some(step) = event(&items) else { continue };
         let over = !matches!(step, Event::Browser(_) | Event::Reading);
         on(step);
@@ -352,10 +239,9 @@ pub(crate) async fn post(
         "clientVersion": crate::search::CLIENT_VERSION,
         "ask": ask,
     });
-    let mut port = start(core::lumtub_web_innertube, &request)
+    let answers = start(core::lumtub_web_innertube, &request)
         .ok_or_else(|| Unsent::Broken("the request was not taken".to_owned()))?;
-    let items = port.next().await.unwrap_or_default();
-    match items.as_slice() {
+    match answers.only().await.as_slice() {
         [Item::Int(-1), ..] => Err(Unsent::SignedOut),
         [Item::Int(-4), ..] => Err(Unsent::Declined),
         [Item::Int(-3), Item::Text(why), ..] => Err(Unsent::Broken(why.clone())),
@@ -423,10 +309,10 @@ pub(crate) fn watched_request(video: &str, from: f64, to: f64, length: f64, tag:
 /// which signs the player request with the signature timestamp the website
 /// sends; it never brings up the system's prompt. Why it could not, if so.
 pub(crate) async fn watched(request: &Value) -> Result<(), String> {
-    let mut port = start(core::lumtub_web_watched, request).ok_or("bad request")?;
-    match port.next().await.as_deref() {
-        Some([Item::Int(1), ..]) => Ok(()),
-        Some([_, Item::Text(why), ..]) => Err(why.clone()),
+    let answers = start(core::lumtub_web_watched, request).ok_or("bad request")?;
+    match answers.only().await.as_slice() {
+        [Item::Int(1), ..] => Ok(()),
+        [_, Item::Text(why), ..] => Err(why.clone()),
         _ => Err("failed".to_owned()),
     }
 }
@@ -472,22 +358,22 @@ fn bell_reply(items: &[Item]) -> Result<Bell, Unsent> {
 
 /// Asks the core about the account's notifications.
 pub(crate) async fn bell(request: &Value) -> Result<Bell, Unsent> {
-    let mut port = start(
+    let answers = start(
         lumtub_extractor::notifications::lumtub_web_notifications,
         request,
     )
     .ok_or_else(|| Unsent::Broken("the request was not taken".to_owned()))?;
-    bell_reply(&port.next().await.unwrap_or_default())
+    bell_reply(&answers.only().await)
 }
 
 /// Writes the signed-in cookies to [path] for one yt-dlp run; false when
 /// signed out or the user closed the system's prompt. [wipe] it after.
 pub(crate) async fn write_cookies(path: &Path) -> bool {
     let request = json!({"path": path.to_string_lossy(), "ask": true});
-    let Some(mut port) = start(core::lumtub_web_cookies_file, &request) else {
+    let Some(answers) = start(core::lumtub_web_cookies_file, &request) else {
         return false;
     };
-    matches!(port.next().await.as_deref(), Some([Item::Int(0), ..]))
+    matches!(answers.only().await.as_slice(), [Item::Int(0), ..])
 }
 
 /// Wipes and deletes a file [write_cookies] wrote.
@@ -614,54 +500,14 @@ mod tests {
         assert_eq!(event(&[]), None);
     }
 
-    #[test]
-    fn a_message_posted_through_the_core_reaches_its_port() {
-        let mut port = Port::new();
-        let id = port.id;
-        let mut texts = [b"a\0".to_vec()];
-        let mut first = Raw {
-            kind: K_INT64,
-            value: RawValue { as_int64: 7 },
-        };
-        let mut second = Raw {
-            kind: K_STRING,
-            value: RawValue {
-                as_string: texts[0].as_mut_ptr().cast(),
-            },
-        };
-        let mut bytes = Raw {
-            kind: K_TYPED_DATA,
-            value: RawValue {
-                as_typed_data: RawBytes {
-                    kind: K_UINT8,
-                    length: 2,
-                    values: [1u8, 2].as_ptr(),
-                },
-            },
-        };
-        let mut elements = [&mut first as *mut Raw, &mut second, &mut bytes];
-        let mut message = Raw {
-            kind: K_ARRAY,
-            value: RawValue {
-                as_array: RawArray {
-                    length: 3,
-                    values: elements.as_mut_ptr(),
-                },
-            },
-        };
-        // SAFETY: the message and what it points to live through the call.
-        assert!(unsafe { deliver(id, (&mut message as *mut Raw).cast()) });
-        let items = port.answers.try_recv().expect("delivered");
-        assert_eq!(
-            items,
-            [
-                Item::Int(7),
-                Item::Text("a".into()),
-                Item::Bytes(vec![1, 2])
-            ]
-        );
-        drop(port);
-        // SAFETY: as above; no port is waiting any more.
-        assert!(!unsafe { deliver(id, (&mut message as *mut Raw).cast()) });
+    /// A call the core takes and never answers.
+    unsafe extern "C" fn silent(_: i64, _: *const u8, _: usize) -> bool {
+        true
+    }
+
+    #[tokio::test]
+    async fn a_request_the_core_never_answers_ends() {
+        let answers = start(silent, &json!({})).expect("taken");
+        assert_eq!(answers.within(Duration::from_millis(20)).await, []);
     }
 }

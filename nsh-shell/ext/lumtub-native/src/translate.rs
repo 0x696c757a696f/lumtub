@@ -227,7 +227,7 @@ async fn run(
                     crate::app_info!(
                         "{} could not translate, passing on: {}",
                         engine.kind(),
-                        e.message
+                        crate::youtube::plain(&e.message)
                     );
                 }
                 last = Some(e);

@@ -36,7 +36,9 @@ fn asked() -> MutexGuard<'static, Asked> {
 
 /// The font in [pack], when it is downloaded.
 fn cjk_file(pack: &CjkPack) -> Option<PathBuf> {
-    packs::installed_files(pack.id).into_iter().next()
+    packs::installed_files(pack.id)
+        .into_iter()
+        .find(|file| name_of(file) == pack.file)
 }
 
 /// The family downloaded for text in [language].
@@ -141,9 +143,22 @@ pub(crate) fn subtitle_folder() -> Option<PathBuf> {
     )
 }
 
-/// Makes [folder] hold links to [files] and nothing else.
+/// Makes [folder] hold links to [files] and nothing else. One that does is
+/// left as it is: libass may be reading it.
 #[cfg(any(target_os = "linux", target_os = "ios"))]
 fn linked(folder: &Path, files: &[PathBuf]) -> std::io::Result<()> {
+    static LINKING: Mutex<()> = Mutex::new(());
+    let _one = LINKING.lock().expect("lock poisoned by a panic");
+    let wanted: BTreeSet<PathBuf> = files.iter().cloned().collect();
+    let held: BTreeSet<PathBuf> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|link| std::fs::read_link(link.path()).unwrap_or_default())
+        .collect();
+    if held == wanted {
+        return Ok(());
+    }
     if folder.exists() {
         std::fs::remove_dir_all(folder)?;
     }
@@ -173,12 +188,14 @@ async fn lacks(_: String) -> bool {
     cfg!(target_os = "ios")
 }
 
-/// Installs pack [id] unless it is here; whether it is now.
-async fn install(id: &'static str, why: &str) -> bool {
-    if !packs::installed_files(id).is_empty() {
+/// Installs pack [id] unless what is wanted of it is [here]; whether it is
+/// now.
+async fn install(id: &'static str, why: &str, here: impl Fn() -> bool) -> bool {
+    if here() {
         return true;
     }
-    if !packs::offers(id) {
+    // An older version without it is replaced by the newest catalog's.
+    if !packs::offers(id) || !packs::installed_files(id).is_empty() {
         packs::refresh_now().await;
     }
     if !packs::offers(id) {
@@ -186,7 +203,7 @@ async fn install(id: &'static str, why: &str) -> bool {
         return false;
     }
     crate::app_info!("Downloading {id}: this system has no font for {why}");
-    packs::install_now(id.to_owned()).await.is_ok()
+    packs::install_now(id.to_owned()).await.is_ok() && here()
 }
 
 /// Gets the face for text in [language] when this system has none for it;
@@ -198,7 +215,8 @@ async fn ensure_cjk(language: &str) -> bool {
     if cjk_file(pack).is_some() || !asked().cjk.insert(pack.id) {
         return false;
     }
-    lacks(format!(":lang={}", pack.fontconfig)).await && install(pack.id, pack.form).await
+    lacks(format!(":lang={}", pack.fontconfig)).await
+        && install(pack.id, pack.form, || cjk_file(pack).is_some()).await
 }
 
 /// Gets fonts for the scripts in [text] this Linux has none for; whether
@@ -223,7 +241,10 @@ async fn ensure_scripts(text: &str) -> bool {
     if wanted.is_empty() {
         return false;
     }
-    let came = install(SCRIPTS, &wanted.join(", ")).await;
+    let came = install(SCRIPTS, &wanted.join(", "), || {
+        !packs::installed_files(SCRIPTS).is_empty()
+    })
+    .await;
     if !came {
         asked().scripts.retain(|script, _| !wanted.contains(script));
     }
@@ -281,6 +302,7 @@ mod tests {
 
     #[test]
     fn the_folder_holds_links_to_the_fonts_in_use_only() {
+        use std::os::unix::fs::MetadataExt;
         let root = std::env::temp_dir().join(format!("lumtub-fonts-test-{}", std::process::id()));
         let folder = root.join("links");
         std::fs::create_dir_all(&folder).unwrap();
@@ -299,6 +321,10 @@ mod tests {
             b"font"
         );
         assert!(font.is_file());
+        // The same fonts again: the folder libass may be reading stays.
+        let made = std::fs::metadata(&folder).unwrap().ino();
+        linked(&folder, std::slice::from_ref(&font)).unwrap();
+        assert_eq!(std::fs::metadata(&folder).unwrap().ino(), made);
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -261,7 +261,9 @@ fn linked_post(html: &str, id: &str) -> Option<posts::Post> {
 async fn post_page(id: &str, language: &str) -> Result<String, String> {
     let hl = crate::web_session::youtube_hl(language);
     let accept = crate::web_session::accept_language(language);
-    let mut request = http::client().get(format!("https://www.youtube.com/post/{id}?hl={hl}"));
+    let mut request = http::client()
+        .get(format!("https://www.youtube.com/post/{id}?hl={hl}"))
+        .timeout(crate::youtube::ANSWER_LIMIT);
     for (key, value) in web_headers() {
         let value = if key == "Accept-Language" {
             accept.as_str()

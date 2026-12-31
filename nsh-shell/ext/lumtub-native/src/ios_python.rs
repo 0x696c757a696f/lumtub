@@ -6,8 +6,8 @@
 //! ios/packaging/python.sh). The core's `python.rs` starts the interpreter
 //! once and runs `python_runner.py`, which hands what a run prints back
 //! through `lumtub_py_emit` and `lumtub_py_exit`: the core posts that to
-//! the run's port, which [post] here hands to the run's [Child]. The
-//! yt-dlp inside the app is installed as the first version. YouTube's
+//! the run's port (`ports.rs`), and [Route] hands it to the run's [Child].
+//! The yt-dlp inside the app is installed as the first version. YouTube's
 //! JavaScript challenges are answered by Lumtub's plugin
 //! (python/lumtub_jsc.py), registered once for every run, with the core's
 //! QuickJS linked into the app.
@@ -21,19 +21,20 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::{ExitStatus, Stdio};
-use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncReadExt, ReadBuf};
 use tokio::sync::{mpsc, oneshot};
 
+use crate::ports::{Item, Port};
 use crate::youtube::message;
 
 /// The core's functions `python_runner.py` and the plugin call, by their
 /// addresses (`LUMTUB_CORE_ADDRESSES`): the executable they are linked
 /// into keeps its symbols to itself.
+#[cfg(target_os = "ios")]
 fn core_addresses() -> String {
     let emit: unsafe extern "C" fn(i64, i32, *const u8, usize) =
         lumtub_extractor::python::lumtub_py_emit;
@@ -51,6 +52,12 @@ fn core_addresses() -> String {
         "lumtub_string_free": free as usize,
     })
     .to_string()
+}
+
+/// The tests on Linux start no Python.
+#[cfg(not(target_os = "ios"))]
+fn core_addresses() -> String {
+    String::new()
 }
 
 /// The plugin, written where the runner loads it from (`LUMTUB_JSC`).
@@ -120,10 +127,6 @@ fn prepare() -> Result<Python, String> {
     if let Some(plugin) = install_plugin(&temporary) {
         environment.insert("LUMTUB_JSC".to_owned(), text(&plugin));
     }
-    static ROUTED: Once = Once::new();
-    // SAFETY: [post] has the signature the core calls, and reads only the
-    // messages the core makes (python.rs, http.rs `post`).
-    ROUTED.call_once(|| unsafe { lumtub_net::http::lumtub_http_init(post) });
     lumtub_extractor::python::configure(lumtub_extractor::python::Config {
         library: text(&library),
         home: text(&home),
@@ -311,24 +314,17 @@ impl Command {
             "argv": argv,
             "environment": environment,
         });
-        let port = NEXT_PORT.fetch_add(1, Ordering::Relaxed);
         let (out, out_rx) = mpsc::unbounded_channel();
         let (err, err_rx) = mpsc::unbounded_channel();
         let (exit, exit_rx) = oneshot::channel();
-        routes().lock().expect("lock poisoned by a panic").insert(
-            port,
-            Route {
-                out,
-                err,
-                err_bytes: 0,
-                exit: Some(exit),
-            },
-        );
-        if !lumtub_extractor::python::start(port, request.to_string()) {
-            routes()
-                .lock()
-                .expect("lock poisoned by a panic")
-                .remove(&port);
+        let mut route = Route {
+            out,
+            err,
+            err_bytes: 0,
+            exit: Some(exit),
+        };
+        let port = Port::new(move |message| route.take(message));
+        if !lumtub_extractor::python::start(port.id(), request.to_string()) {
             return Err(std::io::Error::other("the run could not be started"));
         }
         Ok(Child {
@@ -345,7 +341,8 @@ impl Command {
 pub(crate) struct Child {
     pub(crate) stdout: Option<Pipe>,
     pub(crate) stderr: Option<Pipe>,
-    port: i64,
+    /// Open until the run ends.
+    port: Port,
     exit: Option<oneshot::Receiver<i32>>,
     code: Option<i32>,
 }
@@ -372,7 +369,7 @@ impl Child {
     /// comes at once.
     pub(crate) fn start_kill(&mut self) -> std::io::Result<()> {
         if self.code.is_none() {
-            lumtub_extractor::python::kill(self.port);
+            lumtub_extractor::python::kill(self.port.id());
         }
         Ok(())
     }
@@ -381,13 +378,8 @@ impl Child {
 impl Drop for Child {
     fn drop(&mut self) {
         // Still running, or not waited for: stopped, as `kill_on_drop`.
-        let running = self.code.is_none()
-            && routes()
-                .lock()
-                .expect("lock poisoned by a panic")
-                .contains_key(&self.port);
-        if running {
-            lumtub_extractor::python::kill(self.port);
+        if self.code.is_none() && self.port.open() {
+            lumtub_extractor::python::kill(self.port.id());
         }
     }
 }
@@ -452,110 +444,55 @@ struct Route {
     exit: Option<oneshot::Sender<i32>>,
 }
 
-/// The runs going on, by port. Port numbers start high: nothing else of
-/// the core posts to ports here.
-static NEXT_PORT: AtomicI64 = AtomicI64::new(1 << 40);
-
-fn routes() -> &'static Mutex<HashMap<i64, Route>> {
-    static ROUTES: std::sync::OnceLock<Mutex<HashMap<i64, Route>>> = std::sync::OnceLock::new();
-    ROUTES.get_or_init(Mutex::default)
-}
-
-/// `Dart_CObject`, as the core builds its messages (http.rs `post`).
-#[repr(C)]
-struct Message {
-    kind: i32,
-    value: Value,
-}
-
-#[repr(C)]
-union Value {
-    int: i64,
-    array: Array,
-    bytes: Bytes,
-    _size: [u64; 5],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct Array {
-    length: isize,
-    values: *mut *mut Message,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct Bytes {
-    kind: i32,
-    length: isize,
-    values: *const u8,
-}
-
-const KIND_INT64: i32 = 3;
-const KIND_ARRAY: i32 = 6;
-const KIND_BYTES: i32 = 7;
-
-/// The core's messages for a run (`[1, bytes]`, `[2, bytes]`, `[3,
-/// code]`), from any thread; false for a port that is not a run's.
-///
-/// # Safety
-/// [message] is null or a message the core made, alive for this call.
-unsafe extern "C" fn post(port: i64, message: *mut lumtub_net::http::CObject) -> bool {
-    let message = message.cast::<Message>();
-    if message.is_null() {
-        return false;
-    }
-    // SAFETY: the core's message, laid out as `Message` (http.rs).
-    let message = unsafe { &*message };
-    if message.kind != KIND_ARRAY {
-        return false;
-    }
-    // SAFETY: an array message's value is its array.
-    let array = unsafe { message.value.array };
-    if array.length != 2 || array.values.is_null() {
-        return false;
-    }
-    // SAFETY: the array holds `length` pointers to messages.
-    let (first, second) = unsafe { (&**array.values, &**array.values.add(1)) };
-    if first.kind != KIND_INT64 {
-        return false;
-    }
-    // SAFETY: an int64 message's value is its number.
-    let what = unsafe { first.value.int };
-    let mut routes = routes().lock().expect("lock poisoned by a panic");
-    let Some(route) = routes.get_mut(&port) else {
-        return false;
-    };
-    match (what, second.kind) {
-        (STDOUT | STDERR, KIND_BYTES) => {
-            // SAFETY: a typed data message's value is its bytes.
-            let bytes = unsafe { second.value.bytes };
-            if bytes.values.is_null() || bytes.length <= 0 {
-                return true;
+impl Route {
+    /// Hands on one of the core's messages for the run: `[1, bytes]`,
+    /// `[2, bytes]` or `[3, code]`; false once the run has ended.
+    fn take(&mut self, message: Vec<Item>) -> bool {
+        let mut message = message.into_iter();
+        match (message.next(), message.next()) {
+            (Some(Item::Int(STDOUT)), Some(Item::Bytes(data))) => {
+                let _ = self.out.send(data);
             }
-            // SAFETY: `length` bytes at `values`, alive for this call.
-            let data =
-                unsafe { std::slice::from_raw_parts(bytes.values, bytes.length.unsigned_abs()) };
-            if what == STDOUT {
-                let _ = route.out.send(data.to_vec());
-            } else if route.err_bytes < MAX_ERRORS {
-                route.err_bytes = route.err_bytes.saturating_add(data.len());
-                let _ = route.err.send(data.to_vec());
+            (Some(Item::Int(STDERR)), Some(Item::Bytes(data))) => {
+                if self.err_bytes < MAX_ERRORS {
+                    self.err_bytes = self.err_bytes.saturating_add(data.len());
+                    let _ = self.err.send(data);
+                }
             }
+            (Some(Item::Int(EXIT)), Some(Item::Int(code))) => {
+                if let Some(exit) = self.exit.take() {
+                    let _ = exit.send(i32::try_from(code).unwrap_or(1));
+                }
+                return false;
+            }
+            _ => {}
         }
-        (EXIT, KIND_INT64) => {
-            // SAFETY: an int64 message's value is its number.
-            let code = unsafe { second.value.int };
-            if let Some(mut route) = routes.remove(&port)
-                && let Some(exit) = route.exit.take()
-            {
-                let _ = exit.send(i32::try_from(code).unwrap_or(1));
-            }
-        }
-        _ => return false,
+        true
     }
-    true
 }
 
-// The layout the core's messages have (http.rs `CObject`).
-const _: () = assert!(std::mem::size_of::<Message>() == 48);
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::web_session::{Unsent, post};
+
+    /// Signed-in requests and runs of yt-dlp answer through the same core:
+    /// neither may lose the other's, whichever began first.
+    #[tokio::test]
+    async fn a_run_leaves_signed_in_requests_their_answers() {
+        // Without Python in the tests a run says so and ends.
+        let python = Python { bundled: None };
+        let ask = || post("next", serde_json::json!({}), "en", false);
+        let run = || python.version(Path::new("yt-dlp"), FIRST_RUN);
+        let both = async {
+            for _ in 0..2 {
+                assert!(run().await.is_err_and(|why| why.starts_with("ERROR: ")));
+                // Nobody is signed in here, which is an answer too.
+                assert_eq!(ask().await.err(), Some(Unsent::SignedOut));
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(10), both)
+            .await
+            .expect("an answer was lost");
+    }
+}

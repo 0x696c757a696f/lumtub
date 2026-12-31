@@ -53,6 +53,7 @@ jobs:
           name: manifests
           path: packaging
           include-hidden-files: true
+          overwrite: true
 
   publish:
     name: Send to ${{ matrix.target }}

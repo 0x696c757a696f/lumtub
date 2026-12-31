@@ -70,15 +70,42 @@ pub(crate) enum Fix {
 /// video: a video that waits for data stops both.
 const HEARD: f64 = 5.0;
 
+/// The times to look at, `(picture, sound)`: a chosen picture track that
+/// never put out a picture stands still, though libmpv then runs `time-pos`
+/// by the sound. Without a picture track the times stay as they are.
+pub(crate) fn picture_or_none(
+    (picture, sound): (f64, f64),
+    picture_track: bool,
+    shown: bool,
+) -> (f64, f64) {
+    if picture_track && !shown {
+        (f64::MIN, sound)
+    } else {
+        (picture, sound)
+    }
+}
+
 /// A picture that stopped while the sound plays on (`_watchPicture`).
 #[derive(Default)]
 pub(crate) struct Frozen {
+    video: String,
     seen: Option<(f64, f64, Instant)>,
     fixed: Option<Instant>,
     restarted: bool,
 }
 
 impl Frozen {
+    /// Takes the video now playing: another one starts afresh. The same one
+    /// opened again keeps the pause between attempts.
+    pub(crate) fn open(&mut self, video: &str) {
+        if self.video != video {
+            *self = Frozen {
+                video: video.to_owned(),
+                ..Frozen::default()
+            };
+        }
+    }
+
     /// The times of the picture shown and of the sound heard (`times`),
     /// while the video plays on screen; none when they cannot be told now.
     pub(crate) fn look(&mut self, times: Option<(f64, f64)>, now: Instant) -> Option<Fix> {
@@ -195,6 +222,49 @@ mod tests {
         assert_eq!(look(30), None);
         assert_eq!(look(72), Some(Fix::Reopen));
         assert_eq!(frozen.look(None, at(80)), None);
+    }
+
+    #[test]
+    fn another_video_does_not_wait_out_the_pause_of_the_last() {
+        let mut frozen = Frozen::default();
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        frozen.open("a");
+        assert_eq!(frozen.look(Some((1.0, 0.0)), at(0)), None);
+        assert_eq!(
+            frozen.look(Some((1.0, 11.0)), at(11)),
+            Some(Fix::RestartDecoder)
+        );
+        // Opened again, it is still the same video.
+        frozen.open("a");
+        assert_eq!(frozen.look(Some((1.0, 12.0)), at(12)), None);
+        assert_eq!(frozen.look(Some((1.0, 23.0)), at(23)), None);
+        frozen.open("b");
+        assert_eq!(frozen.look(Some((1.0, 24.0)), at(24)), None);
+        assert_eq!(
+            frozen.look(Some((1.0, 35.0)), at(35)),
+            Some(Fix::RestartDecoder)
+        );
+    }
+
+    #[test]
+    fn a_picture_that_never_came_stands_still_while_its_time_runs() {
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        // The picture's time follows the sound's.
+        let look = |frozen: &mut Frozen, s: u64, track, shown| {
+            let times = picture_or_none((s as f64, s as f64), track, shown);
+            frozen.look(Some(times), at(s))
+        };
+        let mut blank = Frozen::default();
+        assert_eq!(look(&mut blank, 0, true, false), None);
+        assert_eq!(look(&mut blank, 11, true, false), Some(Fix::RestartDecoder));
+        // Sound alone, and a picture that shows.
+        for (track, shown) in [(false, false), (true, true)] {
+            let mut fine = Frozen::default();
+            assert_eq!(look(&mut fine, 0, track, shown), None);
+            assert_eq!(look(&mut fine, 11, track, shown), None);
+        }
     }
 
     #[test]

@@ -13,6 +13,14 @@ name: Merge dependency updates
 # Translations job (.github/scripts/l10n_review.py) stops rewritten files,
 # stray backslashes and translations moved to other keys.
 on:
+  # A bot branch's Build is started with a workflow's token and wakes no
+  # workflow_run: its last job starts this workflow with the run's id.
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'Id of a passed Build run of a deps/* branch'
+        type: string
+        required: true
   workflow_run:
     # A pull request gets Checks, and Build's Linux and Windows packages when
     # it changes something they carry.
@@ -114,15 +122,9 @@ jobs:
 
   lockfiles:
     permissions:
+      actions: read
       contents: write
-    if: >-
-      github.event.workflow_run.name == 'Build' &&
-      github.event.workflow_run.path == '.github/workflows/build.yml' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.event == 'workflow_dispatch' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      (github.event.workflow_run.head_branch == 'deps/lockfiles' || github.event.workflow_run.head_branch == 'deps/upstream' || github.event.workflow_run.head_branch == 'deps/quickjs') &&
-      github.event.workflow_run.triggering_actor.login == 'github-actions[bot]'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -132,10 +134,31 @@ jobs:
           fetch-depth: 0
       - name: Bring into main
         env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ inputs.run }}
         run: |
           set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id"; exit 1; }
+          # The job that started this one is the run's last: wait for the run
+          # to end, then take everything from GitHub's record of it.
+          for _ in $(seq 60); do
+            run=$(gh api "repos/$REPO/actions/runs/$RUN")
+            [[ $(jq -r .status <<< "$run") != completed ]] || break
+            sleep 10
+          done
+          # Only a Build of this repository that a bot's workflow started on
+          # one of its own branches, and only when it passed.
+          from=$(jq -r '"\(.status) \(.event) \(.head_repository.full_name) \(.path) \(.actor.login) \(.triggering_actor.login)"' <<< "$run")
+          wanted="completed workflow_dispatch $REPO .github/workflows/build.yml github-actions[bot] github-actions[bot]"
+          [[ "$from" == "$wanted" ]] || { echo "Run $RUN is $from; nothing to merge."; exit 0; }
+          if [[ $(jq -r .conclusion <<< "$run") != success ]]; then echo "Run $RUN did not pass."; exit 0; fi
+          BRANCH=$(jq -r .head_branch <<< "$run")
+          SHA=$(jq -r .head_sha <<< "$run")
+          case "$BRANCH" in
+            deps/lockfiles|deps/upstream|deps/quickjs) ;;
+            *) echo "$BRANCH is not a branch this merges."; exit 0 ;;
+          esac
           git fetch -q origin "$BRANCH"
           if [ "$(git rev-parse "origin/$BRANCH")" != "$SHA" ]; then echo "$BRANCH moved on; the next build merges it."; exit 0; fi
           if ! git merge-base --is-ancestor HEAD "$SHA"; then echo "main moved on; the next refresh starts from it."; exit 0; fi

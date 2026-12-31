@@ -438,6 +438,9 @@ function Chip(props: {label: string; chosen: boolean; onPress: () => void}) {
 
 const chip = signal(0);
 
+/** A page's title: a pixel face keeps its own weight. */
+const displayWeight = () => (tok('skin-pixel') === '1' ? 400 : 700);
+
 function Home(props: {columns: number}) {
   const gap = 16;
   const room = signal(0);
@@ -445,7 +448,7 @@ function Home(props: {columns: number}) {
     Math.floor((room() - gap * (props.columns - 1)) / props.columns);
   return (
     <View style={{flex: 1, padding: props.columns === 1 ? 12 : 24, gap: 16, overflow: 'hidden'}}>
-      <Words color={tok('foreground')} size={24} weight={700} face="font-display">
+      <Words color={tok('foreground')} size={24} weight={displayWeight()} face="font-display">
         For you
       </Words>
       <View style={{flexDirection: 'row', gap: 8, overflow: 'hidden'}}>
@@ -541,7 +544,7 @@ function Watch(props: {narrow: boolean}) {
   );
   const about = (
     <View style={{gap: 10, padding: props.narrow ? 12 : 0}}>
-      <Words color={tok('foreground')} size={20} weight={700} face="font-display">
+      <Words color={tok('foreground')} size={20} weight={displayWeight()} face="font-display">
         {video[0]}
       </Words>
       <Words color={tok('muted-foreground')} size={13}>

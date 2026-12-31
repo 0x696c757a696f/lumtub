@@ -10,12 +10,13 @@ STEP = re.compile(r"uses: actions/upload-artifact@.*\n((?: {8,}.*\n)+)")
 
 
 class ArtifactUploads(unittest.TestCase):
-    def test_every_upload_of_the_build_overwrites(self):
-        workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
-        steps = STEP.findall(workflow)
-        self.assertGreater(len(steps), 10)
-        for step in steps:
-            self.assertIn("overwrite: true", step)
+    def test_every_upload_overwrites(self):
+        checked = 0
+        for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            for step in STEP.findall(path.read_text(encoding="utf-8")):
+                checked += 1
+                self.assertIn("overwrite: true", step, path.name)
+        self.assertGreater(checked, 15)
 
 
 if __name__ == "__main__":

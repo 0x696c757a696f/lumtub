@@ -101,7 +101,16 @@ export function RubyLine(props: RubyLineProps) {
   /** The press lasted long enough to pick: it is then no tap. */
   let held = false;
   let waiting: ReturnType<typeof setTimeout> | undefined;
-  cleanup(() => clearTimeout(waiting));
+  /** Gives up a press or a pick without choosing. */
+  const cancel = () => {
+    clearTimeout(waiting);
+    if (boxes) {
+      boxes = undefined;
+      props.onPicking?.(false);
+    }
+    drag.set(undefined);
+  };
+  cleanup(cancel);
   const press = (i: number) => {
     held = false;
     clearTimeout(waiting);
@@ -216,8 +225,9 @@ export function RubyLine(props: RubyLineProps) {
     <View
       onTouchMove={moved}
       onTouchEnd={release}
+      onTouchCancel={cancel}
       onMouseEnter={() => props.onHover?.(true)}
-      onMouseLeave={() => (drag.set(undefined), props.onHover?.(false))}
+      onMouseLeave={() => (cancel(), props.onHover?.(false))}
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',

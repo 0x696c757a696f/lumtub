@@ -1308,8 +1308,18 @@ fn fixed_roles(tokens: &mut Map<String, Value>, dark: bool) {
     }
 }
 
+/// The built-in Latin faces drawn in pixels.
+const PIXEL_FACES: [&str; 3] = ["VT323", "Press Start 2P", "Silkscreen"];
+
+/// Whether the font [family] is one of the built-in pixel faces.
+pub(crate) fn is_pixel_face(family: &str) -> bool {
+    PIXEL_FACES
+        .iter()
+        .any(|face| face.eq_ignore_ascii_case(family))
+}
+
 /// What a skin says about type (skin.jsonc `text`).
-fn skin_fonts(skin: &Value) -> fonts::SkinFonts {
+pub(crate) fn skin_fonts(skin: &Value) -> fonts::SkinFonts {
     let name = |key: &str| {
         skin.get("text")
             .and_then(|t| t.get(key))
@@ -1337,10 +1347,9 @@ pub(crate) fn theme(
     pure_black: bool,
 ) -> Result<Value, String> {
     let skin = skin_tsx::read(source)?;
-    let fixed = skin
-        .get("brightness")
-        .and_then(Value::as_str)
-        .filter(|b| *b != "auto");
+    // A skin that names no brightness is a light one.
+    let brightness = skin.get("brightness").and_then(Value::as_str);
+    let fixed = Some(brightness.unwrap_or("light")).filter(|b| *b != "auto");
     let side_of = |mode: &str| {
         let mode = fixed.unwrap_or(mode);
         let mut side = skin_tsx::side(&skin, crate::skins::device(), mode);
@@ -1375,8 +1384,14 @@ pub(crate) fn theme(
             side.insert(format!("scene-{token}"), words.clone());
         }
     }
+    // A pixel face has one weight: made bolder, its pixels run together.
+    let faces = skin_fonts(&skin);
+    let pixel = faces.display.as_deref().is_some_and(is_pixel_face);
+    for side in [&mut light, &mut dark] {
+        side.insert("skin-pixel".into(), json!(u8::from(pixel)));
+    }
     let mut type_faces = Map::new();
-    for (name, stack) in fonts::stacks(&skin_fonts(&skin), font, language, downloaded) {
+    for (name, stack) in fonts::stacks(&faces, font, language, downloaded) {
         type_faces.insert(name.to_owned(), Value::String(stack));
     }
     Ok(json!({"cssVars": {
@@ -1667,6 +1682,7 @@ mod tests {
             "glass-primary-foreground",
             "skin-glass",
             "skin-glass-min",
+            "skin-pixel",
             "button-foreground",
             "primary-button-foreground",
             "scene-button-foreground",

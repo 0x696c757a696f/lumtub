@@ -4,7 +4,7 @@ import {keyNames, tr} from '../app/l10n';
 import {back} from '../app/nav';
 import {tv} from '../app/tv';
 import {Button} from './Button';
-import {space, type} from './tokens';
+import {displayWeight, space, type} from './tokens';
 
 /** A window under this many points stacks a heading and its buttons, a
  * wider one with larger text (`stackBelow`). */
@@ -38,7 +38,7 @@ export function PageHeading(props: {
         class="text-foreground font-display"
         style={{
           fontSize: type.heading,
-          fontWeight: tv() ? '600' : '700',
+          fontWeight: displayWeight(tv() ? '600' : '700'),
           lineHeight: tv() ? undefined : 32,
           numberOfLines: 1,
         }}
@@ -129,7 +129,7 @@ export function BackHeading(props: {
             style={{
               fontSize: type.heading,
               lineHeight: 32,
-              fontWeight: '700',
+              fontWeight: displayWeight('700'),
               numberOfLines: 2,
             }}
           >

@@ -55,6 +55,7 @@ import {
   VideoShelf,
   Thumbnail,
   smoothWheel,
+  displayWeight,
 } from '../ui';
 import {tvFocusedVideo} from '../ui/TvVideoCard';
 import {age, audience, readReason, ReasonTag} from '../ui/VideoCard';
@@ -247,7 +248,7 @@ function TvHero(props: {first: VideoSummary}) {
           class="text-foreground font-display"
           style={{
             fontSize: display.sm,
-            fontWeight: '600',
+            fontWeight: displayWeight('600'),
             lineHeight: 32,
             marginBottom: space.xs,
             numberOfLines: 2,

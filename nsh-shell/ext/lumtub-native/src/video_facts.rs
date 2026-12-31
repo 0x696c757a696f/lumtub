@@ -273,7 +273,7 @@ async fn without_player(id: &str, asked: i64) -> Option<Kept> {
     let next = post_innertube("next", &web_headers(), &crate::details::request(id, "en"))
         .await
         .ok()
-        .map(|answer| innertube::next(&answer, asked.max(0) as u64).facts);
+        .map(|answer| innertube::next(&answer, asked.max(0) as u64, "en").facts);
     let searched = post_innertube("search", &web_headers(), &search::request(id, None))
         .await
         .ok()
@@ -319,7 +319,7 @@ async fn day(id: &str, asked: i64) -> Option<i64> {
     let answer = post_innertube("next", &web_headers(), &crate::details::request(id, "en"))
         .await
         .ok()?;
-    let facts = innertube::next(&answer, asked.max(0) as u64).facts;
+    let facts = innertube::next(&answer, asked.max(0) as u64, "en").facts;
     facts.published.map(|at| at as i64)
 }
 

@@ -4,6 +4,7 @@
 import {expect, open, test, type App} from 'nsh/test';
 import {between} from './src/app/glide';
 import {placeIn} from './src/app/stage';
+import {goesBack, lasting} from './src/shell/EdgeSwipe';
 import {heldOk} from './src/ui/held-ok';
 import {PICTURE_COOL, pictureAmong} from './src/ui/Thumbnail';
 import type {KeyEvent, ViewRef} from 'nsh';
@@ -2391,6 +2392,34 @@ test('a stream watched live no longer shows as live in the history once it is ov
   await app.waitFor('text:Ended long ago');
 });
 
+test('a video watched live is still a stream when opened again once it is over', async () => {
+  const video = {
+    ...{id: 'aqz-KE-bpKQ', title: 'Was live', channel: 'Channel'},
+    ...{channelId: '', kind: 'video', count: '', thumbnail: ''},
+    ...{seconds: 600, views: null, length: '10:00', members: false},
+  };
+  const app = await open('./App.tsx', {
+    platform: 'ios',
+    width: 1100,
+    height: 2400,
+    storage: {
+      // Kept as live; the card pressed below says it is over.
+      history: JSON.stringify([{video: {...video, live: true}, at: 1}]),
+      forYou: JSON.stringify({
+        shownAt: Date.now() - 60_000,
+        videos: [{...video, title: 'Over now', live: false}],
+        reasons: [''],
+      }),
+    },
+  });
+  await app.press('text:Over now');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().history ?? '[]')[0]?.at > 1,
+  );
+  const [kept] = JSON.parse(app.storage().history ?? '[]');
+  expect([kept.video.live, kept.stream]).toEqual([false, true]);
+});
+
 test('the AI summary button opens a dialog that says to set up the AI interface first', async () => {
   const video = {
     id: 'bad',
@@ -2549,6 +2578,113 @@ test('a scheduled stream says it is upcoming and a members-only video says so', 
   await app.waitFor('text:Soon');
   expect(app.shows('text:Upcoming live')).toBe(true);
   expect(app.shows('text:Members only')).toBe(true);
+});
+
+test('a stream not started yet keeps the place of its picture and has a live chat', async () => {
+  const starts = Math.floor(Date.now() / 1000) + 600;
+  const video = {
+    id: 'aaaaaaaaaaa',
+    title: 'Talk',
+    channel: 'First',
+    channelId: `UC${'x'.repeat(22)}`,
+    seconds: null,
+    views: null,
+    live: false,
+    starts,
+    members: false,
+    length: '',
+    count: '',
+    thumbnail: '',
+  };
+  let answer: (failure: Error) => void = () => undefined;
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': () =>
+          new Promise((_, reject) => {
+            answer = reject;
+          }),
+        'YouTube.details': () => ({
+          title: video.title,
+          channel: null,
+          collaborators: [],
+          description: '',
+          date: null,
+          published: null,
+          views: '',
+          likes: null,
+          chapters: [],
+          related: [],
+          chat: true,
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('role:tab[Chat]');
+  const picture = () => app.layout('id:picture')!;
+  const {width, height} = picture();
+  answer(
+    new Error(
+      `This stream hasn't started yet. It will play as soon as it begins\u001f${starts}`,
+    ),
+  );
+  await app.waitFor('text:Upcoming live');
+  expect(app.shows('role:timer')).toBe(true);
+  expect(picture()).toMatchObject({width, height});
+  await app.press('role:tab[Chat]');
+  // Under the details in a narrow window, the page still scrolls to it.
+  await app.waitFor('label:Which messages show');
+  expect(app.shows('text:Chat replay')).toBe(false);
+  // The bar over the picture leads out, and the mini player back in.
+  await app.press('role:tab[History]');
+  await app.waitFor('id:mini-player');
+  await app.press('label:Back to the watch page');
+  await app.waitFor('role:timer');
+  await app.press('role:tab[History]');
+  await app.press('label:Close the mini player and stop playback');
+  await app.waitUntil(() => !app.shows('id:mini-player'));
+});
+
+test('a video that failed to open leaves a bar on a phone with the way back and out', async () => {
+  const video = {
+    id: 'aaaaaaaaaaa',
+    title: 'Talk',
+    channel: 'First',
+    channelId: `UC${'x'.repeat(22)}`,
+    seconds: 60,
+    views: null,
+    live: false,
+    starts: null,
+    members: false,
+    length: '1:00',
+    count: '',
+    thumbnail: '',
+  };
+  const app = await open('./App.tsx', {
+    ...phone,
+    storage: {history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': () => Promise.reject(new Error('No such video')),
+      },
+    },
+  });
+  await app.press('role:tab[Library]');
+  await app.press('text:Talk');
+  await app.waitFor('label:Retry');
+  await app.press('label:Back');
+  await app.waitFor('label:Close the mini player and stop playback');
+  // Nothing to play, so no button for it.
+  expect(app.shows('label:Play (Space)')).toBe(false);
+  expect(app.shows('label:Pause (Space)')).toBe(false);
+  await app.press('label:Close the mini player and stop playback');
+  await app.waitUntil(
+    () => !app.shows('label:Close the mini player and stop playback'),
+  );
 });
 
 test('the comments open a search that can read every page', async () => {
@@ -2710,6 +2846,45 @@ test('signed in, a comment is liked at once and unliked when YouTube refuses', a
   await app.press('role:button[Remove like]');
   await app.waitFor('label:Like 3 >> nth=1');
   expect(sent).toEqual(['do-dislike', 'do-like', 'undo-like']);
+});
+
+test("the Legacy look's buttons draw the thumbs given as their own glyph", async () => {
+  const video = {
+    ...{id: 'abcdefghijk', title: 'Talk', channel: 'Channel'},
+    ...{channelId: 'UCx', live: false, count: '', thumbnail: ''},
+    length: '10:00',
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    height: 1500,
+    storage: {skin: '', history: JSON.stringify([{video, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.comments': () => ({
+          comments: [said('ann', {rating: UNRATED})],
+          continuation: null,
+          count: '1',
+          createParams: null,
+        }),
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Talk');
+  await app.waitFor('text:Comments');
+  await app.press('text:Comments');
+  await app.waitFor('role:button[Like]');
+  const find = (nodes: LayoutTreeNode[]): LayoutTreeNode | undefined => {
+    for (const node of nodes) {
+      const found = node.label === 'Like' ? node : find(node.children);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  // An icon is a text of one glyph of the icon font's private area.
+  const drawsIcon = (node: LayoutTreeNode): boolean =>
+    (node.text?.codePointAt(0) ?? 0) >= 0xe000 || node.children.some(drawsIcon);
+  expect(drawsIcon(find(app.layoutTree())!)).toBe(true);
 });
 
 test('the comments read while a video opens stay when its player changes', async () => {
@@ -3032,6 +3207,18 @@ test('a finished download plays when pressed, a waiting one does not', async () 
   await app.waitFor('id:picture');
 });
 
+test('a running download is read again without building its buttons anew', async () => {
+  const app = await downloadsPage(
+    [{...DOWNLOAD, status: 'downloading', downloaded: 1, total: 2}],
+    SAVED,
+  );
+  await app.waitFor('role:button[Pause]');
+  await app.wait(500);
+  const before = app.workCounts().mountItems;
+  await app.wait(1500);
+  expect(app.workCounts().mountItems).toBe(before);
+});
+
 test('a video opened over another stops it once its answer is slow, and keeps nothing of it', async () => {
   const video = (id: string, title: string) => ({
     ...{id, title, channel: 'Channel', length: '10:00'},
@@ -3085,6 +3272,50 @@ test('a video opened over another stops it once its answer is slow, and keeps no
   await app.press('label:Close the mini player and stop playback');
   await app.waitFor('text:Recently watched');
   expect(app.shows('text:Continue watching')).toBe(false);
+});
+
+test('bullet chat reads the comments of each video the player is given', async () => {
+  const video = (id: string, title: string) => ({
+    ...{id, title, channel: 'Channel', length: '10:00'},
+    ...{channelId: '', live: false, count: '', thumbnail: ''},
+  });
+  const [first, second] = [
+    video('aqz-KE-bpKQ', 'The first'),
+    video('aqz-KE-bpKR', 'The second'),
+  ];
+  const read: string[] = [];
+  let source = 0;
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify(
+        [first, second].map(v => ({video: v, at: Date.now()})),
+      ),
+      looks: JSON.stringify({layout: 'text'}),
+      preferences: JSON.stringify({
+        danmaku: {
+          ...{enabled: true, opacity: 0.85, size: 52, seconds: 16},
+          ...{area: 0.25, paid: true, comments: true, version: 4},
+        },
+      }),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.resolve': async () => ({...SAVED, source: ++source}),
+        'Chat.moments': async (id: string) => {
+          read.push(id);
+          return [];
+        },
+      },
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:The first');
+  await app.waitUntil(() => read.length === 1);
+  await app.press('label:Back >> nth=0');
+  await app.press('text:The second');
+  await app.waitUntil(() => read.length === 2);
+  expect(read).toEqual([first.id, second.id]);
 });
 
 test('a video opened again keeps SponsorBlock and Skip silence, and Reload video and a dub ask anew', async () => {
@@ -5590,6 +5821,48 @@ test('a swipe from the edge of an iPhone goes back, a short one does not', async
   await app.drag('id:back-edge', {x: 250, y: 0});
   await app.waitFor('role:tab[Library]');
   await app.waitFor('text:Watch history');
+});
+
+test('a back swipe goes on as fast as the finger and a flick back stays', () => {
+  expect(goesBack(140, 0, 130)).toBe(true);
+  expect(goesBack(120, 0, 130)).toBe(false);
+  expect(goesBack(40, 900, 130)).toBe(true);
+  expect(goesBack(200, -400, 130)).toBe(false);
+  // At rest it takes its whole time, faster the faster the finger was.
+  expect(lasting(200, 0, 350)).toBe(350);
+  expect(Math.round(lasting(200, 2000, 350))).toBe(172);
+  expect(lasting(200, 9000, 350)).toBe(100);
+  expect(lasting(200, -900, 350)).toBe(350);
+});
+
+test('a control that is off leaves the presses beside it alone', async () => {
+  const app = await open('./review/disabled-app.tsx', phone);
+  for (const name of ['button', 'switch']) {
+    await app.wheel(`id:${name}`, {x: 0, y: 10});
+    await app.waitFor(`text:Turned ${name}`);
+  }
+});
+
+test('a glow has room round its text and moves nothing', async () => {
+  const words = await open('./review/glow-app.tsx', phone);
+  const [box, text, after] = ['id:box', 'text:Glowing', 'id:after'].map(
+    name => words.layout(name)!,
+  );
+  expect(box.x).toBe(48);
+  expect(after.x).toBe(box.x + box.width);
+  expect(box.height).toBe(30);
+  expect(text.x).toBe(box.x - 7);
+  expect(text.width).toBe(box.width + 14);
+
+  // Aurora's icons glow 6 points far, Mint's have no shadow.
+  const icon = async (skin: string) => {
+    const app = await open('./App.tsx', {...phone, storage: {skin}});
+    await app.waitFor('text:\u{e270} >> nth=0');
+    return app.layout('text:\u{e270} >> nth=0')!;
+  };
+  const [glowing, plain] = [await icon('aurora'), await icon('mint')];
+  expect(glowing.width).toBe(plain.width + 12);
+  expect(glowing.height).toBe(plain.height + 12);
 });
 
 test("Android's back leaves the watch page and the tabs still swipe", async () => {

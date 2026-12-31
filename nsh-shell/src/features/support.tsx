@@ -14,6 +14,7 @@ import {
   space,
   tint,
   type,
+  displayWeight,
 } from '../ui';
 import {PlainRow} from './setting-tiles';
 
@@ -248,12 +249,12 @@ function Hero() {
         </View>
         <Text
           role="header"
-          class="text-foreground"
+          class="text-foreground font-display"
           style={{
             flex: 1,
             fontSize: type.heading,
             lineHeight: 32,
-            fontWeight: '600',
+            fontWeight: displayWeight('600'),
           }}
         >
           {tr('Support Lumtub')}

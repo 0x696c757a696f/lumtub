@@ -89,7 +89,9 @@ impl Appearance {
 
     /// `light`, `dark` or `system` for theme mode [mode] at local [hour]:
     /// with `sun` by whether it is [night], with `hours` from [start] until
-    /// [end]; a page that is [forced] dark always is (`themeModeAt`).
+    /// [end]; a page that is [forced] dark always is (`themeModeAt`). A
+    /// [skin] of one side is in that one whatever the mode: the system's
+    /// bars, keyboard and glass follow it.
     pub fn color_scheme(
         mode: String,
         forced: bool,
@@ -97,7 +99,11 @@ impl Appearance {
         end: f64,
         hour: f64,
         night: bool,
+        skin: String,
     ) -> String {
+        if let Some(side) = crate::skins::only_side(&skin).filter(|_| !forced) {
+            return side.to_owned();
+        }
         let dark = match mode.as_str() {
             _ if forced => true,
             "sun" => night,
@@ -131,15 +137,28 @@ mod tests {
     #[test]
     fn schedules_say_when_it_is_dark() {
         let at = |mode: &str, hour, night| {
-            Appearance::color_scheme(mode.into(), false, 19.0, 7.0, hour, night)
+            Appearance::color_scheme(mode.into(), false, 19.0, 7.0, hour, night, "mint".into())
         };
         assert_eq!(at("hours", 23.0, false), "dark");
         assert_eq!(at("hours", 12.0, true), "light");
         assert_eq!(at("sun", 12.0, true), "dark");
         assert_eq!(at("system", 0.0, true), "system");
         assert_eq!(
-            Appearance::color_scheme("light".into(), true, 0.0, 0.0, 0.0, false),
+            Appearance::color_scheme("light".into(), true, 0.0, 0.0, 0.0, false, "aero".into()),
             "dark"
         );
+    }
+
+    #[test]
+    fn a_skin_of_one_side_has_that_one() {
+        let of = |mode: &str, skin: &str| {
+            Appearance::color_scheme(mode.into(), false, 0.0, 0.0, 0.0, false, skin.into())
+        };
+        assert_eq!(of("light", "aurora"), "dark");
+        assert_eq!(of("system", "aurora"), "dark");
+        assert_eq!(of("dark", "messenger"), "light");
+        for skin in ["mint", "", "no such skin"] {
+            assert_eq!(of("system", skin), "system", "{skin}");
+        }
     }
 }

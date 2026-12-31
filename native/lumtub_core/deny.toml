@@ -6,6 +6,12 @@ targets = ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc", "x86_64-unknown-
 # Unmaintained crates are reported, but only the ones Lumtub uses directly fail.
 unmaintained = "workspace"
 yanked = "deny"
+ignore = [
+  # In nsh-shell/ext/lumtub-native only, through GTK 4. Remove once its
+  # Cargo.lock holds a newer version (Refresh lockfiles takes one a week
+  # after its release).
+  { crate = "field-offset@0.3.6", reason = "yanked; no other version was old enough to take" },
+]
 
 [bans]
 multiple-versions = "allow"

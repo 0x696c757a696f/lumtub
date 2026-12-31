@@ -47,6 +47,23 @@ fn minimize_script(process: u32, service: &str) -> String {
     )
 }
 
+/// Makes a folder in [base] that only this user can read or write, so no one
+/// else can swap a script in it. Its name is random: one left behind, or
+/// made by another user, is not in the way.
+#[cfg(target_os = "linux")]
+fn private_folder(base: &std::path::Path) -> Option<std::path::PathBuf> {
+    use std::hash::{BuildHasher, RandomState};
+    use std::os::unix::fs::DirBuilderExt;
+
+    let random = RandomState::new().hash_one(std::process::id());
+    let folder = base.join(format!("lumtub-kwin-{random:016x}"));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&folder)
+        .ok()?;
+    Some(folder)
+}
+
 /// The script number in `loadScript`'s answer.
 #[cfg(any(target_os = "linux", test))]
 fn script_id(answer: i32) -> Option<u32> {
@@ -139,7 +156,7 @@ mod session {
     use nsh_platform_linux::gtk4::glib::prelude::ToVariant;
     use nsh_platform_linux::gtk4::glib::{MainContext, MainLoop, Variant};
 
-    use super::{minimize_script, script, script_id};
+    use super::{minimize_script, private_folder, script, script_id};
 
     /// The one script that watches, whichever Lumtub loaded it last.
     const WATCH: &str = "lumtub-minimize-to-tray";
@@ -268,16 +285,9 @@ mod session {
 
     /// Writes [text] as the script [name] and runs it.
     fn load(bus: &gio::DBusConnection, name: &str, text: &str) -> bool {
-        // A folder only this user can read or write, so no one else can swap
-        // the script before KWin reads it.
-        let folder = std::env::temp_dir().join(format!("lumtub-kwin-{name}"));
-        let made = {
-            use std::os::unix::fs::DirBuilderExt;
-            std::fs::DirBuilder::new().mode(0o700).create(&folder)
-        };
-        if made.is_err() {
+        let Some(folder) = private_folder(&std::env::temp_dir()) else {
             return false;
-        }
+        };
         let file = folder.join("script.js");
         let ran = std::fs::write(&file, text).is_ok() && {
             let loaded = call(
@@ -325,6 +335,21 @@ mod tests {
         let text = minimize_script(42, ":1.7");
         assert!(text.contains("window.pid === 42 && window.minimized"));
         assert!(text.contains("callDBus(':1.7', '/io/github/lumtub/Window'"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_folder_left_behind_is_not_in_the_way() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let base = std::env::temp_dir();
+        let first = private_folder(&base).unwrap();
+        let second = private_folder(&base).unwrap();
+        assert_ne!(first, second);
+        let mode = std::fs::metadata(&second).unwrap().permissions().mode();
+        assert_eq!(mode & 0o077, 0);
+        std::fs::remove_dir(first).unwrap();
+        std::fs::remove_dir(second).unwrap();
     }
 
     #[test]

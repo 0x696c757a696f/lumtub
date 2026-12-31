@@ -520,15 +520,15 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: cargo test --locked -p nsh-platform-windows --lib a_width_less_its_last_bits
 
-      # Views that wait to be made are made after their list was elsewhere:
-      # app tests, with every view made at once, do not reach this
+      # Views not made yet are made after the part of the page around them was
+      # put elsewhere: app tests, with every view made at once, do not reach this
       # (ci/nsh-paced-views.patch).
       - name: Views that wait are not forgotten
         if: matrix.package_arch == 'x64-v3'
         working-directory: nsh-shell/.nsh-src
         env:
           CARGO_PROFILE_DEV_DEBUG: '0'
-        run: cargo test --locked -p nsh-core --lib views_waiting_in_a_list_taken_out
+        run: cargo test --locked -p nsh-core --lib -- views_waiting_in_a_list_taken_out rows_held_back a_part_of_kept_content
 
       - name: Zip and installer
         shell: pwsh
@@ -1887,3 +1887,48 @@ jobs:
             sleep 30
           done
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
+
+  # A run that a workflow started (a bot's branch, a release tag) wakes no
+  # workflow_run when it ends, so its last job starts the two workflows that
+  # would have been woken; each reads the run from GitHub itself.
+  hand-over:
+    name: Start the merge and the report
+    needs:
+      - rust
+      - linux
+      - windows-packages
+      - windows
+      - windows-tests
+      - android
+      - ios
+      - ios-start
+      - macos
+      - macos-start
+      - windows-upgrade
+      - macos-upgrade
+      - android-upgrade
+      - tag
+      - release-tag
+      - prerelease
+      - release-packages
+      - late-ios
+      - late-macos
+      - late-assets
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' && github.event.sender.login == 'github-actions[bot]' &&
+      (startsWith(github.ref, 'refs/heads/deps/') || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          gh workflow run alarm.yml --ref main -f run="$RUN"
+          if [[ "$REF" == refs/heads/deps/* ]]; then
+            gh workflow run dependabot-merge.yml --ref main -f run="$RUN"
+          fi

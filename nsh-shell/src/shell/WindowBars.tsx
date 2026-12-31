@@ -762,6 +762,8 @@ export function WindowBars() {
       </If>
     </>
   );
+  // The skin's paint goes under macOS's own buttons too: NSH's row keeps
+  // only what it holds clear of them.
   const bar = () => (
     <Surface
       part={
@@ -772,15 +774,11 @@ export function WindowBars() {
             : 'titleBarInactive'
       }
       plain="border-b border-titlebar-border bg-titlebar"
-      style={{
-        flex: 1,
-        height: titleBar().height || height(),
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingLeft: systemButtons() ? titleBar().left : 0,
-      }}
+      style={{height: titleBar().height || height()}}
     >
-      {row()}
+      <WindowTitleBar style={{flex: 1, alignItems: 'center'}}>
+        {row()}
+      </WindowTitleBar>
     </Surface>
   );
   // Above the title bar or below it, its empty part moves the window too.
@@ -802,7 +800,7 @@ export function WindowBars() {
         <If when={menuShown() && !merged() && token('menubar-top')}>
           {menuRow()}
         </If>
-        <WindowTitleBar>{bar()}</WindowTitleBar>
+        {bar()}
         <If when={menuShown() && !merged() && !token('menubar-top')}>
           {menuRow()}
         </If>

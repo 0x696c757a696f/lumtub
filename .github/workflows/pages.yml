@@ -8,9 +8,9 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'docs/screenshots/**', 'skins/**', 'nsh-shell/designer/**', 'nsh-shell/ext/lumtub-native/src/skin_*.rs', 'crates/lumtub-settings/**', 'nsh-shell/NSH_COMMIT', '.github/workflows/pages.yml']
+    paths: ['website/**', 'docs/screenshots/**', 'skins/**', 'nsh-shell/designer/**', 'nsh-shell/fonts/**', 'nsh-shell/themes/mint.json', 'nsh-shell/src/ui/icons.ts', 'nsh-shell/ext/lumtub-native/src/skin_*.rs', 'crates/lumtub-settings/**', 'nsh-shell/NSH_COMMIT', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['website/**', 'skins/**', 'nsh-shell/designer/**', 'nsh-shell/ext/lumtub-native/src/skin_*.rs', 'crates/lumtub-settings/**', 'nsh-shell/NSH_COMMIT', '.github/workflows/pages.yml']
+    paths: ['website/**', 'skins/**', 'nsh-shell/designer/**', 'nsh-shell/fonts/**', 'nsh-shell/themes/mint.json', 'nsh-shell/src/ui/icons.ts', 'nsh-shell/ext/lumtub-native/src/skin_*.rs', 'crates/lumtub-settings/**', 'nsh-shell/NSH_COMMIT', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -78,7 +78,9 @@ jobs:
         working-directory: nsh-shell/designer/native
         run: cargo test --locked -- "design::" "skin_edit::" "skin_check::"
       - name: Build the skin designer
-        run: nsh-shell/designer/package.sh website/dist/skin-preview
+        run: |
+          nsh-shell/designer/package.sh website/dist/skin-preview
+          test -s website/dist/skin-preview/index.html
       # The page itself, headless: a skin opens, the check speaks, a change
       # of the Design panel reaches the file that is saved.
       - name: Check the skin designer

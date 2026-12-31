@@ -12,7 +12,7 @@ import {
   playbackSource,
   useRelay,
 } from '../app/preferences';
-import {Button, Icon, ProgressBar, type} from '../ui';
+import {Button, Icon, ProgressBar, tint, type} from '../ui';
 import {Prompt} from '../ui/Prompt';
 import {type Entry, headerEntry, tipEntry} from './setting-section';
 import {PlainRow, SettingRow} from './setting-tiles';
@@ -122,9 +122,9 @@ function Timing(props: {server: Server}) {
       }
       style={{
         fontSize: type.caption,
-        // Green when quick, orange when slower, as the Flutter app.
+        // Green when quick, amber when slower, as the Flutter app.
         ...((ms() ?? 1000) < 1000
-          ? {color: (ms() ?? 0) < 300 ? '#4caf50' : '#ff9800'}
+          ? {color: tint((ms() ?? 0) < 300 ? 'ink-learning' : 'ink-hard')}
           : {}),
       }}
     >

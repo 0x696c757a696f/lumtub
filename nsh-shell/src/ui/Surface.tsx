@@ -1,4 +1,5 @@
 import {
+  cleanup,
   colorScheme,
   computed,
   Image,
@@ -225,6 +226,7 @@ function lineStyle(e: SurfaceEdges): ViewStyle {
 export function skinSurface(part: () => string, scene?: () => boolean) {
   const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(settle));
   const dark = () => !!scene?.() || colorScheme() === 'dark';
   // Read for each part of the box: worked out once per change.
   const edges = computed(() => edgesOf(part(), dark()));
@@ -411,6 +413,7 @@ export function Surface(props: {
 export function SkinDecorations(props: {above: boolean}) {
   const size = signal({width: 0, height: 0});
   let settle: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(settle));
   const dark = () => colorScheme() === 'dark';
   const src = () => {
     const {width, height} = size();

@@ -5,6 +5,10 @@ version: 2
 # Security updates are not held back. Groups take only minor and patch
 # updates, so one package's new major version (left for review) comes on
 # its own and never holds back the rest.
+# nsh-shell/ext/lumtub-native and nsh-shell/designer/native are not listed:
+# both depend by path on the NSH checkout (nsh-shell/.nsh-src, made by
+# fetch-nsh.sh), which Dependabot does not have, so it cannot resolve them.
+# Audit checks both, and Refresh lockfiles updates lumtub-native's.
 updates:
   - package-ecosystem: github-actions
     directory: /

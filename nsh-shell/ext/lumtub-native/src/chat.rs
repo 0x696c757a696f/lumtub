@@ -333,8 +333,9 @@ impl Tail {
         if self.skipping {
             let end = rest.iter().position(|b| *b == b'\n');
             rest = end.map_or(&[], |end| &rest[end + 1..]);
-            // An end that is the last thing read ends the line all the same.
-            self.skipping &= read && end.is_none();
+            // Only the line's end ends the skip: a poll that reads nothing
+            // says nothing about it.
+            self.skipping &= end.is_none();
         }
         self.pending.extend_from_slice(rest);
         let end = if all && !read {
@@ -873,6 +874,16 @@ mod tests {
             std::fs::write(&path, written).unwrap();
             assert_eq!(tail.read(&path, false), (lines.to_owned(), true));
         }
+        // A poll that finds nothing new leaves the rest of that line out.
+        let mut tail = Tail {
+            skipping: true,
+            ..Tail::default()
+        };
+        std::fs::write(&path, "x").unwrap();
+        assert_eq!(tail.read(&path, false), (String::new(), true));
+        assert_eq!(tail.read(&path, false), (String::new(), false));
+        std::fs::write(&path, "xrest\nnext\n").unwrap();
+        assert_eq!(tail.read(&path, false), ("next\n".to_owned(), true));
         let _ = std::fs::remove_file(&path);
     }
 }

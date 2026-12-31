@@ -31,7 +31,9 @@ export function storyboardPreview(playable: Playable): SeekPreview | undefined {
                   top: -at().y * scale,
                   width: board.columns * width,
                   height: board.rows * height,
-                  objectFit: 'fill',
+                  // The last sheet has only the rows it fills: scaled by
+                  // its width, not stretched to a full sheet's height.
+                  objectFit: 'contain',
                   objectPosition: 'left top',
                 }}
               />

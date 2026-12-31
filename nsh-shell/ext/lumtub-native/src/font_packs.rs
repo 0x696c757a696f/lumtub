@@ -2,18 +2,20 @@
 //! one (lib/app/cjk_font_actions.dart): Japanese, Korean and traditional
 //! Chinese faces for a Linux without Noto Sans CJK and for libass on iOS,
 //! and the other scripts' for Linux (`lumtub_subtitle::font_packs`). Every
-//! other system has them all, and nothing here does anything there.
+//! other system has them all. And, on every system, the pixel face a pixel
+//! skin draws the interface's language in.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use lumtub_net::http;
-use lumtub_subtitle::font_packs::{CJK, CjkPack, SCRIPTS, cjk_for};
+use lumtub_subtitle::font_packs::{CJK, CjkPack, PixelPack, SCRIPTS, cjk_for, pixel_for};
 use lumtub_subtitle::libass_layout;
 use nsh_core::prelude::*;
 
-use crate::{fonts, packs};
+use crate::skin_theme::is_pixel_face;
+use crate::{fonts, packs, skins};
 
 const OS: &str = std::env::consts::OS;
 
@@ -24,6 +26,8 @@ struct Asked {
     cjk: BTreeSet<&'static str>,
     /// Scripts, each with whether the system has no font for it.
     scripts: HashMap<&'static str, bool>,
+    /// Pixel packs looked for.
+    pixel: BTreeSet<&'static str>,
     /// Families the interface can draw in.
     registered: BTreeSet<String>,
 }
@@ -34,11 +38,16 @@ fn asked() -> MutexGuard<'static, Asked> {
     ASKED.lock().expect("lock poisoned by a panic")
 }
 
+/// The font [name] in the pack [id], when it is downloaded.
+fn font_in(id: &str, name: &str) -> Option<PathBuf> {
+    packs::installed_files(id)
+        .into_iter()
+        .find(|file| name_of(file) == name)
+}
+
 /// The font in [pack], when it is downloaded.
 fn cjk_file(pack: &CjkPack) -> Option<PathBuf> {
-    packs::installed_files(pack.id)
-        .into_iter()
-        .find(|file| name_of(file) == pack.file)
+    font_in(pack.id, pack.file)
 }
 
 /// The family downloaded for text in [language].
@@ -84,9 +93,9 @@ pub(crate) fn script_families() -> HashMap<String, String> {
         .collect()
 }
 
-/// The fonts downloaded, for the interface's font stacks; those it was not
-/// given yet ([FontPacks::ready]) are left out.
-pub(crate) fn downloaded() -> fonts::Downloaded {
+/// The fonts downloaded, for the interface's font stacks in [language];
+/// those it was not given yet ([FontPacks::ready]) are left out.
+pub(crate) fn downloaded(language: &str) -> fonts::Downloaded {
     let registered = asked().registered.clone();
     let mut scripts: Vec<String> = script_families().into_values().collect();
     scripts.retain(|family| registered.contains(family));
@@ -98,6 +107,9 @@ pub(crate) fn downloaded() -> fonts::Downloaded {
             .map(|pack| (pack.form.to_owned(), pack.family.to_owned()))
             .collect(),
         scripts,
+        pixel: pixel_for(language)
+            .filter(|pack| registered.contains(pack.family))
+            .map(|pack| pack.family.to_owned()),
     }
 }
 
@@ -189,20 +201,21 @@ async fn lacks(_: String) -> bool {
 }
 
 /// Installs pack [id] unless what is wanted of it is [here]; whether it is
-/// now.
-async fn install(id: &'static str, why: &str, here: impl Fn() -> bool) -> bool {
+/// now. [file] is the one wanted of it, none for any.
+async fn install(id: &'static str, file: Option<&str>, why: &str, here: impl Fn() -> bool) -> bool {
     if here() {
         return true;
     }
-    // An older version without it is replaced by the newest catalog's.
-    if !packs::offers(id) || !packs::installed_files(id).is_empty() {
+    // An older version without it, installed or only listed by the catalog
+    // kept, is replaced by the newest catalog's.
+    if !packs::offers(id, file) || !packs::installed_files(id).is_empty() {
         packs::refresh_now().await;
     }
-    if !packs::offers(id) {
+    if !packs::offers(id, file) {
         crate::app_info!("No data pack {id} to download");
         return false;
     }
-    crate::app_info!("Downloading {id}: this system has no font for {why}");
+    crate::app_info!("Downloading {id}: a font for {why}");
     packs::install_now(id.to_owned()).await.is_ok() && here()
 }
 
@@ -216,7 +229,10 @@ async fn ensure_cjk(language: &str) -> bool {
         return false;
     }
     lacks(format!(":lang={}", pack.fontconfig)).await
-        && install(pack.id, pack.form, || cjk_file(pack).is_some()).await
+        && install(pack.id, Some(pack.file), pack.form, || {
+            cjk_file(pack).is_some()
+        })
+        .await
 }
 
 /// Gets fonts for the scripts in [text] this Linux has none for; whether
@@ -241,7 +257,7 @@ async fn ensure_scripts(text: &str) -> bool {
     if wanted.is_empty() {
         return false;
     }
-    let came = install(SCRIPTS, &wanted.join(", "), || {
+    let came = install(SCRIPTS, None, &wanted.join(", "), || {
         !packs::installed_files(SCRIPTS).is_empty()
     })
     .await;
@@ -287,13 +303,56 @@ impl FontPacks {
         });
         let mut more = false;
         for (family, data) in fonts.await.unwrap_or_default() {
-            match register_font(data).await {
-                Ok(_) => more |= asked().registered.insert(family),
-                Err(reason) => crate::app_warn!("Could not load the font {family}: {reason}"),
-            }
+            more |= register(family, data).await;
         }
         more
     }
+
+    /// Gives the interface the pixel face for `language` where the skin `id`
+    /// has a pixel face of its own; whether `Skins.theme` names it now.
+    pub async fn for_skin(id: String, language: String) -> bool {
+        let Some(pack) = pixel_for(&language) else {
+            return false;
+        };
+        let fonts = skins::fonts_of(&id);
+        let pixel = |face: &Option<String>| face.as_deref().is_some_and(is_pixel_face);
+        if !(pixel(&fonts.display) || pixel(&fonts.mono))
+            || asked().registered.contains(pack.family)
+        {
+            return false;
+        }
+        match http::runtime().spawn(pixel_face(pack)).await {
+            Ok(Some(data)) => register(pack.family.to_owned(), data).await,
+            _ => false,
+        }
+    }
+}
+
+/// Gives the interface a font; whether it is a new one.
+async fn register(family: String, data: Vec<u8>) -> bool {
+    match register_font(data).await {
+        Ok(_) => asked().registered.insert(family),
+        Err(reason) => {
+            crate::app_warn!("Could not load the font {family}: {reason}");
+            false
+        }
+    }
+}
+
+/// The pixel face in [pack], downloaded first when it is not here. Asked
+/// about once in a run.
+async fn pixel_face(pack: &'static PixelPack) -> Option<Vec<u8>> {
+    let file = || font_in(pack.id, pack.file);
+    if file().is_none() {
+        if !asked().pixel.insert(pack.id) {
+            return None;
+        }
+        install(pack.id, Some(pack.file), "a pixel skin", || {
+            file().is_some()
+        })
+        .await;
+    }
+    tokio::fs::read(file()?).await.ok()
 }
 
 #[cfg(all(test, target_os = "linux"))]

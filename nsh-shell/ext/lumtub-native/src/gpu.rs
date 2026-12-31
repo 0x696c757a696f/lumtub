@@ -150,10 +150,11 @@ impl GraphicsCard {
     }
 
     /// The card chosen in the app before this one (`config\gpu.txt`), once;
-    /// a choice Windows holds already stays.
-    pub fn adopt() {
+    /// a choice Windows holds already stays. Not a plain function: the
+    /// storage is only there for a task of the engine's.
+    pub async fn adopt() {
         const MARK: &str = "gpuAdopted";
-        if !cfg!(windows) || Storage::get_item(MARK).is_some() {
+        if Storage::get_item(MARK).is_some() {
             return;
         }
         let kept = crate::ytdlp::app_root()

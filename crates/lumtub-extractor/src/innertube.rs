@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use std::os::raw::c_char;
 
+use crate::counts::count_in;
 use crate::filter::{Language, alike, is_latin, reading};
 use lumtub_ffi::{give_json, outside};
 
@@ -205,7 +206,7 @@ fn video_id(node: &Map<String, Value>, key: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn compact(node: &Map<String, Value>) -> Option<Video> {
+fn compact(node: &Map<String, Value>, hl: &str) -> Option<Video> {
     let id = video_id(node, "videoId")?;
     let byline = node
         .get("longBylineText")
@@ -224,7 +225,7 @@ fn compact(node: &Map<String, Value>) -> Option<Video> {
         channel_id: browse_id(byline),
         duration: seconds(&text_of(node.get("lengthText"))),
         view_count: count(&text_of(node.get("viewCountText")))
-            .or_else(|| crate::counts::count(&text_of(node.get("viewCountText")))),
+            .or_else(|| count_in(&text_of(node.get("viewCountText")), hl)),
         // The badge's style says live whatever the language.
         live: badges.contains("直播")
             || badges.to_uppercase().contains("LIVE")
@@ -236,7 +237,7 @@ fn compact(node: &Map<String, Value>) -> Option<Video> {
     })
 }
 
-fn lockup(value: &Value) -> Option<Video> {
+fn lockup(value: &Value, hl: &str) -> Option<Video> {
     let node = value.as_object()?;
     let id = video_id(node, "contentId")?;
     if let Some(Value::String(kind)) = node.get("contentType")
@@ -268,7 +269,7 @@ fn lockup(value: &Value) -> Option<Video> {
             .get(1)
             .filter(|_| parts.len() >= 3)
             .filter(|p| p.chars().any(|c| c.is_ascii_digit()))
-            .and_then(|p| crate::counts::count(p))
+            .and_then(|p| count_in(p, hl))
     });
     // After the views comes the age, which holds no count of its own.
     let age = parts
@@ -331,6 +332,8 @@ fn lockup(value: &Value) -> Option<Video> {
 /// first (depth first, as [find]) object under each of the renderers read.
 #[derive(Default)]
 struct Parts<'a> {
+    /// The `hl` the response was asked in, which its counts are written for.
+    hl: &'a str,
     related: Vec<Video>,
     primary: Option<&'a Map<String, Value>>,
     secondary: Option<&'a Map<String, Value>>,
@@ -432,8 +435,11 @@ impl Viewer {
 }
 
 impl<'a> Parts<'a> {
-    fn of(data: &'a Value) -> Parts<'a> {
-        let mut parts = Parts::default();
+    fn of(data: &'a Value, hl: &'a str) -> Parts<'a> {
+        let mut parts = Parts {
+            hl,
+            ..Parts::default()
+        };
         parts.walk(data, true);
         parts
     }
@@ -458,9 +464,9 @@ impl<'a> Parts<'a> {
                 let mut collect = collect;
                 if collect {
                     let found = if let Some(Value::Object(c)) = map.get("compactVideoRenderer") {
-                        Some(compact(c))
+                        Some(compact(c, self.hl))
                     } else if let Some(l @ Value::Object(_)) = map.get("lockupViewModel") {
-                        Some(lockup(l))
+                        Some(lockup(l, self.hl))
                     } else {
                         None
                     };
@@ -513,9 +519,9 @@ impl<'a> Parts<'a> {
                 .iter()
                 .find_map(|button| button.pointer(LIKE_BUTTON))?;
             let text = |key: &str| button.get(key).and_then(Value::as_str);
-            text("accessibilityText")
-                .and_then(crate::counts::count)
-                .or_else(|| text("title").and_then(crate::counts::count))
+            let read = |key| text(key).and_then(|said| count_in(said, self.hl));
+            read("accessibilityText")
+                .or_else(|| read("title"))
                 .and_then(|likes| i64::try_from(likes).ok())
         })
     }
@@ -543,7 +549,7 @@ impl<'a> Parts<'a> {
             })
             // Only a livestream says it there: any other video says 0.
             .filter(|views| *views > 0)
-            .or_else(|| crate::counts::count(&text_of(counter.and_then(|c| c.get("viewCount")))));
+            .or_else(|| count_in(&text_of(counter.and_then(|c| c.get("viewCount"))), self.hl));
         let published = english_date(&text_of(primary.get("dateText")), now)
             .or_else(|| english_date(&text_of(primary.get("relativeDateText")), now));
         Facts {
@@ -645,15 +651,15 @@ fn english_date(text: &str, now: u64) -> Option<u64> {
     })
 }
 
-/// The views and the day of a `/next` response; see [Facts].
-pub fn facts(data: &Value, now: u64) -> Facts {
-    Parts::of(data).facts(now)
+/// The views and the day of a `/next` response asked in [hl]; see [Facts].
+pub fn facts(data: &Value, now: u64, hl: &str) -> Facts {
+    Parts::of(data, hl).facts(now)
 }
 
 /// The videos in a `/next` response, in YouTube's order: the older
 /// `compactVideoRenderer` and the newer `lockupViewModel` shapes.
-pub fn related(data: &Value) -> Vec<Video> {
-    Parts::of(data).related
+pub fn related(data: &Value, hl: &str) -> Vec<Video> {
+    Parts::of(data, hl).related
 }
 
 /// The likes without the viewer's own, in a `likeCountEntity`.
@@ -671,13 +677,13 @@ pub struct Localized {
 }
 
 /// The like count of a `/next` response: the like button's own number.
-pub fn likes(data: &Value) -> Option<i64> {
-    Parts::of(data).likes()
+pub fn likes(data: &Value, hl: &str) -> Option<i64> {
+    Parts::of(data, hl).likes()
 }
 
 /// The title and description of a `/next` response as YouTube shows them.
 pub fn localized(data: &Value) -> Option<Localized> {
-    Parts::of(data).localized()
+    Parts::of(data, "").localized()
 }
 
 /// What Lumtub reads from a `/next` response, in one walk of it.
@@ -692,9 +698,10 @@ pub struct Next {
 }
 
 /// The related videos, the localized text and the facts of a `/next`
-/// response, [now] being seconds since 1970 for "3 hours ago".
-pub fn next(data: &Value, now: u64) -> Next {
-    let parts = Parts::of(data);
+/// response, [now] being seconds since 1970 for "3 hours ago" and [hl]
+/// what the response was asked in.
+pub fn next(data: &Value, now: u64, hl: &str) -> Next {
+    let parts = Parts::of(data, hl);
     let text = parts.localized();
     let facts = parts.facts(now);
     Next {
@@ -719,7 +726,7 @@ pub unsafe extern "C" fn lumtub_youtube_next(body: *const u8, length: usize) -> 
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    give_json(&next(&data, now))
+    give_json(&next(&data, now, &crate::counts::language()))
 }
 
 /// [code], a YouTube language code such as `zh-Hant` or `en-US`, as one of
@@ -1696,7 +1703,7 @@ mod tests {
                 {"metadataParts": [{"text": {"content": "2.9万"}}, {"text": {"content": "1天前"}}]},
                 {}
             ]}}}}
-        }))
+        }), "")
         .unwrap();
         assert_eq!(v.channel, "新聞大白話");
         assert_eq!(v.view_count, Some(29_000));
@@ -1729,7 +1736,7 @@ mod tests {
             {"compactVideoRenderer": {"videoId": "short", "title": {"simpleText": "Bad id"}}},
             {"compactVideoRenderer": {"videoId": "ddddddddddd", "title": {"simpleText": "Live"}, "viewCountText": {"runs": [{"text": "123"}, {"text": " watching"}]}}}
         ]});
-        let videos = related(&data);
+        let videos = related(&data, "");
         assert_eq!(
             videos.iter().map(|v| v.id.as_str()).collect::<Vec<_>>(),
             ["aaaaaaaaaaa", "bbbbbbbbbbb", "ddddddddddd"]
@@ -1782,7 +1789,7 @@ mod tests {
             }},
             {"compactVideoRenderer": {"videoId": "ccccccccccc", "title": {"simpleText": "BADGE_STYLE_TYPE_MEMBERS_ONLY"}}}
         ]});
-        let videos = related(&data);
+        let videos = related(&data, "");
         assert_eq!(
             videos.iter().map(|v| v.members_only).collect::<Vec<_>>(),
             [true, true, false]
@@ -1796,7 +1803,7 @@ mod tests {
             "compactVideoRenderer": {"videoId": "v", "likeCountEntity": {"likeCountIfIndifferentNumber": 7}},
             "b": {"likeCountEntity": {"likeCountIfIndifferentNumber": 9}}
         });
-        let parts = Parts::of(&data);
+        let parts = Parts::of(&data, "");
         assert_eq!(parts.localized().map(|l| l.title), Some("first".to_owned()));
         assert_eq!(parts.likes(), Some(7));
     }
@@ -1833,23 +1840,23 @@ mod tests {
             }})
         };
         assert_eq!(
-            likes(&page("57万", "与另外 576,816 人一起顶此视频")),
+            likes(&page("57万", "与另外 576,816 人一起顶此视频"), ""),
             Some(576_816)
         );
         assert_eq!(
-            likes(&page("576K", "like this video along with others")),
+            likes(&page("576K", "like this video along with others"), ""),
             Some(576_000)
         );
         assert_eq!(
-            likes(&page(
-                "57 Tsd.",
-                "Mit 576.816 anderen Personen positiv bewerten"
-            )),
+            likes(
+                &page("57 Tsd.", "Mit 576.816 anderen Personen positiv bewerten"),
+                ""
+            ),
             Some(576_816)
         );
         // The likes are hidden.
-        assert_eq!(likes(&page("Like", "Like")), None);
-        assert_eq!(facts(&page("", ""), 0).views, Some(25_961_364));
+        assert_eq!(likes(&page("Like", "Like"), ""), None);
+        assert_eq!(facts(&page("", ""), 0, "").views, Some(25_961_364));
     }
 
     #[test]
@@ -1860,14 +1867,14 @@ mod tests {
             "dateText": {"simpleText": "Premiered Nov 3, 2026"},
             "relativeDateText": {"simpleText": "2 weeks ago"}
         }}]}}}}});
-        let f = facts(&data, 1_800_000_000);
+        let f = facts(&data, 1_800_000_000, "");
         assert_eq!(f.views, Some(109_123));
         assert_eq!(f.published, Some(1_793_664_000));
         let fresh = json!({"videoPrimaryInfoRenderer": {
             "viewCount": {"videoViewCountRenderer": {"viewCount": {"simpleText": "1,234 views"}}},
             "dateText": {"simpleText": "Streamed live 5 hours ago"}
         }});
-        let f = facts(&fresh, 1_800_000_000);
+        let f = facts(&fresh, 1_800_000_000, "");
         assert_eq!(f.views, Some(1234));
         assert_eq!(f.published, Some(1_800_000_000 - 5 * 3600));
         assert_eq!(english_date("Mar 1, 2025", 0), Some(1_740_787_200));
@@ -1886,9 +1893,22 @@ mod tests {
                 ]}}
             }}
         }});
-        let video = lockup(&data["lockupViewModel"]).unwrap();
+        let video = lockup(&data["lockupViewModel"], "").unwrap();
         assert_eq!(video.view_count, Some(1_200_000));
         assert_eq!(video.age.as_deref(), Some("vor 3 Tagen"));
+    }
+
+    #[test]
+    fn counts_are_read_in_the_language_of_the_call() {
+        let data = json!({"results": [{"compactVideoRenderer": {
+            "videoId": "aaaaaaaaaaa",
+            "viewCountText": {"simpleText": "35 B görüntüleme"}
+        }}]});
+        assert_eq!(next(&data, 0, "tr").related[0].view_count, Some(35_000));
+        assert_eq!(
+            next(&data, 0, "en").related[0].view_count,
+            Some(35_000_000_000)
+        );
     }
 
     #[test]
@@ -1896,13 +1916,13 @@ mod tests {
         let compact_live = json!({"videoId": "abcdefghijk", "title": {"simpleText": "T"},
             "viewCountText": {"simpleText": "1.234 Zuschauer"},
             "badges": [{"metadataBadgeRenderer": {"style": "BADGE_STYLE_TYPE_LIVE_NOW", "label": "Live jetzt"}}]});
-        let video = compact(compact_live.as_object().unwrap()).unwrap();
+        let video = compact(compact_live.as_object().unwrap(), "").unwrap();
         assert!(video.live);
         assert_eq!(video.view_count, Some(1234));
         let lockup_live = json!({"contentId": "abcdefghijk", "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
             "contentImage": {"thumbnailViewModel": {"overlays": [{"thumbnailOverlayBadgeViewModel": {"thumbnailBadges": [
                 {"thumbnailBadgeViewModel": {"text": "EN DIRECT", "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"}}]}}]}}});
-        assert!(lockup(&lockup_live).unwrap().live);
+        assert!(lockup(&lockup_live, "").unwrap().live);
     }
 
     #[test]
@@ -1911,7 +1931,7 @@ mod tests {
             {"payload": {"likeStatusEntity": {"key": "k", "likeStatus": "DISLIKE"}}},
             {"payload": {"subscriptionStateEntity": {"key": "s", "subscribed": true}}}
         ]}}});
-        let f = facts(&entity, 0);
+        let f = facts(&entity, 0, "");
         assert_eq!(f.rating, Some("dislike"));
         assert_eq!(f.subscribed, Some(true));
         assert_eq!(f.subscribe_params, None);
@@ -1922,7 +1942,7 @@ mod tests {
                 "onSubscribeEndpoints": [{"subscribeEndpoint": {"params": "sub"}}],
                 "onUnsubscribeEndpoints": [{"signalServiceEndpoint": {"actions": [{"x": {"unsubscribeEndpoint": {"params": "unsub"}}}]}}]}}
         ]});
-        let f = facts(&old, 0);
+        let f = facts(&old, 0, "");
         assert_eq!(f.rating, Some("like"));
         assert_eq!(f.subscribed, Some(false));
         assert_eq!(f.subscribe_params.as_deref(), Some("sub"));
@@ -1930,16 +1950,16 @@ mod tests {
 
         let toggles = json!({"likeButtonViewModel": {"toggleButtonViewModel": {"toggleButtonViewModel": {"isToggled": false}}},
             "dislikeButtonViewModel": {"toggleButtonViewModel": {"toggleButtonViewModel": {"isToggled": true}}}});
-        assert_eq!(facts(&toggles, 0).rating, Some("dislike"));
+        assert_eq!(facts(&toggles, 0, "").rating, Some("dislike"));
         let off = json!({"likeStatusEntity": {"likeStatus": "INDIFFERENT"}});
-        assert_eq!(facts(&off, 0).rating, Some("none"));
+        assert_eq!(facts(&off, 0, "").rating, Some("none"));
     }
 
     #[test]
     fn leaves_the_viewer_null_when_signed_out() {
         let data =
             json!({"contents": {"videoPrimaryInfoRenderer": {"title": {"simpleText": "T"}}}});
-        let f = facts(&data, 0);
+        let f = facts(&data, 0, "");
         assert_eq!(f.rating, None);
         assert_eq!(f.subscribed, None);
         assert_eq!(f.unsubscribe_params, None);

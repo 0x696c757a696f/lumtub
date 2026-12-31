@@ -1,7 +1,7 @@
 {
   "name": "Lumtub",
   "id": "io.github.lumtub.nsh",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "build": 304,
   "dependencies": {
     "lumtub-native": {
@@ -116,6 +116,7 @@
         "*.ytimg.com",
         "*.ggpht.com",
         "yt3.googleusercontent.com",
+        "lh3.googleusercontent.com",
         "www.gstatic.com",
         "dearrow-thumb.ajay.app"
       ]

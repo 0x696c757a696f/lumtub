@@ -266,10 +266,12 @@ pub(crate) async fn playlist_items(id: &str, language: &str) -> Result<Vec<Video
 /// How the account rated [video]: `like`, `dislike` or `none`.
 pub(crate) async fn rating(video: &str) -> &'static str {
     match post("next", json!({"videoId": video}), "en", false).await {
-        Ok(answer) if answer.status == 200 => lumtub_extractor::innertube::next(&answer.json(), 0)
-            .facts
-            .rating
-            .unwrap_or("none"),
+        Ok(answer) if answer.status == 200 => {
+            lumtub_extractor::innertube::next(&answer.json(), 0, "en")
+                .facts
+                .rating
+                .unwrap_or("none")
+        }
         _ => "none",
     }
 }

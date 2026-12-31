@@ -20,10 +20,12 @@ import {
   Surface,
   type,
 } from '../ui';
+import {liquidGlass, liquidStyle} from '../ui/liquid';
 import {pressScale} from '../ui/press-scale';
 import {tr} from '../app/l10n';
 import {tick} from '../app/haptics';
 import {selectSection} from '../app/page-scroll';
+import {sideScrolled} from '../app/wheel-back';
 import {railIconsOnly} from '../app/looks';
 import {learningMode} from '../app/preferences';
 
@@ -71,6 +73,16 @@ const SMALLEST_LABEL = 0.6;
 function isLibrary(section: Section | null): boolean {
   return section !== null && LIBRARY.includes(section);
 }
+
+/** The bar as a pill of glass over the skin's picture. */
+const GLASS_BAR = {
+  marginHorizontal: space.md,
+  marginBottom: space.xs,
+  borderRadius: 28,
+} as const;
+
+/** The bottom bar is that pill. */
+const glassBar = () => liquidGlass() && token('tabs-top') !== 1;
 
 /** Whether the skin draws its own rail (`Skin.drawsRail`), which is wider
  * than Material's; Flutter's skin chrome has no travelling mark. */
@@ -236,7 +248,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
           </Text>
         </If>
       </View>
-      <If when={tabs() && selected() && token('tab-line') === 1}>
+      <If when={tabs() && selected() && token('tab-line') === 1 && !glassBar()}>
         <View
           accessible={false}
           class="bg-tab-indicator"
@@ -313,7 +325,8 @@ export function BottomBar() {
         height: token('tab-height'),
         flexDirection: 'row',
         alignItems: 'stretch',
-        paddingHorizontal: tabs() ? 0 : space.sm,
+        // The pill's round ends keep clear of the first and last tab.
+        paddingHorizontal: tabs() && !glassBar() ? 0 : space.sm,
       }}
     >
       <If when={!tabs()}>
@@ -327,12 +340,23 @@ export function BottomBar() {
   // Without the skin's own tabs the bar is the page's colour, not the
   // side bar's surface.
   return (
-    <If when={tabs()} else={<View class="bg-background">{items()}</View>}>
+    <If
+      when={tabs() && !glassBar()}
+      else={
+        <View
+          class={glassBar() ? '' : 'bg-background'}
+          style={glassBar() ? {...liquidStyle(), ...GLASS_BAR} : undefined}
+        >
+          {items()}
+        </View>
+      }
+    >
       <Surface part="tabBar">
         <If when={token('tabs-top') === 1} else={items()}>
           <Scroll
             horizontal
             scrollbar={false}
+            onScroll={sideScrolled}
             style={{height: token('tab-height')}}
             contentStyle={{flexGrow: 1}}
           >

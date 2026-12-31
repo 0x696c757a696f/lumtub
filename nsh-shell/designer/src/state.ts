@@ -2,6 +2,7 @@
 // Rust side (`lumtub-designer`: the app's own skin drawing) says of it.
 import {registerFont, signal} from 'nsh';
 import {type DesignRow, type SkinFacts, Skins} from 'lumtub-designer';
+import {flush} from './ui';
 
 export type Device = 'desktop' | 'tablet' | 'mobile' | 'tv';
 export type Page = 'home' | 'watch';
@@ -96,6 +97,7 @@ export function show(text: string): void {
 
 /** Looks at the skin's dark or light side. */
 export function setDark(next: boolean): void {
+  flush();
   if (facts()?.sides !== 'both' || next === dark()) return;
   dark.set(next);
   rows.set(Skins.design(next));
@@ -104,6 +106,7 @@ export function setDark(next: boolean): void {
 /** Shows what a change of the Design panel wrote: `change` answers with the
  * file's new text, or throws when the field does not take the change. */
 export function edit(change: () => string): void {
+  flush();
   try {
     show(change());
   } catch (error) {
@@ -144,13 +147,16 @@ export async function openBuiltIn(id: string): Promise<void> {
   if (!answer.ok || mine !== opening) return;
   const text = await answer.text();
   if (mine !== opening) return;
+  flush();
   Skins.forgetFiles();
   builtIn.set(id);
   show(text);
   const missing = facts()?.missing ?? [];
   await Promise.all(missing.map(name => fetchFile(id, name)));
   if (mine !== opening) return;
-  show(text);
+  // Drawn again with the files, as the text is now: it may have been edited.
+  flush();
+  show(source());
 }
 
 /** A file of the visitor's skin folder. */
@@ -183,6 +189,7 @@ export async function openOwn(files: OwnFile[]): Promise<void> {
     }
   }
   if (mine !== opening) return;
+  flush();
   if (skin) builtIn.set('');
   show(skin ? new TextDecoder().decode(skin.bytes) : source());
 }

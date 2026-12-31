@@ -40,17 +40,28 @@ pub(crate) fn get<'a>(skin: &'a Value, path: &str, dark: bool) -> Option<&'a Val
 /// where a surface goes becomes the surface's fill.
 pub(crate) fn set(skin: &Value, path: &str, value: Value, dark: bool) -> Option<Value> {
     let mut keys = keys(path)?;
-    if dark && follows_mode(skin) {
+    let over = dark && follows_mode(skin);
+    if over {
         keys.splice(0..0, ["overrides", "dark"]);
     }
     let mut copy = skin.clone();
     let (last, parents) = keys.split_last()?;
     let mut map = copy.as_object_mut()?;
-    for key in parents {
+    for (depth, key) in parents.iter().enumerate() {
+        // An object in the override replaces a bare paint of the light side,
+        // so it starts with that paint as its fill.
+        if over
+            && depth >= 2
+            && !map.contains_key(*key)
+            && let Some(paint) = at(skin, &parents[2..=depth])
+            && (paint.is_string() || paint.is_array())
+        {
+            map.insert((*key).to_owned(), serde_json::json!({ "fill": paint }));
+        }
         let next = map.entry((*key).to_owned()).or_insert(Value::Null);
         if !next.is_object() {
             let mut made = Map::new();
-            if next.is_string() {
+            if next.is_string() || next.is_array() {
                 made.insert("fill".to_owned(), next.take());
             }
             *next = Value::Object(made);
@@ -135,6 +146,20 @@ mod tests {
         let changed = set(&skin, "colors.page", json!("#111"), true).unwrap();
         assert_eq!(changed["colors"]["page"], "#fff");
         assert_eq!(changed["overrides"]["dark"]["colors"]["page"], "#111");
+    }
+
+    #[test]
+    fn a_dark_hover_keeps_the_light_side_s_paint() {
+        for paint in [json!("#eee"), json!(["#eee", "#ddd"])] {
+            let skin = json!({"brightness": "auto", "cards": {"video": paint}});
+            let changed = set(&skin, "cards.video.hover", json!("#111"), true).unwrap();
+            assert_eq!(
+                changed["overrides"]["dark"]["cards"]["video"],
+                json!({"fill": paint, "hover": "#111"})
+            );
+            let light = set(&skin, "cards.video.hover", json!("#111"), false).unwrap();
+            assert_eq!(light["cards"]["video"]["fill"], paint);
+        }
     }
 
     #[test]

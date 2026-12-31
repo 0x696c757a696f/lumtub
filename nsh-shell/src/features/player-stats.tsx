@@ -207,28 +207,33 @@ export function PlayerStats(props: {
           backgroundColor: tint('video', 0.68),
         }}
       >
-        {statsRows(props.figures ?? UNKNOWN).map(([label, value]) => (
-          <View style={{flexDirection: 'row'}}>
-            <Text
-              style={{
-                ...text(),
-                width: 64 * scale(),
-                color: tint('on-video', 0.7),
-              }}
-            >
-              {label}
-            </Text>
-            <Text
-              style={{
-                ...text(),
-                color: tint('on-video'),
-                fontVariant: ['tabular-nums'],
-              }}
-            >
-              {value}
-            </Text>
-          </View>
-        ))}
+        <Each
+          of={statsRows(props.figures ?? UNKNOWN)}
+          key={([label]: [string, string]) => label}
+        >
+          {row => (
+            <View style={{flexDirection: 'row'}}>
+              <Text
+                style={{
+                  ...text(),
+                  width: 64 * scale(),
+                  color: tint('on-video', 0.7),
+                }}
+              >
+                {row()[0]}
+              </Text>
+              <Text
+                style={{
+                  ...text(),
+                  color: tint('on-video'),
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {row()[1]}
+              </Text>
+            </View>
+          )}
+        </Each>
       </View>
     </View>
   );

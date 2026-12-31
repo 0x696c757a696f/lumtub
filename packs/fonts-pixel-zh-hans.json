@@ -1,0 +1,26 @@
+{
+  "id": "fonts-pixel-zh-hans",
+  "version": "2026.11.10",
+  "kind": "language",
+  "title": {
+    "en": "Pixel font for Simplified Chinese",
+    "zh-Hans": "简体中文像素字体"
+  },
+  "description": {
+    "en": "Draws Simplified Chinese headings and numbers in pixels in the skins with a pixel font. Downloaded by itself when needed.",
+    "zh-Hans": "在使用像素字体的皮肤里，把简体中文的标题和数字也画成像素字。需要时自动下载。"
+  },
+  "license": "OFL-1.1",
+  "notice": "Fusion Pixel Font, Copyright (c) 2022, TakWolf (https://takwolf.com), with parts of Ark Pixel Font, Copyright (c) 2021, TakWolf, Cubic 11 and Galmuri, Copyright (c) 2019-2025 Lee Minseo (quiple@quiple.dev). Cut down to the characters of one language. Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).",
+  "source": "https://github.com/TakWolf/fusion-pixel-font/tree/2026.11.10",
+  "minApp": "0.3.5",
+  "platforms": [],
+  "files": [
+    {
+      "path": "FusionPixel12-ZhHans.ttf",
+      "url": "https://github.com/0x696c757a696f/lumtub/raw/2e49c2d33ed225324c26ae92aa948537a59616bf/packs/files/FusionPixel12-ZhHans.ttf",
+      "sha256": "813ea7428388404ec2a4414a7ec27f8a90fada3427b45ea1fbe1bbefba0fe157",
+      "size": 1359360
+    }
+  ]
+}

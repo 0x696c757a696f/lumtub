@@ -18,7 +18,7 @@ pub fn set_language(hl: &str) {
     }
 }
 
-fn language() -> String {
+pub(crate) fn language() -> String {
     LANGUAGE.read().map(|l| l.clone()).unwrap_or_default()
 }
 
@@ -270,7 +270,7 @@ pub fn count_in(text: &str, hl: &str) -> Option<u64> {
         return whole.parse().ok();
     };
     // With a unit, the last separator is the decimal point ("1,2 Mio.").
-    let decimals = number
+    let mut decimals = number
         .iter()
         .rposition(|&c| matches!(c, '.' | ',' | '٫'))
         .map_or(0, |at| {
@@ -279,6 +279,12 @@ pub fn count_in(text: &str, hl: &str) -> Option<u64> {
                 .filter(|&&c| digit(c).is_some())
                 .count()
         });
+    // Before a Chinese, Japanese or Korean unit, three digits after a
+    // separator are a group of thousands ("2,596万").
+    let east_asian = after.starts_with(['千', '천', '万', '萬', '만', '亿', '億', '억']);
+    if east_asian && decimals == 3 {
+        decimals = 0;
+    }
     let value: f64 = whole.parse::<f64>().ok()? / 10f64.powi(decimals as i32);
     Some((value * factor).round() as u64)
 }
@@ -442,6 +448,21 @@ mod tests {
         // In a language that has none, a unit no language reads otherwise.
         assert_eq!(count_in("1,2 Mio. Aufrufe", "en"), Some(1_200_000));
         assert_eq!(count_in("35 тыс. просмотров", "ja"), Some(35_000));
+    }
+
+    #[test]
+    fn thousands_grouped_before_an_east_asian_unit_are_not_decimals() {
+        for (hl, text, want) in [
+            ("ja", "チャンネル登録者数 2,596万人", 25_960_000),
+            ("ko", "구독자 1,234만명", 12_340_000),
+            ("zh-TW", "2,596萬位訂閱者", 25_960_000),
+            ("zh-CN", "1.25亿次观看", 125_000_000),
+            ("es", "1,2 mil", 1_200),
+            ("fr", "1,23 M", 1_230_000),
+            ("fr", "1,234 M", 1_234_000),
+        ] {
+            assert_eq!(count_in(text, hl), Some(want), "{hl}: {text}");
+        }
     }
 
     #[test]

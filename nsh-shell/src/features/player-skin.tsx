@@ -24,6 +24,7 @@ import {tip} from '../ui/Tip';
 import {Dark} from '../ui/Dark';
 import {drawing, forgetDrawing} from '../ui/drawing';
 import {Icon} from '../ui/Icon';
+import {shadowRoom} from '../ui/shadow-room';
 import {skinRevision, skinSurface} from '../ui/Surface';
 import {motionReduced} from '../ui/tokens';
 
@@ -444,7 +445,9 @@ function Lcd(props: PlayingNow & {look: SkinPlayer}) {
         size={14}
         color={props.look.lcdAccent}
       />
-      <Text style={{...face(30), marginLeft: 6, marginRight: 12}}>
+      <Text
+        style={{...face(30), ...shadowRoom(6), marginLeft: 0, marginRight: 6}}
+      >
         {clock(props.position)}
       </Text>
       <View style={{flex: 1, justifyContent: 'center'}}>
@@ -453,7 +456,14 @@ function Lcd(props: PlayingNow & {look: SkinPlayer}) {
           offset={still() ? null : offset()}
           style={face(18)}
         />
-        <Text style={{...face(14), color: props.look.lcdDim, numberOfLines: 1}}>
+        <Text
+          style={{
+            ...face(14),
+            ...shadowRoom(6),
+            color: props.look.lcdDim,
+            numberOfLines: 1,
+          }}
+        >
           {`${props.channel}  ${clock(props.position)} / ${
             props.length > 0 ? clock(props.length) : '--:--'
           }`}

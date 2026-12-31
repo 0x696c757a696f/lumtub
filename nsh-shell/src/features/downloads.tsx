@@ -402,17 +402,19 @@ function DownloadRow(props: {
         </RippleButton>
       </If>
       <View style={{flexDirection: 'row', gap: space.xs}}>
-        {actions()
-          .slice(0, shown())
-          .map(a => (
+        {/* By label: a button stays, and keeps the focus, while the list
+            is read again. */}
+        <Each of={actions().slice(0, shown())} key={a => a.label}>
+          {a => (
             <Button
-              label={a.label}
-              icon={a.icon}
+              label={a().label}
+              icon={a().icon}
               iconOnly
               variant="ghost"
-              onPress={a.run}
+              onPress={() => a().run()}
             />
-          ))}
+          )}
+        </Each>
         <If when={shown() < actions().length}>
           <ButtonMenu
             label={tr('More')}
@@ -428,11 +430,15 @@ function DownloadRow(props: {
               </View>
             }
           >
-            {actions()
-              .slice(shown())
-              .map(a => (
-                <LineMenuItem icon={a.icon} label={a.label} onSelect={a.run} />
-              ))}
+            <Each of={actions().slice(shown())} key={a => a.label}>
+              {a => (
+                <LineMenuItem
+                  icon={a().icon}
+                  label={a().label}
+                  onSelect={() => a().run()}
+                />
+              )}
+            </Each>
           </ButtonMenu>
         </If>
       </View>

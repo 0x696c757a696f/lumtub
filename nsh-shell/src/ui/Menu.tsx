@@ -20,6 +20,7 @@ import {
   menuLook,
   PickRow,
   POPUP_MOTION,
+  popupGlass,
   popupSurface,
   rowClass,
   rowStyle,
@@ -283,6 +284,7 @@ export function Popover(props: Omit<PopoverProps, 'popupClass'>) {
       {...props}
       {...POPUP_MOTION}
       popupClass={popupSurface('p-1 origin-top')}
+      popupStyle={[props.popupStyle, popupGlass()]}
     />
   );
 }

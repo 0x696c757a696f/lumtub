@@ -326,6 +326,12 @@ fn part_on(value: Option<&Value>) -> bool {
     }
 }
 
+/// Whether the part at [path] is there on the side [get] reads; the dark
+/// side's object may leave `enabled` to the light one.
+fn part_shown<'a>(get: &impl Fn(&str) -> Option<&'a Value>, path: &str) -> bool {
+    part_on(get(path)) && get(&format!("{path}.enabled")) != Some(&Value::Bool(false))
+}
+
 /// The rows to show for [skin] on the side looked at.
 pub(crate) fn rows(skin: &Value, dark: bool) -> Vec<Row> {
     let get = |path: &str| skin_edit::get(skin, path, dark);
@@ -334,8 +340,10 @@ pub(crate) fn rows(skin: &Value, dark: bool) -> Vec<Row> {
         .enumerate()
         .filter(|(_, field)| match field.shown {
             Shown::Always => true,
-            Shown::WithObject(path) => get(path).is_some_and(Value::is_object),
-            Shown::With(path) => get(path).is_some(),
+            Shown::WithObject(path) => {
+                get(path).is_some_and(Value::is_object) && part_shown(&get, path)
+            }
+            Shown::With(path) => part_shown(&get, path),
         })
         .map(|(index, field)| {
             let value = get(field.path);
@@ -373,7 +381,7 @@ pub(crate) fn rows(skin: &Value, dark: bool) -> Vec<Row> {
                 }
                 Kind::Part => {
                     row.kind = "switch";
-                    row.on = part_on(value);
+                    row.on = part_shown(&get, field.path);
                 }
                 Kind::Flag => {
                     row.kind = "switch";
@@ -425,6 +433,17 @@ pub(crate) fn change(skin: &Value, index: usize, change: Change, dark: bool) -> 
             skin_edit::take_out(skin, field.path, dark)
         }
         (Kind::Part, Change::Switch(true)) => {
+            // A part turned off by "enabled": false keeps its settings.
+            if skin_edit::get(skin, field.path, dark).is_some_and(Value::is_object) {
+                let enabled = format!("{}.enabled", field.path);
+                let on = set(&enabled, Value::Null)?;
+                let off = skin_edit::get(&on, &enabled, dark) == Some(&Value::Bool(false));
+                return if off {
+                    set(&enabled, json!(true))
+                } else {
+                    Some(on)
+                };
+            }
             let mut made = Map::new();
             // A status bar is a surface: it starts as the bars' colour.
             if field.path == "window.statusBar" {
@@ -507,6 +526,22 @@ mod tests {
         )
         .unwrap();
         assert!(off["window"].get("titleBar").is_none());
+    }
+
+    #[test]
+    fn a_part_that_is_not_enabled_hides_its_rows_and_keeps_its_settings() {
+        let at = index("window.titleBar", Kind::Part);
+        for dark in [false, true] {
+            let skin = json!({"brightness": "auto",
+                "window": {"titleBar": {"enabled": false, "height": 44}}});
+            let shown = rows(&skin, dark);
+            assert!(!row(&shown, "Title bar (computers)").unwrap().on);
+            assert!(row(&shown, "Title bar height").is_none());
+            let on = change(&skin, at, Change::Switch(true), dark).unwrap();
+            let shown = rows(&on, dark);
+            assert!(row(&shown, "Title bar (computers)").unwrap().on, "{dark}");
+            assert_eq!(on["window"]["titleBar"]["height"], 44);
+        }
     }
 
     #[test]

@@ -823,12 +823,25 @@ pub unsafe extern "C" fn lumtub_web_cookies_file(
         let Some(text) = text else {
             return fail(-1, None);
         };
-        match vault::write_private(&path, text.as_bytes()) {
-            Ok(()) => fail(0, None),
-            Err(e) => fail(-3, Some(e.to_string())),
-        }
+        hand_over(&path, &text, |items| post(port, items));
     });
     true
+}
+
+/// Writes the clear cookies [text] to [path] and says so with [send]. The
+/// system's prompt may be answered after the caller stopped waiting; then
+/// nobody takes the answer, nor would wipe the file, so it goes at once.
+fn hand_over(path: &Path, text: &str, send: impl FnOnce(Vec<Item>) -> bool) {
+    match vault::write_private(path, text.as_bytes()) {
+        Ok(()) => {
+            if !send(vec![Item::Int(0)]) {
+                shred(path);
+            }
+        }
+        Err(e) => {
+            send(vec![Item::Int(-3), Item::Text(e.to_string())]);
+        }
+    }
 }
 
 /// Wipes and deletes a file [lumtub_web_cookies_file] wrote.
@@ -1595,6 +1608,15 @@ mod tests {
             body,
             json!({"context": {"client": {"clientName": "WEB", "clientVersion": "2.2026", "hl": "zh-CN"}}, "continuation": "C"})
         );
+    }
+
+    #[test]
+    fn cookies_nobody_waits_for_are_not_left_on_disk() {
+        let file = std::env::temp_dir().join(format!("lumtub-late-{}.txt", std::process::id()));
+        hand_over(&file, "cookies", |_| true);
+        assert!(file.exists());
+        hand_over(&file, "cookies", |_| false);
+        assert!(!file.exists());
     }
 
     #[test]

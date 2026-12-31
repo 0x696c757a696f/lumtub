@@ -81,7 +81,11 @@ export function seekSegments(
     color: SPONSOR_COLORS[part.category] ?? SPONSOR_COLORS.sponsor,
   }));
   if (loopA !== null)
-    parts.push({start: loopA, end: loopB ?? loopA + 1, color: '#ffffffcc'});
+    parts.push({
+      start: loopA,
+      end: loopB ?? loopA + 1,
+      color: tint('on-video', 0.8),
+    });
   return parts;
 }
 

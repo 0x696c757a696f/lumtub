@@ -9,6 +9,7 @@
   "description": "A flat teal desk, white windows with thick black frames and sixteen colours",
   "brightness": "light",
   "text": {
+    "displayFont": "VT323",
     "monoFont": "VT323"
   },
   "colors": {

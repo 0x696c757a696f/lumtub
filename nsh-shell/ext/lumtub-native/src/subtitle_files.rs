@@ -260,6 +260,18 @@ pub(crate) fn translated(url: &str) -> bool {
 /// The address of the first subtitle asked for last.
 static MAIN_URL: Mutex<String> = Mutex::new(String::new());
 
+/// The first subtitle was turned off: the second one is no longer made from
+/// it nor placed above its lines.
+pub(crate) fn main_off(player: Player) {
+    forget_main();
+    restyle(player);
+}
+
+fn forget_main() {
+    MAIN_URL.lock().expect("lock poisoned by a panic").clear();
+    *MAIN_SOURCE.lock().expect("lock poisoned by a panic") = None;
+}
+
 /// [url], a second subtitle's, made from the first one shown when it is a
 /// translation, so that both say the same line for line (`translationOf`
 /// with `from`).
@@ -1408,6 +1420,24 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_first_subtitle_turned_off_is_forgotten() {
+        let second = "https://y.example/t?v=1&lang=en&tlang=fr".to_owned();
+        "https://y.example/t?v=1&lang=zh"
+            .clone_into(&mut MAIN_URL.lock().expect("lock poisoned by a panic"));
+        *MAIN_SOURCE.lock().expect("lock poisoned by a panic") =
+            Some(("a.vtt".to_owned(), "zh".to_owned()));
+        assert_ne!(from_first(second.clone()), second);
+        forget_main();
+        assert_eq!(from_first(second.clone()), second);
+        assert!(
+            MAIN_SOURCE
+                .lock()
+                .expect("lock poisoned by a panic")
+                .is_none()
+        );
+    }
 
     const OWN: &str = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello there, my\n\n00:00:02.000 --> 00:00:04.000\nfriend. How are you?\n\n00:00:10.000 --> 00:00:12.000\nFine & dandy.\n\n00:20:00.000 --> 00:20:02.000\nMuch later.\n";
 

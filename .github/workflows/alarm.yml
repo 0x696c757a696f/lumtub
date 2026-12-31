@@ -6,7 +6,17 @@ name: Retry and report
 # before each; when the last one fails too, an issue labelled `automation`
 # says so (one per workflow, commented on again when it keeps failing), and
 # the next run that passes closes it.
+#
+# A run started with a workflow's token (a bot branch's build, a release
+# tag's) wakes no workflow_run: Build's last job starts this workflow with
+# the run's id instead.
 on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'Id of a Build run that a workflow started'
+        type: string
+        required: true
   workflow_run:
     workflows: [Build, Checks, Refresh lockfiles, Audit, Block lists, Stream settings, YouTube canary, Upstream updates, Fuzz, Challenges, QuickJS gaps]
     types: [completed]
@@ -20,19 +30,25 @@ jobs:
     # Never a pull request's run: its branch name is anyone's choice, and a
     # fork's run would be retried with this workflow's token.
     if: >-
-      github.event.workflow_run.event != 'pull_request' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.event == 'schedule' ||
-       startsWith(github.event.workflow_run.head_branch, 'deps/') ||
-       startsWith(github.event.workflow_run.head_branch, 'v') ||
-       ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
-        github.event.workflow_run.head_branch == 'main'))
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       !(github.event.workflow_run.path == '.github/workflows/build.yml' &&
+         github.event.workflow_run.event == 'workflow_dispatch' &&
+         github.event.workflow_run.actor.login == 'github-actions[bot]') &&
+       (github.event.workflow_run.event == 'schedule' ||
+        startsWith(github.event.workflow_run.head_branch, 'deps/') ||
+        startsWith(github.event.workflow_run.head_branch, 'v') ||
+        ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+         github.event.workflow_run.head_branch == 'main')))
     runs-on: ubuntu-24.04
     steps:
       - name: Retry or report
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          DISPATCHED: ${{ inputs.run }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
@@ -43,10 +59,36 @@ jobs:
           URL: ${{ github.event.workflow_run.html_url }}
         run: |
           set -euo pipefail
+          if [[ -n "$DISPATCHED" ]]; then
+            [[ "$DISPATCHED" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id"; exit 1; }
+            RUN_ID=$DISPATCHED
+            # The job that started this one is the run's last: wait for the
+            # run to end, then take everything from GitHub's record of it.
+            for _ in $(seq 60); do
+              run=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
+              [[ $(jq -r .status <<< "$run") != completed ]] || break
+              sleep 10
+            done
+            from=$(jq -r '"\(.status) \(.event) \(.head_repository.full_name) \(.path) \(.actor.login)"' <<< "$run")
+            wanted="completed workflow_dispatch $GH_REPO .github/workflows/build.yml github-actions[bot]"
+            [[ "$from" == "$wanted" ]] || { echo "::error::Run $RUN_ID is $from"; exit 1; }
+            ATTEMPT=$(jq -r .run_attempt <<< "$run")
+            CONCLUSION=$(jq -r .conclusion <<< "$run")
+            WORKFLOW=$(jq -r .name <<< "$run")
+            BRANCH=$(jq -r .head_branch <<< "$run")
+            EVENT=$(jq -r .event <<< "$run")
+            WORKFLOW_ID=$(jq -r .workflow_id <<< "$run")
+            URL=$(jq -r .html_url <<< "$run")
+            [[ "$BRANCH" == deps/* || "$BRANCH" == v* ]] || { echo "::error::Run $RUN_ID is on $BRANCH"; exit 1; }
+          fi
           title="Automatic check failing: $WORKFLOW"
           # A bot's branch has an issue of its own: main passing would close
           # it while its updates still fail.
-          case "$BRANCH" in deps/*) title="$title on $BRANCH" ;; esac
+          # Release tags share one, which only a tag's passing run closes.
+          case "$BRANCH" in
+            deps/*) title="$title on $BRANCH" ;;
+            v*) title="$title on release tags" ;;
+          esac
           issue=$(gh issue list --state open --label automation --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
           case "$CONCLUSION" in
             success)
@@ -59,14 +101,19 @@ jobs:
               # taken over: running this one again only holds the one
               # build at a time queue (a whole macOS build to repeat a
               # test of code main no longer has). The newer run reports.
-              newest=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=$BRANCH&event=$EVENT&per_page=1" --jq '.workflow_runs[0].id')
+              # A tag's runs do different things (publish, add the Apple
+              # packages): none takes over from another.
+              newest=
+              if [[ "$BRANCH" != v* ]]; then
+                newest=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=$BRANCH&event=$EVENT&per_page=1" --jq '.workflow_runs[0].id')
+              fi
               if [ -n "$newest" ] && [ "$newest" != "$RUN_ID" ]; then
                 echo "Run $newest has taken over from this one; not running it again."
                 exit 0
               fi
               # A unit test that failed fails again on the same code: report
               # at once instead of building everything twice more.
-              tests=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name | select(endswith("run unit tests") or . == "Rust tests")] | length')
+              tests=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name | select(. == "Rust tests" or . == "Tests (lumtub-native)" or . == "App tests (headless)" or . == "Watch page tests (headless)" or . == "Python (tests of the scripts)")] | length')
               if [ "$ATTEMPT" -lt 3 ] && [ "$tests" = 0 ]; then
                 # Most failures here are a download or a runner that had a bad
                 # moment; give it time before trying again.
@@ -76,7 +123,7 @@ jobs:
                 gh run rerun "$RUN_ID" --failed
                 exit 0
               fi
-              jobs=$(gh run view "$RUN_ID" --json jobs --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- \(.name): \(.url)"')
+              jobs=$(gh run view "$RUN_ID" --json jobs --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled") | "- \(.name) (\(.conclusion)): \(.url)"')
               body=$(printf '%s failed %s times in a row on %s.\n\nRun: %s\n\nFailed jobs:\n%s\n\nThe next run that passes closes this issue.' "$WORKFLOW" "$ATTEMPT" "$BRANCH" "$URL" "$jobs")
               if [ -n "$issue" ]; then
                 gh issue comment "$issue" --body "$body"

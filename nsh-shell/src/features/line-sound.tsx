@@ -37,6 +37,9 @@ export function LineSound(props: {
   const microphone = signal(true);
   let limit: ReturnType<typeof setTimeout> | undefined;
   let serial = 0;
+  /** Goes up as the card or the strip goes: what was awaited since before
+   * is dropped. */
+  let visit = 0;
   const shape = resource(
     () => [props.card.key, props.card.language, takes()] as const,
     ([key, language]) => Shadow.card(key, TAKE, language),
@@ -44,6 +47,7 @@ export function LineSound(props: {
   const forget = () => {
     clearTimeout(limit);
     serial += 1;
+    visit += 1;
     void Shadow.dropTake(TAKE);
   };
   // Another card starts without a take.
@@ -76,7 +80,9 @@ export function LineSound(props: {
   };
   const stopRecording = async () => {
     clearTimeout(limit);
+    const of = visit;
     const seconds = await Shadow.stop();
+    if (of !== visit) return;
     stage.set('idle');
     if (seconds === null)
       return say(tr('Nothing was recorded. Check the microphone.'));
@@ -86,7 +92,10 @@ export function LineSound(props: {
   const record = async () => {
     if (stage() === 'comparing') return stopComparing();
     if (stage() === 'recording') return stopRecording();
+    const of = visit;
     const failed = await Shadow.start(TAKE);
+    // The microphone may have opened after the card let it go.
+    if (of !== visit) return void Shadow.dropTake(TAKE);
     if (failed) {
       microphone.set(failed === 'denied');
       return sayNotRecording(failed);

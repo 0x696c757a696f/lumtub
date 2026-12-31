@@ -75,3 +75,13 @@ test('the dark side is edited in its override', async () => {
   expect(skin.colors.page).toBe('#ffffff');
   expect(skin.overrides.dark.colors).toEqual({text: '#f0f0f0'});
 });
+
+test('a name just typed is in the file saved', async () => {
+  const saved: {text?: string} = {};
+  const app = await designer('', saved);
+  await app.waitFor('The skin passes the check');
+  await app.type('label:Name', ' two');
+  await app.press('role:button[Save skin.jsonc]');
+  await app.waitUntil(() => saved.text !== undefined);
+  expect(JSON.parse(saved.text ?? '{}').name).toBe('Trial two');
+});

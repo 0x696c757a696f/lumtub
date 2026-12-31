@@ -34,9 +34,17 @@ fn side_of(id: &str, dark: bool) -> Option<Value> {
     Some(side)
 }
 
-/// The families the fonts of the user's skins were registered under, by the
-/// skin's name for each and its file as it was (length and time).
-static FONTS: Mutex<Vec<(String, String, String)>> = Mutex::new(Vec::new());
+/// A font file of a user's skin as registered: the skin's id, its name for
+/// the font, the file as it was (length and time) and the family.
+struct SkinFont {
+    id: String,
+    name: String,
+    version: String,
+    family: String,
+}
+
+/// The fonts of the user's skins registered so far.
+static FONTS: Mutex<Vec<SkinFont>> = Mutex::new(Vec::new());
 
 /// The most font files a skin may name, the largest one read, and the most
 /// kept in [FONTS] (the oldest leaves first).
@@ -71,10 +79,9 @@ fn font_files(skin: &Value, folder: &std::path::Path) -> Vec<(String, PathBuf, S
         .collect()
 }
 
-/// [source] with the fonts it takes from files named as they were
-/// registered.
-fn with_own_fonts(source: &str, families: &[(String, String, String)]) -> Option<String> {
-    let mut skin = skin_tsx::read(source).ok()?;
+/// Names the fonts `skin` (skin `id`, or one side of it) takes from files as
+/// they were registered, in its overrides too.
+fn name_fonts(skin: &mut Value, id: &str, fonts: &[SkinFont]) {
     for (group, keys) in [
         ("text", &["font", "displayFont", "monoFont"][..]),
         ("logo", &["font"][..]),
@@ -88,11 +95,22 @@ fn with_own_fonts(source: &str, families: &[(String, String, String)]) -> Option
                 continue;
             };
             // The newest version of the file wins.
-            if let Some((_, _, family)) = families.iter().rev().find(|(n, _, _)| n == name) {
-                map.insert(key.to_owned(), Value::String(family.clone()));
+            if let Some(font) = fonts.iter().rev().find(|f| f.id == id && f.name == name) {
+                map.insert(key.to_owned(), Value::String(font.family.clone()));
             }
         }
     }
+    if let Some(overrides) = skin.get_mut("overrides").and_then(Value::as_object_mut) {
+        for over in overrides.values_mut() {
+            name_fonts(over, id, fonts);
+        }
+    }
+}
+
+/// [source], skin `id`'s file, with its own fonts named ([name_fonts]).
+fn with_own_fonts(source: &str, id: &str, fonts: &[SkinFont]) -> Option<String> {
+    let mut skin = skin_tsx::read(source).ok()?;
+    name_fonts(&mut skin, id, fonts);
     Some(skin.to_string())
 }
 
@@ -107,13 +125,30 @@ fn read_side(id: &str, dark: bool) -> Option<Value> {
 /// and whether it is the dark one: a skin with one side has only that.
 fn own_side(id: &str, dark: bool) -> Option<(Value, bool)> {
     let skin = skin_tsx::read(&source(id)?).ok()?;
+    // A skin that names no brightness is a light one.
     let mode = match skin.get("brightness").and_then(Value::as_str) {
-        Some("light") => "light",
         Some("dark") => "dark",
-        _ if dark => "dark",
+        Some("auto") if dark => "dark",
         _ => "light",
     };
-    Some((skin_tsx::side(&skin, device(), mode), mode == "dark"))
+    let mut side = skin_tsx::side(&skin, device(), mode);
+    name_fonts(
+        &mut side,
+        id,
+        &FONTS.lock().expect("lock poisoned by a panic"),
+    );
+    Some((side, mode == "dark"))
+}
+
+/// The side of skin `id` when it has one only; none of a skin of both and
+/// of one that cannot be read.
+pub(crate) fn only_side(id: &str) -> Option<&'static str> {
+    let skin = skin_tsx::read(&source(id)?).ok()?;
+    match skin.get("brightness").and_then(Value::as_str) {
+        Some("auto") => None,
+        Some("dark") => Some("dark"),
+        _ => Some("light"),
+    }
 }
 
 /// A picture skin `id` keeps in its folder: a user's skin's from its
@@ -544,6 +579,14 @@ const LEGACY: &str = r##"{
   }
 }"##;
 
+/// The faces skin `id` names (skin.jsonc `text`).
+pub(crate) fn fonts_of(id: &str) -> crate::fonts::SkinFonts {
+    source(id)
+        .and_then(|source| skin_tsx::read(&source).ok())
+        .map(|skin| skin_theme::skin_fonts(&skin))
+        .unwrap_or_default()
+}
+
 /// Skin `id`'s file: a user's skin wins over a built-in one of the same id.
 fn source(id: &str) -> Option<Cow<'static, str>> {
     if id.is_empty() {
@@ -790,12 +833,16 @@ impl Skins {
         let source = source(&id).ok_or_else(|| format!("No skin is called {id}."))?;
         let font: String = font.chars().take(64).collect();
         let language: String = language.chars().take(35).collect();
-        let own = with_own_fonts(&source, &FONTS.lock().expect("lock poisoned by a panic"));
+        let own = with_own_fonts(
+            &source,
+            &id,
+            &FONTS.lock().expect("lock poisoned by a panic"),
+        );
         let mut theme = skin_theme::theme(
             own.as_deref().unwrap_or(&source),
             &font,
             &language,
-            &font_packs::downloaded(),
+            &font_packs::downloaded(&language),
             crate::warm::warmth(),
             pure_black,
         )
@@ -822,7 +869,8 @@ impl Skins {
             .lock()
             .expect("lock poisoned by a panic")
             .iter()
-            .map(|(_, version, _)| version.clone())
+            .filter(|f| f.id == id)
+            .map(|f| f.version.clone())
             .collect();
         let read = lumtub_net::http::runtime().spawn_blocking(move || {
             font_files(&skin, &folder)
@@ -841,11 +889,20 @@ impl Skins {
                     if kept.len() >= MAX_KEPT_FONTS {
                         kept.remove(0);
                     }
-                    kept.push((name, version, family));
+                    kept.push(SkinFont {
+                        id: id.clone(),
+                        name,
+                        version,
+                        family,
+                    });
                     more = true;
                 }
                 Err(reason) => crate::app_warn!("Could not load a skin's font: {reason}"),
             }
+        }
+        if more {
+            // The side kept still names the fonts as the skin does.
+            forget_side();
         }
         more
     }
@@ -1141,13 +1198,25 @@ mod tests {
         let skin = serde_json::json!({"fonts": {"Mine": "fonts/a.ttf", "Out": "../x.ttf"}});
         let files = super::font_files(&skin, &folder);
         assert_eq!(files.len(), 1);
-        let named = [("Mine".to_owned(), String::new(), "Real".to_owned())];
+        let font = |id: &str, family: &str| SkinFont {
+            id: id.to_owned(),
+            name: "Mine".to_owned(),
+            version: String::new(),
+            family: family.to_owned(),
+        };
+        // Another skin's font of the same name is not taken.
+        let named = [font("mine", "Real"), font("other", "Theirs")];
         let own = super::with_own_fonts(
-            r#"{"lumtubSkin": 1, "id": "mine", "name": "Mine", "text": {"font": "Mine"}}"#,
+            r#"{"lumtubSkin": 1, "id": "mine", "text": {"font": "Mine"},
+                "overrides": {"tv": {"player": {"lcdFont": "Mine"}}}}"#,
+            "mine",
             &named,
         )
         .unwrap();
-        assert!(own.contains("Real"));
+        assert_eq!(own.matches("Real").count(), 2);
+        let mut side = serde_json::json!({"logo": {"font": "Mine"}});
+        name_fonts(&mut side, "mine", &named);
+        assert_eq!(side["logo"]["font"], "Real");
         let _ = std::fs::remove_dir_all(folder);
     }
 }

@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'nsh';
 import {touchFirst} from '../app/form';
+import {sideScrolled} from '../app/wheel-back';
 
 /** How far the mouse moves before it drags the row rather than presses. */
 const DRAG_SLOP = 6;
@@ -50,7 +51,10 @@ export function SideScroll(props: {
       horizontal
       scrollbar={false}
       fadingEdgeLength={props.fadingEdgeLength}
-      onScroll={e => (at = e.offset.x)}
+      onScroll={e => {
+        sideScrolled();
+        at = e.offset.x;
+      }}
       onLayout={e => {
         room.set(e.bounds.size.width);
         props.onRoom?.(e.bounds.size.width);

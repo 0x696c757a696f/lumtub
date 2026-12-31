@@ -393,6 +393,7 @@ fn read_credentials(map: &Map<String, Value>) -> Option<Google> {
 static SEALS: AtomicU64 = AtomicU64::new(0);
 /// Minutes before each further try to seal the sign-in (`SecureJsonFile`).
 const SEAL_AGAIN: [u64; 4] = [1, 2, 4, 8];
+const NOT_SAVED: &str = "Couldn't save sign-in credentials: {0}";
 
 fn save_credentials() {
     let generation = SEALS.fetch_add(1, Ordering::Relaxed) + 1;
@@ -402,19 +403,52 @@ fn save_credentials() {
     if let Err(e) = write_sealed(&file, json.to_string().as_bytes()) {
         crate::app_error!("Could not save the Google sign-in: {e}");
         let why = plain(&crate::failures::file(&e));
-        state().error = Some(message("Couldn't save sign-in credentials: {0}", &[&why]));
+        state().error = Some(message(NOT_SAVED, &[&why]));
         // A locked keyring is asked again later, further apart each time.
+        let waits = SEAL_AGAIN.map(|minutes| Duration::from_secs(minutes * 60));
+        let seal = move || {
+            if SEALS.load(Ordering::Relaxed) != generation {
+                return None;
+            }
+            let json = credentials_json(&state().google).to_string();
+            Some(write_sealed(&file, json.as_bytes()).is_ok())
+        };
         http::runtime().spawn(async move {
-            for minutes in SEAL_AGAIN {
-                tokio::time::sleep(Duration::from_secs(minutes * 60)).await;
-                let json = credentials_json(&state().google).to_string();
-                if SEALS.load(Ordering::Relaxed) != generation
-                    || write_sealed(&file, json.as_bytes()).is_ok()
-                {
-                    return;
-                }
+            if seal_again(waits, seal).await {
+                clear_not_saved(&mut state().error);
             }
         });
+    } else {
+        clear_not_saved(&mut state().error);
+    }
+}
+
+/// Tries [seal] again after each of [waits] until it works, or says with
+/// none that a newer save took over; whether it worked. A keyring can hold
+/// the write on a prompt, so it runs where blocking is allowed.
+async fn seal_again(
+    waits: impl IntoIterator<Item = Duration>,
+    seal: impl Fn() -> Option<bool> + Send + Sync + 'static,
+) -> bool {
+    let seal = Arc::new(seal);
+    for wait in waits {
+        tokio::time::sleep(wait).await;
+        let seal = Arc::clone(&seal);
+        match tokio::task::spawn_blocking(move || seal()).await {
+            Ok(Some(false)) => {}
+            Ok(Some(true)) => return true,
+            Ok(None) | Err(_) => return false,
+        }
+    }
+    false
+}
+
+/// Takes away the report of a sign-in that could not be saved, once it is;
+/// any other error stays.
+fn clear_not_saved(error: &mut Option<String>) {
+    let report = message(NOT_SAVED, &[]);
+    if error.as_ref().is_some_and(|e| e.starts_with(&report)) {
+        *error = None;
     }
 }
 
@@ -2097,6 +2131,26 @@ fn left(mut replacing: Vec<String>, channels: &[ChannelSummary]) -> Vec<String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_sign_in_is_sealed_again_off_the_runtime_and_its_report_goes() {
+        let here = std::thread::current().id();
+        let tries = Arc::new(AtomicU64::new(0));
+        let counted = Arc::clone(&tries);
+        let seal = move || {
+            assert_ne!(std::thread::current().id(), here);
+            Some(counted.fetch_add(1, Ordering::Relaxed) == 1)
+        };
+        assert!(seal_again([Duration::ZERO; 4], seal).await);
+        assert_eq!(tries.load(Ordering::Relaxed), 2);
+
+        let mut error = Some(message(NOT_SAVED, &["locked"]));
+        clear_not_saved(&mut error);
+        assert_eq!(error, None);
+        let mut other = Some("another".to_owned());
+        clear_not_saved(&mut other);
+        assert_eq!(other.as_deref(), Some("another"));
+    }
 
     #[test]
     fn the_page_waits_for_the_name_and_the_kept_sign_in() {

@@ -1,5 +1,6 @@
 import {Text, View} from 'nsh';
 import {tint} from './colors';
+import {shadowRoom} from './shadow-room';
 import {skinSurface} from './Surface';
 import {type} from './tokens';
 
@@ -44,6 +45,7 @@ export function DurationBadge(props: {
           fontWeight: '600',
           fontVariant: ['tabular-nums'],
           textShadow: bare() ? `0px 1px 2px ${tint('video', 0.5)}` : 'none',
+          ...shadowRoom(bare() ? 3 : 0),
         }}
       >
         {props.label}

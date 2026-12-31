@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 use crate::channel::{self, ChannelSummary};
 use crate::search::{self, VideoSummary, clock, format_count, is_video_id};
+use crate::web_session::youtube_hl;
 
 /// The longest description kept, in characters; YouTube's own limit is 5000.
 const MAX_DESCRIPTION: usize = 5000;
@@ -62,9 +63,7 @@ pub struct WatchDetails {
 
 /// The `/next` request for video [id] with the interface language [hl].
 pub(crate) fn request(id: &str, hl: &str) -> Value {
-    let hl = crate::web_session::youtube_hl(hl);
-    // The counts in the answer are written in this language.
-    lumtub_extractor::counts::set_language(&hl);
+    let hl = youtube_hl(hl);
     json!({
         "context": {"client": {
             "clientName": "WEB",
@@ -205,7 +204,7 @@ fn summary(video: &Video, language: &str, now: u64) -> Option<VideoSummary> {
 /// The details in YouTube's `/next` answer [answer] for video [id], counts
 /// written for [language], [now] being seconds since 1970.
 pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchDetails {
-    let next = innertube::next(answer, now);
+    let next = innertube::next(answer, now, &youtube_hl(language));
     let mut related: Vec<VideoSummary> = Vec::new();
     for video in &next.related {
         if related.len() >= MAX_RELATED {

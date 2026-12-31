@@ -70,6 +70,12 @@ fi
 mkdir "$work/stage"
 cp -R "$app" "$work/stage/"
 ln -s /Applications "$work/stage/Applications"
-rm -f "$dmg"
-hdiutil create -volname Lumtub -srcfolder "$work/stage" -fs HFS+ -format UDZO "$dmg"
+# A scan of the image just mounted can hold it ("Resource busy"): waited out,
+# as the hour of work before it is good.
+for wait in 10 30 60 0; do
+  rm -f "$dmg"
+  hdiutil create -volname Lumtub -srcfolder "$work/stage" -fs HFS+ -format UDZO "$dmg" && break
+  [ "$wait" != 0 ] || exit 1
+  sleep "$wait"
+done
 ls -l "$dmg"

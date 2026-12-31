@@ -245,11 +245,13 @@ import {
   expanding,
   Guarded,
   Button,
+  Icon,
   Dark,
   moving,
   Notice,
   Pressable,
   ProgressBar,
+  shadowRoom,
   space,
   Spinner,
   tint,
@@ -435,6 +437,12 @@ const miniCorner = signal('bottomRight');
 const shownAspect = signal(0);
 /** A phone's mini player: a bar across the bottom (`MiniPlayer.barHeight`). */
 export const MINI_BAR = 64;
+/** The picture in it, under the line of the progress. */
+const MINI_BAR_PICTURE = {
+  width: ((MINI_BAR - 2) * 16) / 9,
+  height: MINI_BAR - 2,
+  marginTop: 2,
+};
 const MINI_BAR_PLACE = {
   position: 'absolute',
   left: 0,
@@ -614,6 +622,8 @@ export function WatchPage(props: {
   // opened again at its start, else every half minute, then less often
   // (`_waitForStart`).
   const waiting = signal(false);
+  /** The video that was last waited for. */
+  const waitedFor = signal('');
   let startTimer: ReturnType<typeof setTimeout> | undefined;
   let startAttempts = 0;
   const startNamed = signal<number | null>(null);
@@ -634,6 +644,7 @@ export function WatchPage(props: {
     startNamed.set(upcoming ? Number(said.split('\u001f')[1]) || null : null);
     waiting.set(upcoming);
     if (!upcoming) return;
+    waitedFor.set(untracked(id));
     const starts = untracked(
       () =>
         ('video' in props.target ? props.target.video.starts : null) ??
@@ -778,7 +789,17 @@ export function WatchPage(props: {
     'video' in props.target ? props.target.video.channel : '';
   const thumbnail = () =>
     'video' in props.target ? props.target.video.thumbnail : '';
-  const live = () => 'video' in props.target && props.target.video.live;
+  // A stream or premiere opened before its start is live once it began,
+  // which the list it came from does not say.
+  const live = () => {
+    const video = targetVideo();
+    return (
+      !!video &&
+      (video.live ||
+        waitedFor() === video.id ||
+        (video.starts ?? 0) * 1000 > Date.now())
+    );
+  };
   const wide = () => sideBySide();
   /** Theater mode's column beside the video, open. */
   const theaterSide = () =>
@@ -838,6 +859,7 @@ export function WatchPage(props: {
                   video={id()}
                   live={live()}
                   header={top}
+                  tall={!!header}
                   onSeek={s => chat.seek.set(s)}
                 />
               )
@@ -1038,6 +1060,8 @@ export function WatchPage(props: {
                 else={
                   <PlayerFrame
                     stage={stage}
+                    onExpand={props.onExpand}
+                    onClose={props.onClose}
                     mini={props.mini ?? false}
                     id={id()}
                     video={targetVideo()}
@@ -1047,27 +1071,38 @@ export function WatchPage(props: {
                     channel={channel()}
                     failed
                     picture={
-                      <View style={{alignItems: 'center', gap: space.sm}}>
-                        <Text
-                          role="alert"
-                          style={{
-                            color: tint('on-video'),
-                            fontSize: type.body,
-                            textAlign: 'center',
-                            maxWidth: 480,
-                            paddingHorizontal: space.lg,
-                          }}
-                        >
-                          {playbackText(playable.error())}
-                        </Text>
-                        <Button
-                          label={tr('Retry')}
-                          icon="arrowClockwise"
-                          variant="soft"
-                          size="sm"
-                          onPress={() => playable.refetch()}
-                        />
-                      </View>
+                      <If
+                        when={!(props.mini && isPhone())}
+                        else={
+                          <Icon
+                            name="warningCircle"
+                            size={24}
+                            tone="on-video"
+                          />
+                        }
+                      >
+                        <View style={{alignItems: 'center', gap: space.sm}}>
+                          <Text
+                            role="alert"
+                            style={{
+                              color: tint('on-video'),
+                              fontSize: type.body,
+                              textAlign: 'center',
+                              maxWidth: 480,
+                              paddingHorizontal: space.lg,
+                            }}
+                          >
+                            {playbackText(playable.error())}
+                          </Text>
+                          <Button
+                            label={tr('Retry')}
+                            icon="arrowClockwise"
+                            variant="soft"
+                            size="sm"
+                            onPress={() => playable.refetch()}
+                          />
+                        </View>
+                      </If>
                     }
                   >
                     <If when={!props.mini}>{below}</If>
@@ -1079,6 +1114,8 @@ export function WatchPage(props: {
                   else={
                     <PlayerFrame
                       stage={stage}
+                      onExpand={props.onExpand}
+                      onClose={props.onClose}
                       mini={props.mini ?? false}
                       id={id()}
                       video={targetVideo()}
@@ -1162,20 +1199,29 @@ export function WatchPage(props: {
               </If>
             }
           >
-            <View style={{flex: 1}}>
-              <UpcomingCard
-                thumbnail={thumbnail()}
-                start={
-                  ('video' in props.target
-                    ? props.target.video.starts
-                    : null) ??
-                  startNamed() ??
-                  undefined
-                }
-                onRetry={() => playable.refetch()}
-              />
-              {below}
-            </View>
+            <PlayerFrame
+              stage={stage}
+              onExpand={props.onExpand}
+              onClose={props.onClose}
+              mini={props.mini ?? false}
+              id={id()}
+              video={targetVideo()}
+              likes={likes()}
+              channelKey={key()}
+              title={title()}
+              channel={channel()}
+              failed
+              picture={
+                <UpcomingCard
+                  thumbnail={thumbnail()}
+                  start={targetVideo()?.starts ?? startNamed() ?? undefined}
+                  mini={props.mini}
+                  onRetry={() => playable.refetch()}
+                />
+              }
+            >
+              <If when={!props.mini}>{below}</If>
+            </PlayerFrame>
           </If>
         </If>
       </View>
@@ -1350,10 +1396,14 @@ function PlayerFrame(props: {
   likes?: number | null;
   channelKey: string;
   onNext?: () => void;
+  /** What the mini player's buttons do. */
+  onExpand?: () => void;
+  onClose?: () => void;
   picture: JSX.Element;
   children?: JSX.Element;
 }) {
   const box = signal({width: 0, height: 0});
+  const bar = () => props.mini && isPhone();
   const framed = () => !props.mini && framedNow();
   const filled = () => !props.mini && (tv() || playerLayout() === 'fill');
   effect(() => {
@@ -1363,7 +1413,11 @@ function PlayerFrame(props: {
     pictureSize(box(), framed(), filled() || props.mini ? 0 : skinFrameInset());
   return (
     <View
-      style={{flex: 1}}
+      style={
+        bar()
+          ? {flex: 1, flexDirection: 'row', alignItems: 'center'}
+          : {flex: 1}
+      }
       onLayout={e =>
         box.set({width: e.bounds.size.width, height: e.bounds.size.height})
       }
@@ -1373,7 +1427,7 @@ function PlayerFrame(props: {
       </If>
       <SkinUnderPicture
         on={!props.mini && !filled()}
-        fill={props.mini || filled()}
+        fill={filled() || (props.mini && !bar())}
         width={framed() ? size().width : undefined}
         title={props.title}
         channel={props.channel}
@@ -1391,18 +1445,33 @@ function PlayerFrame(props: {
           class={framedCorners(framed())}
           style={{
             ...props.stage.style(),
-            ...(props.mini || filled()
-              ? {flex: 1}
-              : framed()
-                ? {...size(), alignSelf: 'center', overflow: 'hidden'}
-                : {height: size().height, overflow: 'hidden'}),
+            ...(bar()
+              ? MINI_BAR_PICTURE
+              : props.mini || filled()
+                ? {flex: 1, overflow: 'hidden'}
+                : framed()
+                  ? {...size(), alignSelf: 'center', overflow: 'hidden'}
+                  : {height: size().height, overflow: 'hidden'}),
             backgroundColor: tint('video'),
             alignItems: 'center',
             justifyContent: 'center',
           }}
+          onPress={props.mini ? () => props.onExpand?.() : undefined}
         >
           {props.picture}
-          <If when={!props.mini}>
+          <If
+            when={!props.mini}
+            else={
+              <If when={!bar()}>
+                <MiniControls
+                  shown
+                  title={props.title}
+                  onExpand={() => props.onExpand?.()}
+                  onClose={() => props.onClose?.()}
+                />
+              </If>
+            }
+          >
             <WaitingBars
               id={props.id}
               video={props.video}
@@ -1419,6 +1488,14 @@ function PlayerFrame(props: {
           </If>
         </View>
       </SkinUnderPicture>
+      <If when={bar()}>
+        <MiniBar
+          title={props.title}
+          channel={props.channel}
+          onExpand={() => props.onExpand?.()}
+          onClose={() => props.onClose?.()}
+        />
+      </If>
       <If when={!filled()}>{props.children}</If>
     </View>
   );
@@ -1510,12 +1587,17 @@ function Playing(props: {
   let started = '';
   // The id changes before the answer for it is there: the video before
   // plays on meanwhile, so the key moves with the source.
-  let keyed = {source: -1, key: ''};
+  let keyed = {source: -1, id: '', key: ''};
   const videoKey = () => {
     const {source} = props.playable;
-    if (source !== keyed.source) keyed = {source, key: props.id || `${source}`};
+    if (source !== keyed.source) {
+      const id = props.id;
+      keyed = {source, id, key: id || `${source}`};
+    }
     return keyed.key;
   };
+  /** The video of the source the player holds; empty for a local file. */
+  const sourceId = () => (videoKey(), keyed.id);
   const shown = signal(true);
   /** The progress as the bars draw it. It stands still while they are
    * hidden: each tick would lay their views out again behind the picture,
@@ -1584,6 +1666,13 @@ function Playing(props: {
     parts: [],
   });
   let skippedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The first figures, asked for a moment after a source starts. */
+  let firstStats: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => {
+    clearTimeout(hideTimer);
+    clearTimeout(skippedTimer);
+    clearTimeout(firstStats);
+  });
   /** Settings' SponsorBlock: asks which parts are marked; the player skips
    * them as it reaches them and the seek bar draws them. */
   function loadSkips() {
@@ -1643,10 +1732,11 @@ function Playing(props: {
    * on each start. */
   const startedFor = signal<number | null>(null);
   flyBullets({
-    id: props.id,
+    id: sourceId,
     feed: props.chat,
     chat: () => props.hasChat,
-    seconds: length,
+    // The new source's length: [length] may still be the video's before.
+    seconds: () => props.playable.seconds ?? length(),
     ready: startedFor,
     command: (name, args) => player?.command(name, args),
   });
@@ -2968,7 +3058,7 @@ function Playing(props: {
   const pictureWidth = () => pictureSize(box(), framed(), inset()).width;
   const pictureStyle = () =>
     bar()
-      ? {width: ((MINI_BAR - 2) * 16) / 9, height: MINI_BAR - 2, marginTop: 2}
+      ? MINI_BAR_PICTURE
       : filling() || props.mini
         ? {flex: 1}
         : framed()
@@ -3296,7 +3386,11 @@ function Playing(props: {
                 startedFor.set(props.playable.source);
                 openedAt = Date.now();
                 PictureHealth.reset();
-                setTimeout(() => player?.command('stats', {}), 500);
+                clearTimeout(firstStats);
+                firstStats = setTimeout(
+                  () => player?.command('stats', {}),
+                  500,
+                );
               }
               // Settings' "Lights off while playing".
               if (
@@ -3598,6 +3692,7 @@ function Playing(props: {
                   color: tint('on-video'),
                   fontSize: type.body,
                   textShadow: [{x: 0, y: 0, blur: 4, color: tint('video')}],
+                  ...shadowRoom(4),
                 }}
               >
                 {tr('Translating subtitles…')}
@@ -3710,15 +3805,17 @@ function Playing(props: {
               <If when={props.mini && !bar()}>
                 <MiniControls
                   shown={shown()}
-                  playing={playing()}
                   title={props.title}
-                  onToggle={() => (toggle(), showBars())}
                   onExpand={props.onExpand}
                   onClose={props.onClose}
-                  position={drawn().position}
-                  buffered={drawn().buffered}
-                  length={length()}
-                  onSeek={s => (seek(s), showBars())}
+                  player={{
+                    playing: playing(),
+                    position: drawn().position,
+                    buffered: drawn().buffered,
+                    length: length(),
+                    onToggle: () => (toggle(), showBars()),
+                    onSeek: s => (seek(s), showBars()),
+                  }}
                 />
                 <MiniLine played={length() > 0 ? position() / length() : 0} />
               </If>
@@ -3958,15 +4055,18 @@ function Playing(props: {
  * back to the watch page, play or pause, and close. */
 function MiniControls(props: {
   shown: boolean;
-  playing: boolean;
   title: string;
-  onToggle: () => void;
   onExpand: () => void;
   onClose: () => void;
-  position: number;
-  buffered: number;
-  length: number;
-  onSeek: (seconds: number) => void;
+  /** None while there is no video to play yet, or it failed. */
+  player?: {
+    playing: boolean;
+    position: number;
+    buffered: number;
+    length: number;
+    onToggle: () => void;
+    onSeek: (seconds: number) => void;
+  };
 }) {
   return (
     <View
@@ -4024,39 +4124,47 @@ function MiniControls(props: {
           onPress={props.onClose}
         />
       </View>
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          pointerEvents: 'box-none',
-        }}
-      >
-        <Button
-          label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
-          icon={props.playing ? 'pauseFill' : 'playFill'}
-          iconOnly
-          variant="disc"
-          width={52}
-          height={52}
-          iconSize={26}
-          onPress={props.onToggle}
-        />
-      </View>
-      <View
-        style={{
-          paddingHorizontal: space.md,
-          backgroundColor: tint('video', 0.7),
-        }}
-      >
-        <VideoSeekBar
-          label={tr('Playback progress')}
-          position={props.position}
-          buffered={props.buffered}
-          length={props.length}
-          onSeek={props.onSeek}
-        />
-      </View>
+      <If when={props.player}>
+        {player => (
+          <>
+            <View
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'box-none',
+              }}
+            >
+              <Button
+                label={
+                  player().playing ? tr('Pause (Space)') : tr('Play (Space)')
+                }
+                icon={player().playing ? 'pauseFill' : 'playFill'}
+                iconOnly
+                variant="disc"
+                width={52}
+                height={52}
+                iconSize={26}
+                onPress={player().onToggle}
+              />
+            </View>
+            <View
+              style={{
+                paddingHorizontal: space.md,
+                backgroundColor: tint('video', 0.7),
+              }}
+            >
+              <VideoSeekBar
+                label={tr('Playback progress')}
+                position={player().position}
+                buffered={player().buffered}
+                length={player().length}
+                onSeek={player().onSeek}
+              />
+            </View>
+          </>
+        )}
+      </If>
     </View>
   );
 }
@@ -4092,12 +4200,13 @@ function MiniLine(props: {played: number}) {
  * picture the title and channel, which open the watch page again, then
  * play or pause and close; how far it played as a line along the top. */
 function MiniBar(props: {
-  playing: boolean;
+  playing?: boolean;
   title: string;
   channel: string;
   /** How far it played, 0 to 1. */
-  progress: number;
-  onToggle: () => void;
+  progress?: number;
+  /** None while there is no video to play yet, or it failed. */
+  onToggle?: () => void;
   onExpand: () => void;
   onClose: () => void;
 }) {
@@ -4122,7 +4231,7 @@ function MiniBar(props: {
           left: 0,
           top: 0,
           height: 2,
-          width: `${Math.min(1, Math.max(0, props.progress)) * 100}%`,
+          width: `${Math.min(1, Math.max(0, props.progress ?? 0)) * 100}%`,
         }}
       />
       <Pressable
@@ -4147,15 +4256,17 @@ function MiniBar(props: {
           </Text>
         </If>
       </Pressable>
-      <Button
-        label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
-        icon={props.playing ? 'pauseFill' : 'playFill'}
-        iconOnly
-        variant="ghost"
-        width={48}
-        iconSize={28}
-        onPress={props.onToggle}
-      />
+      <If when={props.onToggle}>
+        <Button
+          label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
+          icon={props.playing ? 'pauseFill' : 'playFill'}
+          iconOnly
+          variant="ghost"
+          width={48}
+          iconSize={28}
+          onPress={() => props.onToggle?.()}
+        />
+      </If>
       <Button
         label={tr('Close the mini player and stop playback')}
         icon="x"

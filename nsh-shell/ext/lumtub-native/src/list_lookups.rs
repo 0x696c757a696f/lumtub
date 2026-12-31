@@ -5,9 +5,10 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use lumtub_discover::list_lookups::{Gate, REFUSED_MOST, REST, Turn};
+use tokio::sync::Notify;
 
 use crate::cooldowns;
 
@@ -44,15 +45,37 @@ pub(crate) fn resting() -> bool {
 /// seconds, and a lookup started then stalls until it times out.
 static HIDDEN: AtomicBool = AtomicBool::new(false);
 
+/// Wakes the lookups waiting for the app to be looked at again.
+static SHOWN: Notify = Notify::const_new();
+
 pub(crate) fn hidden(on: bool) {
-    HIDDEN.store(on, Ordering::Relaxed);
+    set_hidden(on, &HIDDEN, &SHOWN);
+}
+
+fn set_hidden(on: bool, hidden: &AtomicBool, shown: &Notify) {
+    hidden.store(on, Ordering::SeqCst);
+    if !on {
+        shown.notify_waiters();
+    }
+}
+
+/// Waits while [hidden] is set, with no timer.
+async fn until_shown(hidden: &AtomicBool, shown: &Notify) {
+    loop {
+        // Made before the look: it is woken by a call between the two.
+        let woken = shown.notified();
+        if !hidden.load(Ordering::SeqCst) {
+            return;
+        }
+        woken.await;
+    }
 }
 
 /// Waits for a lookup's turn; false when none is to be asked for now.
 pub(crate) async fn turn() -> bool {
     while cooldowns::until(PAUSE).is_none() {
-        if HIDDEN.load(Ordering::Relaxed) {
-            tokio::time::sleep(Duration::from_millis(500)).await;
+        if HIDDEN.load(Ordering::SeqCst) {
+            until_shown(&HIDDEN, &SHOWN).await;
             continue;
         }
         let turn = gate().turn(Instant::now());
@@ -84,4 +107,23 @@ pub(crate) fn answered(bot: bool) {
         "YouTube took the lookups of {REFUSED_MOST} videos in a row for a bot's; lookups for lists rest {} minutes so playback is not refused too",
         REST.as_secs() / 60
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use std::pin::pin;
+    use std::task::{Context, Waker};
+
+    use super::*;
+
+    #[test]
+    fn a_hidden_app_waits_until_it_is_shown() {
+        let (hidden, shown) = (AtomicBool::new(true), Notify::new());
+        let mut context = Context::from_waker(Waker::noop());
+        // No runtime: a wait on a timer would panic here.
+        let mut waiting = pin!(until_shown(&hidden, &shown));
+        assert!(waiting.as_mut().poll(&mut context).is_pending());
+        set_hidden(false, &hidden, &shown);
+        assert!(waiting.as_mut().poll(&mut context).is_ready());
+    }
 }

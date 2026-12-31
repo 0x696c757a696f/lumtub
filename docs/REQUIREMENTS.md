@@ -254,7 +254,8 @@ value*) says why.
 - **MUST — every wait for an answer ends**, also one between two parts of
   Lumtub (a port, a channel, a child process), not only the request on the
   network. The limits are in the table of PERFORMANCE.md (20 s for a request
-  to YouTube, 60 s for a signed-in one). A read that runs once at a time
+  to YouTube, 60 s for a signed-in one). Only a wait for the user has none (a sign-in
+  page, a permission): it ends when that page closes. A read that runs once at a time
   lets the next one start after a failure too, so that one lost answer never
   blocks every later refresh. A test covers the read that fails and the one
   after it.

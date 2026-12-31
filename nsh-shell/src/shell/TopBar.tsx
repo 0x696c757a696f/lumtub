@@ -26,6 +26,7 @@ import {
   MenuHeading,
   Popover,
   Pressable,
+  shadowRoom,
   slopFor,
   space,
   skinRevision,
@@ -275,7 +276,11 @@ function Wordmark(props: {logo?: SkinLogo | null}) {
       </If>
       <Text
         class="text-foreground font-display"
-        style={{...look(logo()?.fill), textShadow: shadow()}}
+        style={{
+          ...look(logo()?.fill),
+          textShadow: shadow(),
+          ...shadowRoom(logo()?.glow ? 10 : 2),
+        }}
       >
         {name()}
       </Text>

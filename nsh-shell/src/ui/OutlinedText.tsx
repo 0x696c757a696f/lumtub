@@ -3,6 +3,7 @@
 // text under it, each with a sharp shadow: eight directions from four.
 import {Text, type TextStyle, View} from 'nsh';
 import {tint} from './colors';
+import {shadowRoom} from './shadow-room';
 
 export interface OutlinedTextProps {
   /** How wide the outline is, in points; 0 draws none. */
@@ -25,6 +26,7 @@ const COPIES = [
 
 export function OutlinedText(props: OutlinedTextProps) {
   const dark = () => tint('shadow', 0.9);
+  const room = () => (props.flat ? 0 : 7);
   return (
     <View>
       <If when={props.outline > 0}>
@@ -34,6 +36,8 @@ export function OutlinedText(props: OutlinedTextProps) {
               accessible={false}
               style={{
                 ...props.style,
+                ...shadowRoom(Math.ceil(props.outline)),
+                pointerEvents: 'none',
                 position: 'absolute',
                 left: copy().x * props.outline,
                 right: -copy().x * props.outline,
@@ -51,6 +55,10 @@ export function OutlinedText(props: OutlinedTextProps) {
       <Text
         style={{
           ...props.style,
+          ...shadowRoom(room()),
+          marginBottom: Number(props.style.marginBottom ?? 0) - room(),
+          // The room lies over the words beside it: the box takes the press.
+          pointerEvents: 'none',
           textShadow: props.flat
             ? 'none'
             : `0 1.5px 5px ${tint('shadow', 0.78)}`,

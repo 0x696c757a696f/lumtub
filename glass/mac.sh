@@ -34,8 +34,8 @@ P
   kill $app; sleep 3
 done
 # Every other skin's window buttons.
-for skin in afterglow aquarium azure bento brutal candlelight candy cassette chrome city clay desktop disc dunes dusk-hills falling-petals flourish handheld hexatron high-contrast holo homepage ink-bamboo lacquer linen livingroom meadow messenger metal mint night-voyage obsidian ocean onebit paper pine-soot pinstripe platinum player rice-paper rime sandstone scholar shelf silkwave silver sixteen softclub ; do
+for skin in chrome disc holo player candy metal obsidian hexatron messenger mint; do
   wear $skin; run 9
-  screencapture -x -R0,31,1024,674 out/all-$skin.png; sips -s format jpeg -s formatOptions 85 out/all-$skin.png --out out/all-$skin.jpg > /dev/null; rm -f out/all-$skin.png
+  screencapture -x -R0,31,1024,674 out/all-$skin.png; true
   kill $app; sleep 1
 done

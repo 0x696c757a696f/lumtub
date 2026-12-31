@@ -1,5 +1,6 @@
 import {Text, token} from 'nsh';
 import {fillOnly, icons, type IconName} from './icons';
+import {shadowRoom} from './shadow-room';
 import {plainSkin} from './Surface';
 
 /** The theme roles an icon is drawn in. */
@@ -72,6 +73,27 @@ export function Icon(props: IconProps) {
     props.fill ||
     props.name in fillOnly ||
     (!MARKS.has(props.name) && Number(token('icon-filled')) === 1);
+  // Without a shadow of its own the glyph takes the one round it (the glow
+  // of a see-through frame).
+  const shadow = () =>
+    plainSkin()
+      ? 'none'
+      : /^#\w{6}00$/.test(token('icon-shadow'))
+        ? undefined
+        : [
+            {
+              x: Number(token('icon-shadow-x')),
+              y: Number(token('icon-shadow-y')),
+              blur: Number(token('icon-shadow-blur')),
+              color: token('icon-shadow'),
+            },
+          ];
+  const room = () =>
+    Array.isArray(shadow())
+      ? Math.ceil(
+          Number(token('icon-shadow-blur')) + Number(token('icon-shadow-y')),
+        )
+      : 0;
   return (
     <Text
       accessible={false}
@@ -80,25 +102,13 @@ export function Icon(props: IconProps) {
         fontFamily: filled() ? 'Phosphor-Fill' : 'Phosphor',
         fontSize: size(),
         lineHeight: size(),
-        width: size(),
-        height: size(),
+        width: size() + 2 * room(),
+        height: size() + 2 * room(),
+        ...shadowRoom(room()),
         textAlign: 'center',
         pointerEvents: 'none',
         color: props.color ?? token(props.tone ?? 'foreground'),
-        // Without a shadow of its own the glyph takes the one round it (the
-        // glow of a see-through frame).
-        textShadow: plainSkin()
-          ? 'none'
-          : /^#\w{6}00$/.test(token('icon-shadow'))
-            ? undefined
-            : [
-                {
-                  x: Number(token('icon-shadow-x')),
-                  y: Number(token('icon-shadow-y')),
-                  blur: Number(token('icon-shadow-blur')),
-                  color: token('icon-shadow'),
-                },
-              ],
+        textShadow: shadow(),
       }}
     >
       {String.fromCodePoint(code())}

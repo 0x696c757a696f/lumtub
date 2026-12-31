@@ -251,6 +251,7 @@ import {
   Notice,
   Pressable,
   ProgressBar,
+  shadowRoom,
   space,
   Spinner,
   tint,
@@ -3691,6 +3692,7 @@ function Playing(props: {
                   color: tint('on-video'),
                   fontSize: type.body,
                   textShadow: [{x: 0, y: 0, blur: 4, color: tint('video')}],
+                  ...shadowRoom(4),
                 }}
               >
                 {tr('Translating subtitles…')}

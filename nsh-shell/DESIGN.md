@@ -31,7 +31,8 @@ embedded at build time and converted on request (`Skins.theme`).
 - **Small component interfaces.** At most eight props; appearance only
   through `variant` and `size`; booleans only for states (`disabled`, `busy`).
 - **Flat controls**, as the Flutter app's theme (lib/ui/theme.dart): no
-  button, chip or menu casts a shadow. A button keeps the skin's fill and
+  button, chip or menu casts a shadow, but for the menus of a glass skin
+  (see "Liquid Glass"). A button keeps the skin's fill and
   border; a skin that draws no `primaryButton` gets the text colour filled.
   Chips are a hairline on `card`, the chosen one on the skin's
   `navSelected` colour (the text colour filled without one). `Chips
@@ -47,6 +48,8 @@ segmented` joins them into one control, the chosen part on `selected`.
   control takes a 48-point place (Material's, as the Flutter app): icon buttons
   are 48 with a 24-point icon (a player's keep the size they give), and worded
   buttons and chips keep their drawn height with a margin over and under.
+  A control that is off gives its `hitSlop` up: NSH's hit test does not look
+  at `disabled`, so it would take the presses meant for the one beside it.
 - **Hover only with a pointer**, through `hover:` classes; keyboard focus
   shows as a ring (`focus-visible:`).
 - **Reduced motion.** `duration()` gives 0 and transitions turn off
@@ -54,6 +57,46 @@ segmented` joins them into one control, the chosen part on `selected`.
 - **A gallery** (ctrl+shift+g) shows every component in each state, and
   `review/shots.test.tsx` takes its pictures in light and dark, Mint and
   another skin.
+
+## Liquid Glass
+
+`src/ui/liquid.ts` is the only place that asks for `glassEffect`.
+
+- **Where**: under a glass skin's (`window.glass`) small floating parts,
+  the menus and a phone's bottom bar. Never under a page, a pane, a card or
+  a bar of the window: a glass that size costs frames while it scrolls.
+- **When**: iOS and macOS 26, Android 13 and later. Elsewhere, in Low
+  resource mode and with Reduce Transparency the part keeps its plain look,
+  which is designed first and never depends on the glass.
+- **Colour** goes in `glassTintColor`, over a transparent background. In a
+  popup on macOS it is painted as `backgroundColor`: the system drops the
+  tint and the rim in a window without the keyboard's focus.
+- **Edge**: Apple's glass brings its own. A popup on macOS and all glass on
+  Android get one hairline and one soft shadow, and in the dark a light
+  line inside. Never a border as well.
+- Words on it keep 4.5:1 over what may lie behind (`TINT`).
+
+It is not Window transparency
+([docs/specs/window-glass.md](../docs/specs/window-glass.md)), which shows
+the desktop through the whole window.
+
+## Edges, shadows and what lies behind
+
+- **A bar's surface goes from edge to edge.** `WindowBars.tsx` paints it
+  round NSH's `WindowTitleBar`, not inside: on macOS that keeps the left
+  end free for the system's buttons, and a surface inside it leaves an
+  unpainted block there.
+- **A text with a glow or a soft shadow takes `shadowRoom(reach)`**
+  (`src/ui/shadow-room.ts`): macOS cuts a text at its box, and the glow
+  would end in a square. The room is padding taken back by the margin, so
+  nothing moves; where it lies over a neighbour that is pressed, the text
+  has `pointerEvents: 'none'`.
+- **A pixel face has one weight** (`displayWeight`): made bolder, its pixels
+  run together.
+- **A change of this kind is looked at in every skin it reaches, on the
+  system it is for**: glows, title bars and popups come out differently on
+  each, and a headless run or a picture from Linux does not show the
+  Mac's fault.
 
 ## Motion inventory
 
@@ -74,7 +117,7 @@ none while the system or Settings asks for less motion.
 | Material's bottom bar and rail (`ui/Glide.tsx`; Flutter `SelectionGlide`)            | Another page chosen                                                                               | One pill travels, its leading edge first, a little thinner while stretched, 420 ms touch or 300 ms desktop. Skins that draw their own rail or tabs have none, as Flutter's                                                                                                                                                                                                                                | Moves at once                                |
 | Watch page tab labels                                                                | Swiped or tapped                                                                                  | Colours blend with the underline's place                                                                                                                                                                                                                                                                                                                                                                  | Instant                                      |
 | Video grid, play queue (`app/reflow.ts`; Flutter `ReflowArea`)                       | A video removed or dismissed                                                                      | Cards slide to their new places, across rows too, 320 ms `easeInOutCubic`; new ones fade in                                                                                                                                                                                                                                                                                                               | Instant                                      |
-| Back swipe (iOS)                                                                     | A drag from the start edge                                                                        | Over a pushed page only it follows the finger, the page before moving from a third behind; let go past a third of the width or 700 pt/s it goes the rest in 350 ms. Over a shell page the whole window follows, or an arrow does while a video shows (`shell/EdgeSwipe.tsx`). Else it returns in 220 ms                                                                                                   | Returns at once                              |
+| Back swipe (iOS)                                                                     | A drag from the start edge                                                                        | Over a pushed page only it follows the finger, the page before moving from a third behind; let go past a third of the width or 700 pt/s it goes the rest as fast as the finger did, in 100 to 350 ms; flicked back (200 pt/s) it stays. Over a shell page the whole window follows, or an arrow does while a video shows (`shell/EdgeSwipe.tsx`). Else it returns in 220 ms                               | Returns at once                              |
 | Dialogs (`ui/Modal.tsx`)                                                             | Opened and closed                                                                                 | Grows from 0.8 about the press just made (`app/tap-origin.ts`), else from 0.94 in place, 340 ms touch or 230 ms desktop `Ease.curve`; draws back and fades in 150 ms ease-in on Escape, back, a press beside it and its Cancel, Close, Done and OK buttons (`dismiss`), and when its caller turns `open` off. A dialog taken away by any other action (Save, a chosen row) only takes the platform's fade | Fade only                                    |
 | Watch page tabs (touch)                                                              | Swiped or tapped                                                                                  | The pages and the underline follow the finger and settle on the `PageScrollPhysics` spring; a tapped tab 300 ms `Curves.ease` (`ui/SwipePager.tsx`)                                                                                                                                                                                                                                                       | Instant settle                               |
 | Video cards                                                                          | Hover                                                                                             | Thumbnail grows, `transition-transform duration-200`                                                                                                                                                                                                                                                                                                                                                      | Instant                                      |

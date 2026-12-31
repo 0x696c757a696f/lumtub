@@ -17,7 +17,9 @@ both brightnesses; it is not a skin. Every word on the window stays as
 readable as without it, at every setting.
 
 It is not the skins' own glass look (the 玻璃 slider on some skins),
-which only lets the skin's own background show through its bars.
+which only lets the skin's own background show through its bars, nor
+the Liquid Glass of a glass skin's menus and phone bottom bar
+([nsh-shell/DESIGN.md](../../nsh-shell/DESIGN.md), "Liquid Glass").
 
 ## Settings
 

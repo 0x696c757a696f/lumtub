@@ -17,6 +17,7 @@ export {Icon, type IconTone} from './Icon';
 export type {IconName} from './icons';
 export {Notice} from './Notice';
 export {SearchField} from './SearchField';
+export {shadowRoom} from './shadow-room';
 export {SeekBar} from './SeekBar';
 export {ValueSlider} from './ValueSlider';
 export {PickMenu, type PickerItem} from './Picker';

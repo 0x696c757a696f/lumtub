@@ -5843,6 +5843,28 @@ test('a control that is off leaves the presses beside it alone', async () => {
   }
 });
 
+test('a glow has room round its text and moves nothing', async () => {
+  const words = await open('./review/glow-app.tsx', phone);
+  const [box, text, after] = ['id:box', 'text:Glowing', 'id:after'].map(
+    name => words.layout(name)!,
+  );
+  expect(box.x).toBe(48);
+  expect(after.x).toBe(box.x + box.width);
+  expect(box.height).toBe(30);
+  expect(text.x).toBe(box.x - 7);
+  expect(text.width).toBe(box.width + 14);
+
+  // Aurora's icons glow 6 points far, Mint's have no shadow.
+  const icon = async (skin: string) => {
+    const app = await open('./App.tsx', {...phone, storage: {skin}});
+    await app.waitFor('text:\u{e270} >> nth=0');
+    return app.layout('text:\u{e270} >> nth=0')!;
+  };
+  const [glowing, plain] = [await icon('aurora'), await icon('mint')];
+  expect(glowing.width).toBe(plain.width + 12);
+  expect(glowing.height).toBe(plain.height + 12);
+});
+
 test("Android's back leaves the watch page and the tabs still swipe", async () => {
   const app = await watching('android');
   await app.drag('id:swipe-pager', {x: -250, y: 0});

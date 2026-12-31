@@ -29,6 +29,7 @@ import {
   onGlass,
   onPage,
   Pressable,
+  shadowRoom,
   space,
   StateChip,
   Thumbnail,
@@ -145,6 +146,7 @@ function SceneLine(props: {card: BookCard; shown: boolean; size: number}) {
     fontWeight: '600' as const,
     textAlign: 'center' as const,
     textShadow: `0 1px 4px ${tint('shadow')}`,
+    ...shadowRoom(5),
   });
   return (
     <View style={{alignItems: 'center', gap: 2}}>
@@ -762,6 +764,7 @@ function WideScene(props: SceneProps) {
             textAlign: 'center',
             numberOfLines: 2,
             textShadow: `0 0 3px ${tint('shadow')}`,
+            ...shadowRoom(3),
           }}
         >
           {status(props)}

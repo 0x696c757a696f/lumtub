@@ -1,8 +1,4 @@
 name: Glass pictures
-on:
-  push:
-    branches:
-    - claude/glass-pictures-*
 permissions:
   contents: read
 env:
@@ -79,79 +75,6 @@ jobs:
         overwrite: true
         path: nsh-shell/dist/Lumtub-*android*.apk
         retention-days: 14
-  mac-build:
-    name: mac build
-    strategy:
-      matrix:
-        cpu:
-        - arm64
-    runs-on: macos-15-intel
-    timeout-minutes: 150
-    env:
-      APP_ID: io.github.lumtub.lumtub
-      CARGO_INCREMENTAL: '0'
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        persist-credentials: false
-    - name: Xcode and Swift
-      run: 'xcodebuild -version
-
-        swift --version
-
-        '
-    - name: Cargo fork
-      run: nsh-shell/ci/cargo-fork.sh
-    - name: NSH source
-      run: nsh-shell/fetch-nsh.sh
-    - name: Restore the nsh CLI
-      id: cli
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-      with:
-        path: 'nsh-shell/.nsh-src/target/release/nsh
-
-          nsh-shell/.nsh-src/target/release/.cargo-lock
-
-          '
-        key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-*.patch') }}
-    - name: Build the nsh CLI
-      if: steps.cli.outputs.cache-hit != 'true'
-      run: nsh-shell/fetch-nsh.sh --cli
-    - name: Rust targets
-      run: 'rustup target add aarch64-apple-darwin x86_64-apple-darwin
-
-        echo "$PWD/nsh-shell/.nsh-src/target/release" >> "$GITHUB_PATH"
-
-        '
-    - name: Read the pinned downloads
-      run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
-    - name: libmpv for macOS
-      run: nsh-shell/ci/macos-libmpv.sh "$RUNNER_TEMP/libmpv"
-    - name: Package version
-      run: 'base=$(sed -n ''s/^  "version": *"\([0-9][0-9.]*\)".*/\1/p'' nsh-shell/nsh.json)
-
-        version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
-
-        [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
-
-        echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
-
-        echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
-
-        '
-    - name: Package
-      working-directory: nsh-shell
-      env:
-        LUMTUB_PACKAGE: ${{ env.TEST }}macos
-        CPU: ${{ matrix.cpu }}
-      run: "arch=${CPU/x64/x86_64}\nnsh package --target macos --arch \"$arch\" --id \"$APP_ID\" --out dist\nsystem=nsh-macos\n[ -n \"$TEST\" ] || system=macos14\nci/macos-package.sh dist/Lumtub.app \"$RUNNER_TEMP/libmpv/Mpv.framework\" \\\n  \"$PWD/dist/Lumtub_${LUMTUB_VERSION}_$system-$CPU.dmg\" \"$arch\"\n"
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-      with:
-        name: Lumtub-nsh-macos-${{ matrix.cpu }}-dmg
-        path: nsh-shell/dist/Lumtub_*-${{ matrix.cpu }}.dmg
-        if-no-files-found: error
-        overwrite: true
-        retention-days: 14
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -185,21 +108,7 @@ jobs:
     permissions:
       contents: write
       actions: read
-  mac:
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-      with:
-        name: Lumtub-nsh-macos-arm64-dmg
-        path: dist
-    - run: bash glass/mac.sh dist/*.dmg
-    - run: bash glass/push.sh mac
-      if: always()
-      env:
-        GH_TOKEN: ${{ github.token }}
-    needs: mac-build
-    permissions:
-      contents: write
-      actions: read
+on:
+  push:
+    branches:
+    - claude/glass-pictures-*

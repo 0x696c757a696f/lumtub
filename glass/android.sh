@@ -19,7 +19,8 @@ P
 )
   [ -n "$at" ] && adb shell input tap $at
 }
-for skin in aero aurora prism; do
+for skin in aero aurora prism messenger aquarium azure city dunes meadow ocean afterglow; do
+  case $skin in messenger|ocean|city) night=yes;; *) night=no;; esac; adb shell cmd uimode night $night
   adb shell am force-stop $package; sleep 2
   adb pull "$dir" store > /dev/null
   python3 - "$skin" <<'P'
@@ -37,6 +38,7 @@ P
   rm -rf store
   start 25
   adb exec-out screencap -p > out/$skin-home.png
+  case $skin in aero|aurora|messenger|ocean) ;; *) continue;; esac
   tap 设置; sleep 3
   adb exec-out screencap -p > out/$skin-settings.png
   tap 播放设置; sleep 3
@@ -44,4 +46,4 @@ P
   adb exec-out screencap -p > out/$skin-menu.png
   cp ui.xml out/$skin.xml
 done
-adb logcat -d | grep -E ' nsh *:' | grep -i "error\|warn\|glass" | tail -30 > out/log.txt
+adb logcat -d | grep -E ' nsh *:' | grep -i "error\|warn\|glass" | tail -30 > out/log.txt || true

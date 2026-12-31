@@ -35,7 +35,7 @@ export function OnOff(props: {
           class="rounded-full focus-visible:ring-2 focus-visible:ring-ring"
           // Material's 52 by 32 track with a white thumb of one size (24),
           // pressable as far as a finger needs.
-          hitSlop={fingers() ? slopFor(32) : undefined}
+          hitSlop={fingers() && !props.disabled ? slopFor(32) : undefined}
           checked={props.checked}
           disabled={props.disabled}
           accessibilityLabel={props.inRow ? undefined : props.label}

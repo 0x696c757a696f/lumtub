@@ -49,7 +49,7 @@ export function popupSurface(size: string): string {
 
 /** Over that surface's own look: Liquid Glass in a glass skin where the
  * system draws it. */
-export const popupGlass = () => (liquidGlass() ? liquidStyle() : {});
+export const popupGlass = () => (liquidGlass() ? liquidStyle(true) : {});
 
 /** A popup coming out of its anchor and going (`PopupMenuButton`: it
  * grows from the corner over its button as it fades in, and only fades

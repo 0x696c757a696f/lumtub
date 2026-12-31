@@ -19,6 +19,23 @@ import {motionReduced} from '../ui/tokens';
 export const BACK_EDGE = 20;
 /** Letting go faster than this goes back, in points a second. */
 const FLICK = 700;
+/** Going back this fast as it is let go takes the swipe back. */
+const FLICK_BACK = 200;
+/** The quickest the page finishes its way, in milliseconds. */
+const QUICKEST = 100;
+/** `EASE_OUT`'s speed at its start, in ways per duration. */
+const START_SPEED = 1 / 0.58;
+/** How long the page takes over the [way] left, so it goes on as fast as the
+ * finger did ([speed], points a second), and at [most]. */
+export const lasting = (way: number, speed: number, most: number) =>
+  speed > 0
+    ? Math.min(most, Math.max(QUICKEST, (START_SPEED * way * 1000) / speed))
+    : most;
+
+/** Whether letting go [way] points in, at [speed] toward the end side, goes
+ * back; [far] is as far as a slow one has to come. */
+export const goesBack = (way: number, speed: number, far: number) =>
+  speed > FLICK || (way > far && speed > -FLICK_BACK);
 /** The back arrow's size, where the page stays put. */
 const ARROW = 44;
 
@@ -26,7 +43,8 @@ const ARROW = 44;
  * `EdgeSwipeBack`; Android has its own back gesture). The page follows the
  * finger. Where [follows] says no (a video shows, which is a native view)
  * the page stays put and a back arrow comes in from the edge instead.
- * Letting go a third of the way across, or flicking, goes back. */
+ * Letting go a third of the way across, or flicking, goes back; flicking
+ * the other way stays. */
 export function EdgeSwipe(props: {
   follows: () => boolean;
   children?: JSX.Element;
@@ -53,17 +71,20 @@ export function EdgeSwipe(props: {
       inputRange: rtl() ? [-10000, 0] : [0, 10000],
       outputRange: rtl() ? [-10000, 0] : [0, 10000],
     });
-  const settle = () => {
+  const settle = (way: number, speed: number) => {
     if (motionReduced()) {
       x.set(0);
       stop();
     } else
       void x
-        .timing(0, {duration: TIMES.backSettle, easing: EASE_OUT})
+        .timing(0, {
+          duration: lasting(way, -speed, TIMES.backSettle),
+          easing: EASE_OUT,
+        })
         .then(({finished}) => finished && stop());
   };
   /** Goes back; over a pushed page once it has gone the rest of the way. */
-  const leave = () => {
+  const leave = (way: number, speed: number) => {
     const gone = () => {
       // The page before is in place first, then nothing moves any more.
       back();
@@ -75,13 +96,15 @@ export function EdgeSwipe(props: {
       x.set(0);
       back();
       stop();
-    } else
+    } else {
+      const {width} = windowSize();
       void x
-        .timing(windowSize().width * (rtl() ? -1 : 1), {
-          duration: TIMES.swipeAway,
+        .timing(rtl() ? -width : width, {
+          duration: lasting(width - way, speed, TIMES.swipeAway),
           easing: EASE_OUT,
         })
         .then(gone);
+    }
   };
   return (
     <View
@@ -106,12 +129,10 @@ export function EdgeSwipe(props: {
         active()
           ? e => {
               swiping.set(false);
-              if (
-                toward(e.translation.x) > far() ||
-                toward(e.velocity.x) > FLICK
-              ) {
-                leave();
-              } else settle();
+              const way = Math.max(0, toward(e.translation.x));
+              const speed = toward(e.velocity.x);
+              if (goesBack(way, speed, far())) leave(way, speed);
+              else settle(way, speed);
             }
           : undefined
       }

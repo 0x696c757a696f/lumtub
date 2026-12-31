@@ -1,8 +1,8 @@
 {
   "name": "Lumtub",
   "id": "io.github.lumtub.nsh",
-  "version": "0.3.3",
-  "build": 303,
+  "version": "0.3.4",
+  "build": 304,
   "dependencies": {
     "lumtub-native": {
       "path": "ext/lumtub-native"

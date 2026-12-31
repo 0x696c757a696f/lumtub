@@ -89,7 +89,9 @@ mod gpu;
 mod groups;
 mod home;
 mod home_feed;
-#[cfg(target_os = "ios")]
+// On Linux its tests alone use it.
+#[cfg(any(target_os = "ios", all(test, target_os = "linux")))]
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 mod ios_python;
 #[cfg(target_os = "ios")]
 mod ios_sign_in_sheet;
@@ -181,6 +183,7 @@ mod player_windows;
 mod playlists;
 mod po_token;
 mod portrait;
+mod ports;
 mod power;
 mod preferences;
 mod proxy;

@@ -14,6 +14,10 @@ pub struct CjkPack {
     pub id: &'static str,
     /// The family inside its font.
     pub family: &'static str,
+    /// Its font: one of a single weight, since libass knows a variable font
+    /// by its lightest weight's name ("Noto Sans TC Thin") alone and draws
+    /// boxes for [CjkPack::family]. Packs before 2.004.1 held those.
+    pub file: &'static str,
     /// fontconfig's name of the language.
     pub fontconfig: &'static str,
 }
@@ -23,18 +27,21 @@ pub const CJK: [CjkPack; 3] = [
         form: "ja",
         id: "fonts-noto-sans-jp",
         family: "Noto Sans JP",
+        file: "NotoSansJP-Regular.otf",
         fontconfig: "ja",
     },
     CjkPack {
         form: "ko",
         id: "fonts-noto-sans-kr",
         family: "Noto Sans KR",
+        file: "NotoSansKR-Regular.otf",
         fontconfig: "ko",
     },
     CjkPack {
         form: "zh-Hant",
         id: "fonts-noto-sans-tc",
         family: "Noto Sans TC",
+        file: "NotoSansTC-Regular.otf",
         fontconfig: "zh-tw",
     },
 ];

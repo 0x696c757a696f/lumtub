@@ -1019,6 +1019,53 @@ test('For you kept from the last launch shows whole rows, one Shuffle button, an
   expect(app.shows('text:Kept 0')).toBe(true);
 });
 
+for (const platform of ['ios', 'android'] as const) {
+  test(`pulling Home down on ${platform} reads For you, and again after a read that failed`, async () => {
+    const videos = Array.from({length: 24}, (_, i) => ({
+      ...keptVideo,
+      id: `pull0000${String(i).padStart(3, '0')}`,
+      kind: 'video',
+      title: `Kept ${i}`,
+      members: false,
+    }));
+    let reads = 0;
+    const app = await open('./App.tsx', {
+      platform,
+      width: 430,
+      height: 932,
+      storage: {
+        history: JSON.stringify([{video: keptVideo, at: 1}]),
+        forYou: JSON.stringify({
+          shownAt: Date.now() - 60_000,
+          videos,
+          reasons: videos.map(() => ''),
+        }),
+      },
+      modules: {
+        'lumtub-native': {
+          'HomeFeed.gather': async () => {
+            reads += 1;
+            if (reads === 1) throw new Error('No answer');
+            const title = `Fresh ${reads}`;
+            return {
+              videos: videos.map((v, i) => ({...v, title: `${title} ${i}`})),
+              reasons: videos.map(() => ''),
+              seenFrom: '',
+              canGrow: false,
+            };
+          },
+        },
+      },
+    });
+    await app.waitFor('text:Kept 0');
+    await app.drag('text:Kept 0', {x: 0, y: 400});
+    await app.waitUntil(() => reads === 1);
+    await app.waitUntil(() => app.enabled('label:Shuffle'));
+    await app.drag('text:Kept 0', {x: 0, y: 400});
+    await app.waitFor('text:Fresh 2 0');
+  });
+}
+
 test("a card says how long ago in YouTube's own words where only those say it", async () => {
   // Related videos of a watch page asked in Chinese: no day is read from
   // "2年前".

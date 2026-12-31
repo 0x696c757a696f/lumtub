@@ -335,8 +335,9 @@ fn detail_params(html: &str) -> Option<&str> {
 /// The first page of post [id]'s comments as the website loads it signed
 /// in; none when that gives nothing.
 async fn signed_post(id: &str, newest: bool, language: &str) -> Option<CommentPage> {
-    let mut ask =
-        lumtub_net::http::client().get(format!("https://www.youtube.com/post/{id}?hl=en"));
+    let mut ask = lumtub_net::http::client()
+        .get(format!("https://www.youtube.com/post/{id}?hl=en"))
+        .timeout(crate::youtube::ANSWER_LIMIT);
     for (key, value) in crate::youtube::web_headers() {
         ask = ask.header(key, value);
     }

@@ -383,6 +383,11 @@ pub(crate) async fn innertube(
         .inspect_err(|e| crate::app_warn!("YouTube {name} failed: {}", plain(e)))
 }
 
+/// How long YouTube may take for a whole answer, as signed in
+/// (web_account.rs): a connection that died in the background would
+/// otherwise hold a page for minutes.
+pub(crate) const ANSWER_LIMIT: Duration = Duration::from_secs(20);
+
 /// As [innertube], without a line in the log when it fails: for lookups
 /// that fail one after another while offline.
 pub(crate) async fn post_innertube(
@@ -395,6 +400,7 @@ pub(crate) async fn post_innertube(
             "https://www.youtube.com/youtubei/v1/{name}?prettyPrint=false"
         ))
         .header("Content-Type", "application/json")
+        .timeout(ANSWER_LIMIT)
         .body(body.to_string());
     for (key, value) in headers {
         request = request.header(key.as_str(), value.as_str());
@@ -1388,6 +1394,7 @@ impl YouTube {
                             "https://www.youtube.com/feeds/videos.xml?channel_id={id}"
                         ))
                         .header("User-Agent", search::USER_AGENT)
+                        .timeout(ANSWER_LIMIT)
                         .send()
                         .await
                         .ok()?;
@@ -1527,8 +1534,9 @@ impl YouTube {
         }
         let language = short_tag(language);
         on_core(async move {
-            let mut request =
-                http::client().get(format!("https://www.youtube.com/post/{id}?hl=en"));
+            let mut request = http::client()
+                .get(format!("https://www.youtube.com/post/{id}?hl=en"))
+                .timeout(ANSWER_LIMIT);
             for (key, value) in web_headers() {
                 request = request.header(key, value);
             }

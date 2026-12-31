@@ -359,19 +359,20 @@ fn stack_of<'a>(dump: &'a [u8], threads: &[u8], thread_id: u32) -> Option<(u64, 
 /// into a module, up to [MAX_FRAMES]: return addresses, with some stale
 /// ones among them, as no unwind data is at hand.
 fn scan((start, stack): (u64, &[u8]), sp: u64, modules: &[Module], frames: &mut Vec<u64>) {
-    let Some(from) = sp.checked_sub(start).and_then(|d| usize::try_from(d).ok()) else {
+    let Some(above) = sp
+        .checked_sub(start)
+        .and_then(|from| stack.get(usize::try_from(from).ok()?..))
+    else {
         return;
     };
-    let end = stack.len().min(from.saturating_add(MAX_STACK_SCAN));
-    let mut at = from;
-    while at + 8 <= end && frames.len() < MAX_FRAMES {
-        if let Some(value) = u64_at(stack, at)
-            && module_of(value, modules).is_some()
-            && frames.last() != Some(&value)
-        {
+    for bytes in above.as_chunks::<8>().0.iter().take(MAX_STACK_SCAN / 8) {
+        if frames.len() >= MAX_FRAMES {
+            break;
+        }
+        let value = u64::from_le_bytes(*bytes);
+        if module_of(value, modules).is_some() && frames.last() != Some(&value) {
             frames.push(value);
         }
-        at += 8;
     }
 }
 
@@ -534,6 +535,21 @@ mod tests {
             }
         }
         assert_eq!(summarize(b"not a dump at all"), None);
+    }
+
+    #[test]
+    fn a_stack_pointer_outside_the_stack_finds_nothing() {
+        let modules = [Module {
+            base: 0,
+            size: u64::MAX,
+            name: "any".to_string(),
+            stamp: 0,
+        }];
+        for sp in [0, 2, 3 + 17, u64::MAX - 1, u64::MAX] {
+            let mut frames = Vec::new();
+            scan((3, &[1; 16]), sp, &modules, &mut frames);
+            assert!(frames.is_empty(), "{sp:#x}");
+        }
     }
 
     #[test]

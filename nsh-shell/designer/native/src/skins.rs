@@ -62,10 +62,10 @@ fn side_of(dark: bool) -> Option<Value> {
             return Some(side.clone());
         }
         let skin = open.skin.as_ref()?;
+        // A skin that names no brightness is a light one.
         let mode = match skin.get("brightness").and_then(Value::as_str) {
-            Some("light") => "light",
             Some("dark") => "dark",
-            _ if dark => "dark",
+            Some("auto") if dark => "dark",
             _ => "light",
         };
         let side = skin_tsx::side(skin, device(), mode);
@@ -193,9 +193,9 @@ impl Skins {
         }
         let skin = skin_tsx::read(&text)?;
         let sides = match skin.get("brightness").and_then(Value::as_str) {
-            Some("light") => "light",
+            Some("auto") => "both",
             Some("dark") => "dark",
-            _ => "both",
+            _ => "light",
         };
         let mut named = Vec::new();
         images(&skin, &mut named);

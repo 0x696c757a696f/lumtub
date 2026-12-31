@@ -146,6 +146,13 @@ impl Port {
         self.0
     }
 
+    /// Takes no more: what the core posts from now on is refused.
+    pub fn close(&self) {
+        let closed = ports().remove(&self.0);
+        // What it holds goes after the lock.
+        drop(closed);
+    }
+
     /// Whether messages are still taken.
     #[cfg(any(target_os = "ios", all(test, target_os = "linux")))]
     pub fn open(&self) -> bool {
@@ -155,9 +162,7 @@ impl Port {
 
 impl Drop for Port {
     fn drop(&mut self) {
-        let closed = ports().remove(&self.0);
-        // What it holds goes after the lock.
-        drop(closed);
+        self.close();
     }
 }
 

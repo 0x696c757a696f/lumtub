@@ -9,6 +9,7 @@
   "description": "Grey raised edges, blue title bars and a teal desk, as on late-90s computers",
   "brightness": "light",
   "text": {
+    "displayFont": "VT323",
     "monoFont": "VT323"
   },
   "colors": {

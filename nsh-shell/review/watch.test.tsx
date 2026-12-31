@@ -273,6 +273,20 @@ test('More settings opens beside the picture, sets its choices and closes on Esc
   const loop = app.layout('id:seek-segment');
   expect(loop?.x).toBe(thumb?.x);
   expect(Math.round((loop?.width ?? 0) / 5)).toBe(4);
+  // While the thumb is held past the stretch, all of it is drawn as played.
+  await app.touch([
+    {
+      id: 1,
+      actions: [
+        {type: 'down', target: 'label:Playback progress'},
+        {type: 'move', position: {x: 2000, y: 0}},
+      ],
+    },
+  ]);
+  await app.waitUntil(
+    () => app.layout('id:seek-played')?.width === loop?.width,
+  );
+  await app.touch([{id: 1, actions: [{type: 'up'}]}]);
   await app.keyboard.press('escape');
   await app.waitFor('label:Keep window on top', {state: 'gone'});
   expect(app.shows('label:Play (Space)')).toBe(true);
@@ -585,10 +599,12 @@ test('bullet chat turns on and is set beside the picture, kept with the preferen
   await app.press('text:Top quarter');
   await app.press('label:Show Super Chats and memberships');
   await app.press('label:Merge repeated messages');
+  // One drag goes all the way: the slider is not made anew under it.
+  await app.drag('role:adjustable[Opacity]', {x: -1000, y: 0});
   const kept = JSON.parse(app.storage().preferences ?? '{}');
   expect(kept.danmaku).toEqual({
     enabled: true,
-    opacity: 0.85,
+    opacity: 0.2,
     size: 52,
     seconds: 16,
     area: 0.25,
@@ -1361,6 +1377,13 @@ test("the subtitle list's words open their card beside them, and a right click k
   await app.press('label:More settings');
   await app.press('label:Subtitle list');
   await app.waitFor('text:01:01');
+  // A touch the system takes away, as to scroll, picks no word.
+  const hello = 'role:button[Hello] >> nth=0';
+  await app.touch([
+    {id: 1, actions: [{type: 'down', target: hello}, {type: 'cancel'}]},
+  ]);
+  await app.wait(500);
+  expect(app.viewStyle(hello)?.borderWidths ?? null).toBe(null);
   await app.press('role:button[Hello] >> nth=0');
   await app.waitFor('text:int. 喂');
   // Beside the word: under it here, with no room above, and not over it.

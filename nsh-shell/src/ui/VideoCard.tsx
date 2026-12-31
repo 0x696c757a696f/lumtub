@@ -1,5 +1,15 @@
 import {PictureWarmth} from './PictureWarmth';
-import {cleanup, Image, signal, Text, token, View, type ViewRef} from 'nsh';
+import {
+  cleanup,
+  computed,
+  effect,
+  Image,
+  signal,
+  Text,
+  token,
+  View,
+  type ViewRef,
+} from 'nsh';
 import {RippleButton} from './Ripple';
 import {Prefetch, type VideoSummary} from 'lumtub-native';
 import {Icon} from './Icon';
@@ -184,7 +194,12 @@ export function VideoCard(props: {
       }, PREVIEW_STEP);
     }, PREVIEW_AFTER);
   };
-  cleanup(() => preview(false));
+  // A preview ends with the card, and as its cell is given another video.
+  const shownId = computed(() => props.video.id);
+  effect(() => {
+    shownId();
+    cleanup(() => preview(false));
+  });
   const percentWatched = () => {
     const share = fractionWatched(video().id) ?? 0;
     return share >= 0.02 ? tr('{0}% watched', Math.round(share * 100)) : '';

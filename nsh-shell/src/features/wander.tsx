@@ -39,6 +39,7 @@ import {
   STATE_LAYER,
   tint,
   type,
+  displayWeight,
 } from '../ui';
 import {
   languageNames,
@@ -678,8 +679,12 @@ export function WanderView(props: {
           <Icon name={current().icon} size={22} tone="primary" />
           <Text
             role="header"
-            class="text-foreground"
-            style={{fontSize: type.heading, lineHeight: 32, fontWeight: '700'}}
+            class="text-foreground font-display"
+            style={{
+              fontSize: type.heading,
+              lineHeight: 32,
+              fontWeight: displayWeight('700'),
+            }}
           >
             {tr(current().label)}
           </Text>

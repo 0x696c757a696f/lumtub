@@ -131,7 +131,7 @@ export function remember(video: VideoSummary): void {
   const before = history().find(e => e.video.id === video.id);
   const rest = history().filter(e => e !== before);
   const entry: Watched = {video, at: Date.now()};
-  if (wasStream({...entry, stream: before?.stream})) entry.stream = true;
+  if (wasStream(entry) || (before && wasStream(before))) entry.stream = true;
   history.set([entry, ...rest].slice(0, HISTORY_LIMIT));
   write();
 }

@@ -97,9 +97,6 @@ export function VideoSeekBar(props: {
           .filter(s => s.end > s.start && s.start < props.length)
           .slice(0, SEGMENTS_AT_MOST)
       : [];
-  /** How much of [s] is played, 0 to 1. */
-  const played = (s: SeekSegment) =>
-    Math.min(1, Math.max(0, (props.position - s.start) / (s.end - s.start)));
   /** The bar's height: what is drawn sits round its middle. */
   const tall = () => (fingers() ? TOUCH_HEIGHT : 20);
   /** The pointer's place along the rail, 0 to 1; none while it is away. */
@@ -108,6 +105,11 @@ export function VideoSeekBar(props: {
   /** Where a finger or a held button is dragging to, in seconds: touch has
    * no hovering pointer to say so. */
   const dragged = signal<number | undefined>(undefined);
+  /** What is drawn as played follows the drag, as the slider's range does. */
+  const shownAt = () => dragged() ?? props.position;
+  /** How much of [s] is played, 0 to 1. */
+  const played = (s: SeekSegment) =>
+    Math.min(1, Math.max(0, (shownAt() - s.start) / (s.end - s.start)));
   const spot = () => {
     const at = dragged();
     return at === undefined ? pointer() : {share: share(at)};
@@ -247,7 +249,7 @@ export function VideoSeekBar(props: {
         rangeClass="rounded-full bg-progress"
         thumbClass={`w-3.5 h-3.5 rounded-full bg-progress scale-80 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-on-video ${moving('transition-transform')}`}
       />
-      <If when={gradient(share(props.position))}>
+      <If when={gradient(share(shownAt()))}>
         {image => (
           <View
             accessible={false}
@@ -263,7 +265,7 @@ export function VideoSeekBar(props: {
               testID="seek-gradient"
               class="rounded-full"
               style={{
-                width: `${share(props.position) * 100}%`,
+                width: `${share(shownAt()) * 100}%`,
                 height: '100%',
                 backgroundImage: image(),
               }}
@@ -295,6 +297,7 @@ export function VideoSeekBar(props: {
               }}
             >
               <View
+                testID="seek-played"
                 class="bg-video/35"
                 style={{width: `${played(s) * 100}%`, height: '100%'}}
               />
@@ -323,7 +326,7 @@ export function VideoSeekBar(props: {
             class={`w-3.5 h-3.5 rounded-full bg-progress scale-80 group-hover:scale-100 ${moving('transition-transform')}`}
             style={{
               position: 'absolute',
-              left: `${share(props.position) * 100}%`,
+              left: `${share(shownAt()) * 100}%`,
               marginLeft: -7,
             }}
           />

@@ -61,6 +61,10 @@ const AVATAR = 24;
 /** A paid sticker's picture, in points. */
 const STICKER = 56;
 
+/** The height of a list inside a page that scrolls (watch_page.dart
+ * `shrinkWrap`). */
+export const TALL_LIST = 320;
+
 /** The live chat or chat replay beside the video (watch_page.dart
  * `_ReplayChatPanel`): which messages show, who may write, and the
  * messages, a replay's pressed to seek there. */
@@ -69,6 +73,9 @@ export function ChatPanel(props: {
   video: string;
   live: boolean;
   header?: JSX.Element;
+  /** The header is as tall as a page (the video's details): it scrolls, and
+   * a live chat keeps a height of its own under it. */
+  tall?: boolean;
   onSeek: (seconds: number) => void;
 }) {
   const f = props.feed;
@@ -234,11 +241,24 @@ export function ChatPanel(props: {
         </List>
       }
     >
-      <View style={{flex: 1}}>
-        {top}
-        <LiveList messages={f.messages()}>{row}</LiveList>
-        <ChatInput video={props.video} />
-      </View>
+      <If
+        when={props.tall}
+        else={
+          <View style={{flex: 1}}>
+            {top}
+            <LiveList messages={f.messages()}>{row}</LiveList>
+            <ChatInput video={props.video} />
+          </View>
+        }
+      >
+        <Scroll smoothWheel={smoothWheel()} style={{flex: 1}}>
+          {top}
+          <View style={{height: TALL_LIST}}>
+            <LiveList messages={f.messages()}>{row}</LiveList>
+          </View>
+          <ChatInput video={props.video} />
+        </Scroll>
+      </If>
     </If>
   );
 }
@@ -338,7 +358,9 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
           subscribers: '',
         }
       : undefined;
-  const asked = chatMessageAsked(props.line.id);
+  // By id, read anew: the list gives this cell other lines.
+  const asked = () => chatMessageAsked(l().id)();
+  const flip = () => chatMessageAsked(l().id).set(!asked());
   const seek = () => {
     if (props.onSeek && l().offsetMs != null)
       props.onSeek(l().offsetMs! / 1000);
@@ -454,7 +476,7 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
             </If>
           </View>
           <If when={l().text}>
-            <View onLongPress={() => asked.set(!asked())}>
+            <View onLongPress={flip}>
               <ChatTranslation
                 id={l().id}
                 text={l().text}
@@ -493,7 +515,7 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
               iconOnly
               variant="secondary"
               size="sm"
-              onPress={() => asked.set(!asked())}
+              onPress={flip}
             />
           </View>
         </If>

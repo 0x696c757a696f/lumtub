@@ -176,6 +176,8 @@
   },
 
   "text": {
+    // With a pixel face (VT323, Silkscreen, Press Start 2P), Chinese, Japanese
+    // and Korean come in pixels as well. 用像素字体时，中日韩文字也是像素字。
     // null keeps the font chosen in Settings (recommended).
     // null 表示用设置里选的字体（推荐）。
     "font": null,

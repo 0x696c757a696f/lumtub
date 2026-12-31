@@ -425,7 +425,7 @@ function SpeakerVolumes(props: {onClose: () => void}) {
   const each = signal<CastSpeaker[]>(taken.speakers);
   const slider = (
     label: string,
-    value: number,
+    value: () => number,
     change: (level: number) => void,
     speaker: string,
   ) => (
@@ -438,7 +438,7 @@ function SpeakerVolumes(props: {onClose: () => void}) {
       </Text>
       <ValueSlider
         label={label}
-        value={value}
+        value={value()}
         min={0}
         max={1}
         step={0.05}
@@ -466,13 +466,13 @@ function SpeakerVolumes(props: {onClose: () => void}) {
     >
       <View style={{gap: space.md}}>
         <If when={each().length > 1}>
-          {slider(tr('All speakers'), master(), master.set, '')}
+          {slider(tr('All speakers'), master, master.set, '')}
         </If>
         <Each of={each()} key={(s: CastSpeaker) => s.id}>
           {speaker =>
             slider(
               speaker().name,
-              speaker().volume,
+              () => speaker().volume,
               level =>
                 each.set(
                   each().map(s =>

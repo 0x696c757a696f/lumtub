@@ -18,9 +18,10 @@ export function OnOff(props: {
   small?: boolean;
   onChange: (on: boolean) => void;
 }) {
-  const small = props.small
-    ? {transform: [{scale: 0.8}], transformOrigin: rtl() ? 'left' : 'right'}
-    : undefined;
+  const small = () =>
+    props.small
+      ? {transform: [{scale: 0.8}], transformOrigin: rtl() ? 'left' : 'right'}
+      : undefined;
   return (
     <If
       when={m3Look() && !tv()}
@@ -40,7 +41,7 @@ export function OnOff(props: {
           accessibilityLabel={props.inRow ? undefined : props.label}
           onChange={e => props.onChange(e.checked)}
           trackClass={`w-13 h-8 rounded-full bg-switch-off checked:bg-primary justify-center px-1 disabled:opacity-40 ${moving('transition-colors')}`}
-          style={small}
+          style={small()}
           thumbClass={`w-6 h-6 rounded-full bg-on-video checked:translate-x-5 ${moving('transition-transform')}`}
         />
       }
@@ -49,7 +50,7 @@ export function OnOff(props: {
         focusable={!props.inRow}
         accessibilityElementsHidden={props.inRow}
         class={M3_RING}
-        style={small}
+        style={small()}
         checked={props.checked}
         disabled={props.disabled}
         accessibilityLabel={props.inRow ? undefined : props.label}

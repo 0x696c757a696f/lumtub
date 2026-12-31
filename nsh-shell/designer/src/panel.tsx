@@ -172,7 +172,7 @@ function ColorRow(props: {row: DesignRow}) {
           />
         </ColorPicker>
       </Popover>
-      <If when={props.row.color}>
+      <If when={props.row.color || props.row.rich}>
         <Button
           accessibilityLabel={`Leave ${props.row.label} to Lumtub`}
           onPress={() => edit(() => Skins.without(props.row.index, dark()))}

@@ -72,9 +72,11 @@ import {
   HeadingLine,
   PageHeading,
   SkeletonGrid,
+  displayWeight,
 } from '../ui';
 import {pressScale} from '../ui/press-scale';
 import {SideScroll} from '../ui/SideScroll';
+import {sideScrolled} from '../app/wheel-back';
 import {RecommendItem} from './filters';
 import {WIDE_LAYOUT} from './explore';
 import {exportFollows, importFollows} from './follow-import';
@@ -486,6 +488,7 @@ export function ChannelView(props: {
       style={{height: PHONE_TABS}}
       contentStyle={{paddingHorizontal: space.xl}}
       onScroll={e => {
+        sideScrolled();
         tabsMoved = e.offset.x;
       }}
     >
@@ -517,7 +520,7 @@ export function ChannelView(props: {
   );
   /** A TV's tabs and orders in one line, so the videos start higher. */
   const tvRow = () => (
-    <Scroll horizontal scrollbar={false}>
+    <Scroll horizontal scrollbar={false} onScroll={sideScrolled}>
       <View style={{flexDirection: 'row', gap: space.sm}}>
         <Each of={shownTabs()}>{tabButton}</Each>
         <If when={sorts().length > 1}>
@@ -545,7 +548,7 @@ export function ChannelView(props: {
         style={{
           fontSize: narrow() ? type.heading : display.sm,
           lineHeight: narrow() ? 28 : 32,
-          fontWeight: '700',
+          fontWeight: displayWeight('700'),
           numberOfLines: nameAlone() ? 3 : narrow() ? 2 : 1,
         }}
       >

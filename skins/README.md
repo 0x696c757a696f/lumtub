@@ -241,7 +241,7 @@ A skin is seen through these settings; check it with each of them.
 | Theme mode 主题模式 | `"brightness": "auto"` skins show `overrides.dark` in dark mode. 深色模式显示 `overrides.dark`。 |
 | Warm light 护眼暖色 | Every colour multiplied by a warm tint; blue fades most. 所有颜色乘上暖色，蓝色降得最多。 |
 | Low resource mode 低占用模式 | No pictures, decorations or surface patterns. 不画图片、装饰和表面花纹。 |
-| Glass 玻璃 | With `window.glass`, bars, rail, cards and panels down to 30 % solid. 有 `window.glass` 时，栏、侧栏、卡片、面板最低 30% 不透明。 |
+| Glass 玻璃 | With `window.glass`, bars, rail, cards and panels down to 30 % solid. 有 `window.glass` 时，栏、侧栏、卡片、面板最低 30% 不透明。 The menus and a phone's bottom bar are Liquid Glass on iOS and macOS 26 and Android 13 and later. 在 iOS 26、macOS 26、Android 13 及以上，菜单和手机底部栏用液态玻璃。 |
 | See the desktop through the window 窗口透明 | The desktop shows through under any skin. 任何皮肤下都能透出桌面。 |
 | Text size 字号 | Up to 200 %: chips, tabs and buttons grow. 最大 200%，标签、页签、按钮会变大。 |
 | Compact mode 紧凑模式 | Smaller rows, menus and fields. 行、菜单、输入框变小。 |
@@ -274,7 +274,7 @@ anything else out and Lumtub draws it the usual way.
 | `name`, `description` | In whichever language you choose. Optional `names` and `descriptions`, by language tag, show other names in other interface languages; without them the one name shows everywhere. 用哪种语言由你决定；可选的 `names`、`descriptions` 按语言代码给其他界面语言显示别的名字，不写就到处显示同一个。 |
 | `brightness` | `light`, `dark`, or `auto` to follow light/dark mode with `overrides.dark`. 浅色、深色，或 `auto` 跟随模式。 |
 | `colors` | `page`, `text`, `muted` (secondary text), `accent` (chosen, playing, progress) and `onAccent`, `border`, `card` (fields, menus), `selected` and `onSelected` (chosen row), `chrome` (top bar and rail where they have no surface), `reason` (why a video is recommended), `tint` 0–0.3 (accent in fields and menus), `strong` (strongest borders and secondary text). 底色、文字、次要文字、强调色及其上的文字、边框、输入框和菜单底色、选中行及其文字、顶栏侧栏底色、推荐理由颜色、强调色染色程度、最强边框。 |
-| `text` | `font`, `displayFont` (headings, logo), `monoFont` (times). 字体。 |
+| `text` | `font`, `displayFont` (headings, logo), `monoFont` (times). 字体。 With `VT323`, `Press Start 2P` or `Silkscreen`, Chinese, Japanese and Korean are drawn in pixels too: the app downloads a pixel font for the interface's language. 用这三种像素字体时，中日韩文字也会画成像素字，字体按界面语言自动下载。 |
 | `fonts` | Font files in the skin folder: `{ "My Font": "fonts/my.ttf" }`. 自带字体文件。 |
 | `shape` | Corner radius of cards, controls and thumbnails. 圆角。 |
 | `window.background` | One paint or a list: colours, gradients, a picture, patterns. 窗口背景。 |

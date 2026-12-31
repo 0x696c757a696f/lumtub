@@ -92,6 +92,9 @@ export function createStudy(host: StudyHost) {
   const takes = signal(0);
   let before: number | undefined;
   let serial = 0;
+  /** Goes up with another video and as the page closes: what was awaited
+   * since before is dropped. */
+  let visit = 0;
   let limit: ReturnType<typeof setTimeout> | undefined;
   let recorded: LineSpan | undefined;
   const cutting = new Map<number, () => void>();
@@ -178,6 +181,8 @@ export function createStudy(host: StudyHost) {
     video = now;
     untracked(() => {
       serial += 1;
+      visit += 1;
+      if (limit) clearTimeout(limit);
       once = undefined;
       stage.set('idle');
       void Shadow.forget();
@@ -189,6 +194,7 @@ export function createStudy(host: StudyHost) {
   });
   cleanup(() => {
     serial += 1;
+    visit += 1;
     if (limit) clearTimeout(limit);
     Study.clear();
     void Shadow.forget();
@@ -204,12 +210,12 @@ export function createStudy(host: StudyHost) {
       return showLocked(tr('Study mode is part of the learning pack'));
     // Just after subtitles are turned on, their lines are still coming.
     if (lines().length === 0 && readable() && read.loading()) {
-      const of = host.id();
+      const of = visit;
       void (async () => {
         for (let waited = 0; waited < 3000 && read.loading(); waited += 100)
           await pause(100);
         await pause(0);
-        if (host.id() === of) begin(options);
+        if (visit === of) begin(options);
       })();
       return;
     }
@@ -295,7 +301,10 @@ export function createStudy(host: StudyHost) {
     const line = lineAt(0);
     if (!line) return say(tr('Turn on a subtitle first'));
     if (host.playing()) host.command('pause', {on: true});
+    const of = visit;
     const failed = await Shadow.start(line.start);
+    // The microphone may have opened after the study let it go.
+    if (of !== visit) return void Shadow.forget();
     if (failed) return sayNotRecording(failed);
     recorded = line;
     stage.set('recording');
@@ -306,7 +315,9 @@ export function createStudy(host: StudyHost) {
     if (stage() !== 'recording') return;
     if (limit) clearTimeout(limit);
     const line = recorded;
+    const of = visit;
     const seconds = await Shadow.stop();
+    if (of !== visit) return;
     stage.set('idle');
     if (seconds === null || !line)
       return say(tr('Nothing was recorded. Check the microphone.'));
@@ -369,7 +380,9 @@ export function createStudy(host: StudyHost) {
               ? [{index, start: l.start, end: l.end, seek: l.start}]
               : [],
           );
+    const of = visit;
     await Promise.all(rows.map(cut));
+    if (of !== visit) return;
     try {
       const saved = await Shadow.export(what, host.id());
       if (!(await saveExport(saved.path)) && !touchFirst) return;

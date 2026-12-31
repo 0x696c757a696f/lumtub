@@ -178,8 +178,6 @@ pub(crate) fn is_post_id(id: &str) -> bool {
 /// language [hl].
 pub(crate) fn request(token: &str, hl: &str) -> Value {
     let hl = crate::web_session::youtube_hl(hl);
-    // The counts in the answer are written in this language.
-    lumtub_extractor::counts::set_language(&hl);
     json!({
         "context": {"client": {
             "clientName": "WEB",

@@ -66,6 +66,7 @@ export {
   STATE_LAYER,
   BUTTON_LAYER,
   type,
+  displayWeight,
 } from './tokens';
 export {VideoCard} from './VideoCard';
 export {

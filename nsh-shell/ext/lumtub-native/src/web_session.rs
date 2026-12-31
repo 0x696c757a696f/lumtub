@@ -19,8 +19,9 @@ type Call = unsafe extern "C" fn(i64, *const u8, usize) -> bool;
 
 /// A core call going on; its port closes when this goes.
 struct Answers {
+    /// Before [Answers::items], so it closes while they are still taken.
+    port: Port,
     items: UnboundedReceiver<Vec<Item>>,
-    _port: Port,
 }
 
 impl Answers {
@@ -35,13 +36,21 @@ impl Answers {
     }
 
     async fn within(mut self, limit: Duration) -> Vec<Item> {
-        match tokio::time::timeout(limit, self.next()).await {
+        let answered = tokio::time::timeout(limit, self.next()).await;
+        match answered {
             Ok(items) => items.unwrap_or_default(),
-            Err(_) => {
-                crate::app_warn!("A signed-in request got no answer in {limit:?}");
-                Vec::new()
-            }
+            Err(_) => self.give_up(limit),
         }
+    }
+
+    /// Takes no more messages, so the core is told that nobody waits; the
+    /// answer that got in just before is still the answer.
+    fn give_up(&mut self, limit: Duration) -> Vec<Item> {
+        self.port.close();
+        self.items.try_recv().unwrap_or_else(|_| {
+            crate::app_warn!("A signed-in request got no answer in {limit:?}");
+            Vec::new()
+        })
     }
 }
 
@@ -55,7 +64,7 @@ fn start(call: Call, request: &Value) -> Option<Answers> {
     let port = Port::new(move |message| send.send(message).is_ok());
     let text = request.to_string();
     // SAFETY: the pointer and length are those of `text`, which lives through the call.
-    unsafe { call(port.id(), text.as_ptr(), text.len()) }.then_some(Answers { items, _port: port })
+    unsafe { call(port.id(), text.as_ptr(), text.len()) }.then_some(Answers { port, items })
 }
 
 /// The JSON text a core function returned, which it hands over to free.
@@ -503,6 +512,17 @@ mod tests {
     /// A call the core takes and never answers.
     unsafe extern "C" fn silent(_: i64, _: *const u8, _: usize) -> bool {
         true
+    }
+
+    #[tokio::test]
+    async fn an_answer_after_giving_up_is_refused() {
+        let (send, items) = unbounded_channel();
+        let port = Port::new(move |message| send.send(message).is_ok());
+        let id = port.id();
+        let mut answers = Answers { port, items };
+        let late = || lumtub_net::http::post(id, vec![lumtub_net::http::Item::Int(0)]);
+        assert_eq!(answers.give_up(Duration::ZERO), []);
+        assert!(!late(), "the core must learn that nobody took it");
     }
 
     #[tokio::test]

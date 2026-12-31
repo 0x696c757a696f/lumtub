@@ -17,6 +17,16 @@ branch. The daily and weekly runs that move pins and lockfiles push to the
 `deps/*` branches, start Build there, and Merge dependency updates brings
 them into `main` once it passed.
 
+A run that a workflow started (a `deps/*` branch's Build, a release tag's)
+wakes no `workflow_run`. Build's last job, "Start the merge and the report",
+starts Retry and report, and for `deps/*` Merge dependency updates, with the
+run's id; both wait for the run to end and read its result from GitHub.
+
+Audit checks the Cargo.lock files of the core, of lumtub-native and of the
+skin designer under `native/lumtub_core/deny.toml`. Dependabot raises only the
+core's Rust crates: the other two build against the NSH checkout, which it
+does not have.
+
 ## Heavy dependencies are built elsewhere
 
 Nothing that takes long to compile is compiled in this repository's CI.

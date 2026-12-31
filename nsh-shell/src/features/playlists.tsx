@@ -85,6 +85,7 @@ import {
   HeadingLine,
   PageHeading,
   smoothWheel,
+  displayWeight,
 } from '../ui';
 import {measuredWidth} from '../ui/measured-width';
 
@@ -370,7 +371,7 @@ function YouTubeAccountLists(props: {width: number}) {
           <Text
             role="header"
             class="text-foreground font-display"
-            style={{fontSize: type.title, fontWeight: '700'}}
+            style={{fontSize: type.title, fontWeight: displayWeight('700')}}
           >
             {tr('YouTube account')}
           </Text>

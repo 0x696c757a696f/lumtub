@@ -1,6 +1,7 @@
 // The visitor's own skin: picked, dropped, and saved back.
 import {host, Picker} from 'nsh';
 import {type OwnFile, openOwn, setSkinsFolder, source} from './state';
+import {flush} from './ui';
 
 /** The most one file of a skin holds; the Rust side keeps no larger one. */
 const MAX_FILE = 16 * 1024 * 1024;
@@ -56,6 +57,7 @@ export async function pickFolder(): Promise<void> {
 
 /** Saves the skin's text as skin.jsonc through the browser. */
 export function save(): void {
+  flush();
   void host.call('page.save', {name: 'skin.jsonc', text: source()});
 }
 

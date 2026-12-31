@@ -388,10 +388,12 @@ export async function startAppearance(): Promise<void> {
     fontPacks();
     const id = skin();
     // A skin of the user's own may bring font files, registered once each.
-    if (ownSkins().includes(id))
-      void Skins.loadFonts(id).then(more => {
-        if (more) fontPacks.set(untracked(fontPacks) + 1);
-      });
+    const loaded = (more: boolean) => {
+      if (more) fontPacks.set(untracked(fontPacks) + 1);
+    };
+    if (ownSkins().includes(id)) void Skins.loadFonts(id).then(loaded);
+    // A pixel skin's Latin face knows no Chinese, Japanese or Korean.
+    void FontPacks.forSkin(id, language()).then(loaded);
     // The colours are nsh-m3's Material 3 scheme in the Legacy look and
     // while an accent is chosen; the Legacy look's controls are nsh-m3's.
     const scheme =

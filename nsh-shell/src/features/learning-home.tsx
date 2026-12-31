@@ -71,6 +71,7 @@ import {
   SkeletonGrid,
   Thumbnail,
   smoothWheel,
+  displayWeight,
 } from '../ui';
 import {PackCard} from './learning-buy';
 import {PickTile} from './pick-tile';
@@ -299,8 +300,8 @@ function LevelStart(props: {language: string}) {
         <View style={{flex: 1, minWidth: 260, gap: space.xs}}>
           <Text
             role="header"
-            class="text-foreground"
-            style={{fontSize: type.heading, fontWeight: '700'}}
+            class="text-foreground font-display"
+            style={{fontSize: type.heading, fontWeight: displayWeight('700')}}
           >
             {tr('Find videos that suit you')}
           </Text>

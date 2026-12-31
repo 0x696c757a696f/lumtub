@@ -167,7 +167,8 @@
       "window-close-foreground": "#ffffff",
       "difficulty-foreground": "#ffffff",
       "scene-button-foreground": "#daf2eb",
-      "scene-primary-button-foreground": "#0b1311"
+      "scene-primary-button-foreground": "#0b1311",
+      "skin-pixel": 0
     },
     "dark": {
       "background": "#0b1311",
@@ -331,7 +332,8 @@
       "window-close-foreground": "#ffffff",
       "difficulty-foreground": "#ffffff",
       "scene-button-foreground": "#daf2eb",
-      "scene-primary-button-foreground": "#0b1311"
+      "scene-primary-button-foreground": "#0b1311",
+      "skin-pixel": 0
     }
   }
 }

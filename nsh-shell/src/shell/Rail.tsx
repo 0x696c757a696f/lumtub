@@ -20,10 +20,12 @@ import {
   Surface,
   type,
 } from '../ui';
+import {liquidGlass, liquidStyle} from '../ui/liquid';
 import {pressScale} from '../ui/press-scale';
 import {tr} from '../app/l10n';
 import {tick} from '../app/haptics';
 import {selectSection} from '../app/page-scroll';
+import {sideScrolled} from '../app/wheel-back';
 import {railIconsOnly} from '../app/looks';
 import {learningMode} from '../app/preferences';
 
@@ -293,6 +295,13 @@ export function Rail() {
   );
 }
 
+/** The bar as a pill of glass over the skin's picture. */
+const GLASS_BAR = {
+  marginHorizontal: space.md,
+  marginBottom: space.xs,
+  borderRadius: 28,
+} as const;
+
 /** The navigation bar across the window's bottom, or under the top bar
  * when the skin puts its tabs there: the skin's tabs, at their height, else
  * 64 points high. */
@@ -324,15 +333,27 @@ export function BottomBar() {
       </Each>
     </View>
   );
+  const glass = () => liquidGlass() && token('tabs-top') !== 1;
   // Without the skin's own tabs the bar is the page's colour, not the
   // side bar's surface.
   return (
-    <If when={tabs()} else={<View class="bg-background">{items()}</View>}>
+    <If
+      when={tabs() && !glass()}
+      else={
+        <View
+          class={glass() ? '' : 'bg-background'}
+          style={glass() ? {...liquidStyle(), ...GLASS_BAR} : undefined}
+        >
+          {items()}
+        </View>
+      }
+    >
       <Surface part="tabBar">
         <If when={token('tabs-top') === 1} else={items()}>
           <Scroll
             horizontal
             scrollbar={false}
+            onScroll={sideScrolled}
             style={{height: token('tab-height')}}
             contentStyle={{flexGrow: 1}}
           >

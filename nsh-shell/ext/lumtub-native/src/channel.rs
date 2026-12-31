@@ -10,12 +10,13 @@
 use lumtub_extractor::filter::fold_name;
 use std::collections::HashSet;
 
-use lumtub_extractor::{feed, listing, posts};
+use lumtub_extractor::{counts, feed, listing, posts};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
 use crate::comments::{CommentRating, PollChoice};
 use crate::search::{self, CLIENT_VERSION, VideoSummary, format_count};
+use crate::web_session::youtube_hl;
 
 /// The tabs a channel page offers, in the Flutter app's order
 /// (`ChannelTab`), each with its `/browse` `params`
@@ -275,9 +276,11 @@ fn subscriber_text(node: &Value) -> Option<String> {
     found.cloned()
 }
 
-/// Subscribers in [text] in short for [language]; empty when none.
-fn subscribers(text: Option<String>, language: &str) -> String {
-    text.and_then(|t| listing::count(&t))
+/// Subscribers in [text], from an answer asked in [hl], in short for
+/// [language]; empty when none.
+fn subscribers(text: Option<String>, hl: &str, language: &str) -> String {
+    // "No subscribers" has no number to read.
+    text.and_then(|t| counts::count_in(&t, hl).or_else(|| listing::count(&t)))
         .map(|n| format_count(n as f64, language))
         .unwrap_or_default()
 }
@@ -363,7 +366,8 @@ pub(crate) fn page(answer: &Value, id: &str, tab: &str, language: &str) -> Chann
         id: id.to_owned(),
         name,
         avatar,
-        subscribers: subscribers(followers, language),
+        // [client] asks `/browse` in English.
+        subscribers: subscribers(followers, "en", language),
     };
     let sorts = SORTS
         .iter()
@@ -411,7 +415,9 @@ const MAX_OWNERS: usize = 8;
 /// The channels of the video in `/next` answer [answer], the uploader
 /// first: one, or those that made it together (at most [MAX_OWNERS]), which
 /// the answer lists instead of linking to one. Empty when it names none.
+/// The answer is one asked in [language] (`details::request`).
 pub(crate) fn owners(answer: &Value, language: &str) -> Vec<ChannelSummary> {
+    let hl = youtube_hl(language);
     let renderer = answer
         .pointer("/contents/twoColumnWatchNextResults/results/results/contents")
         .and_then(Value::as_array)
@@ -435,7 +441,7 @@ pub(crate) fn owners(answer: &Value, language: &str) -> Vec<ChannelSummary> {
                 id: c.id,
                 name: cut(&c.name),
                 avatar: picture(Some(&json!([{"url": c.avatar.unwrap_or_default()}]))),
-                subscribers: subscribers(c.followers, language),
+                subscribers: subscribers(c.followers, &hl, language),
             })
             .collect();
     };
@@ -454,7 +460,7 @@ pub(crate) fn owners(answer: &Value, language: &str) -> Vec<ChannelSummary> {
         id: id.to_owned(),
         name: cut(&name),
         avatar: picture(renderer.pointer("/thumbnail/thumbnails")),
-        subscribers: subscribers(followers, language),
+        subscribers: subscribers(followers, &hl, language),
     }]
 }
 
@@ -648,6 +654,29 @@ mod tests {
         assert_eq!(channels[0].avatar, "https://yt3.example/a");
         assert_eq!(channels[0].subscribers, "4.2M");
         assert!(owners(&json!({}), "en").is_empty());
+    }
+
+    #[test]
+    fn subscribers_are_read_in_the_language_the_answer_was_asked_in() {
+        for (language, said, short) in [
+            ("fr", "1,23 M d’abonnés", 1_230_000),
+            ("tr", "35 B abone", 35_000),
+            ("de", "1,23 Mio. Abonnenten", 1_230_000),
+            ("ar", "١٫٢ مليون مشترك", 1_200_000),
+            ("hi", "1.2 लाख सदस्य", 120_000),
+        ] {
+            let answer = json!({"contents": {"twoColumnWatchNextResults": {"results": {"results": {"contents": [
+                {"videoSecondaryInfoRenderer": {"owner": {"videoOwnerRenderer": {
+                    "navigationEndpoint": {"browseEndpoint": {"browseId": ID}},
+                    "subscriberCountText": {"simpleText": said}
+                }}}}
+            ]}}}}});
+            assert_eq!(
+                owners(&answer, language)[0].subscribers,
+                format_count(f64::from(short), language),
+                "{said}"
+            );
+        }
     }
 
     #[test]

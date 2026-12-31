@@ -145,12 +145,29 @@ export function Section(props: {
   );
 }
 
+/** The calls `settled` still holds back. */
+const waiting = new Set<() => void>();
+
+/** Runs what `settled` holds back, at once: before what it was made for is
+ * left (another skin, the other side) or read (saving). */
+export function flush(): void {
+  for (const run of [...waiting]) run();
+}
+
 /** Runs the last of a burst of calls, `wait` ms after it: one skin rewrite
  * for a drag or a run of key presses, not one per event. */
 export function settled<T>(wait: number, run: (value: T) => void): (value: T) => void {
   let timer = 0;
-  return value => {
+  let last: T;
+  const now = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => run(value), wait);
+    // Already run by `flush`, as a timer of an earlier call may find it.
+    if (waiting.delete(now)) run(last);
+  };
+  return value => {
+    last = value;
+    waiting.add(now);
+    clearTimeout(timer);
+    timer = setTimeout(now, wait);
   };
 }

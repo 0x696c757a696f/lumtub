@@ -376,17 +376,26 @@ function Glyph(props: IconProps & {fills?: boolean}) {
 function M3Content(props: ButtonProps & {kind: M3Kind}) {
   // A finger's button is 48 points (Flutter's IconButton).
   const look = () => `${M3_RING} ${fingerSize()}`;
+  const size = () => props.iconSize ?? (bigIcon(props) ? 24 : 18);
+  const marked = () => !!(props.icon || props.glyph);
   const icon = () => (
-    <If when={props.icon}>
-      {name => (
-        <Glyph
-          name={name() as IconName}
-          size={props.iconSize ?? (bigIcon(props) ? 24 : 18)}
-          fill={props.fill}
-          fills={props.fills}
-          tone={props.kind.tone}
-        />
-      )}
+    <If
+      when={props.glyph}
+      else={
+        <If when={props.icon}>
+          {name => (
+            <Glyph
+              name={name() as IconName}
+              size={size()}
+              fill={props.fill}
+              fills={props.fills}
+              tone={props.iconTone ?? props.kind.tone}
+            />
+          )}
+        </If>
+      }
+    >
+      {props.glyph?.(size())}
     </If>
   );
   return (
@@ -401,8 +410,10 @@ function M3Content(props: ButtonProps & {kind: M3Kind}) {
           size={props.size === 'sm' ? 'extraSmall' : 'small'}
           disabled={props.disabled}
           loading={props.busy}
-          leadingIcon={props.icon ? icon() : undefined}
-          trailingIcon={props.end?.(props.kind.tone)}
+          leadingIcon={marked() && !props.iconAfter ? icon() : undefined}
+          trailingIcon={
+            marked() && props.iconAfter ? icon() : props.end?.(props.kind.tone)
+          }
           onPress={props.onPress}
         />
       }
@@ -633,7 +644,7 @@ function SkinButton(props: ButtonProps) {
             a lighter or darker wash. */}
         <View
           accessible={false}
-          class={`rounded-(--radius) ${lacks('hover') ? 'group-hover:bg-white/14' : ''} ${lacks('pressed') ? 'group-active:bg-black/16' : ''} ${pressMotion()}`}
+          class={`rounded-(--radius) ${lacks('hover') ? 'group-hover:bg-on-video/14' : ''} ${lacks('pressed') ? 'group-active:bg-video/16' : ''} ${pressMotion()}`}
           style={{
             ...(stop ? {borderRadius: corner()} : undefined),
             position: 'absolute',

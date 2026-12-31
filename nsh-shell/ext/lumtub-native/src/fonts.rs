@@ -29,15 +29,18 @@ const INTER_SETTING: &str = "Inter";
 /// Settings' "System default".
 const SYSTEM_SETTING: &str = "system";
 
+use crate::skin_theme::is_pixel_face;
 pub(crate) use lumtub_subtitle::libass_layout::cjk_form_of;
 
 /// Downloaded faces the stacks include: the Japanese, Korean or traditional
 /// Chinese pack for a system without such a face, by [`cjk_form_of`], and
-/// packs for scripts the system has no font for.
+/// packs for scripts the system has no font for. And the pixel face of the
+/// interface's language, for a skin with a pixel face.
 #[derive(Debug, Default, Clone)]
 pub(crate) struct Downloaded {
     pub(crate) cjk: Vec<(String, String)>,
     pub(crate) scripts: Vec<String>,
+    pub(crate) pixel: Option<String>,
 }
 
 impl Downloaded {
@@ -160,6 +163,9 @@ pub(crate) fn stacks(
     sans.extend(rest.iter().cloned());
     let with = |face: &Option<String>| {
         let mut stack: Vec<String> = face.iter().cloned().collect();
+        if face.as_deref().is_some_and(is_pixel_face) {
+            stack.extend(downloaded.pixel.clone());
+        }
         stack.extend(sans.iter().cloned());
         join(&stack)
     };
@@ -212,11 +218,29 @@ mod tests {
         let downloaded = Downloaded {
             cjk: vec![("ko".into(), "Lumtub Korean".into())],
             scripts: vec!["Lumtub Tibetan".into()],
+            pixel: None,
         };
         assert_eq!(
             stacks(&skin, AUTO, "ko", &downloaded)[0].1,
             "Inter Variable, Lumtub Korean, Lumtub Tibetan, Apple SD Gothic Neo, Malgun Gothic, Noto Sans CJK KR, Source Han Sans KR, Lumtub Blank, system-ui"
         );
+    }
+
+    #[test]
+    fn a_pixel_face_brings_the_one_for_the_language() {
+        let skin = SkinFonts {
+            font: None,
+            display: Some("Baloo 2".into()),
+            mono: Some("VT323".into()),
+        };
+        let downloaded = Downloaded {
+            pixel: Some("Pixels".into()),
+            ..Downloaded::default()
+        };
+        let [sans, display, mono] = stacks(&skin, AUTO, "zh-Hans", &downloaded);
+        assert!(!sans.1.contains("Pixels"));
+        assert!(display.1.starts_with("Baloo 2, Inter Variable"));
+        assert!(mono.1.starts_with("VT323, Pixels, Inter Variable"));
     }
 
     #[test]

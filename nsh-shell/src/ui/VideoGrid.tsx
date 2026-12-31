@@ -9,6 +9,7 @@ import {Button} from './Button';
 import {pull} from './pull';
 import {PageHeading} from './PageHeading';
 import {tr} from '../app/l10n';
+import {sideScrolled} from '../app/wheel-back';
 import {reflow, reflowTransition} from '../app/reflow';
 import {VideoRow} from './VideoRow';
 import {measuredWidth} from './measured-width';
@@ -413,6 +414,7 @@ function TvShelf(props: {
         <Scroll
           horizontal
           scrollbar={false}
+          onScroll={sideScrolled}
           style={{marginHorizontal: -TV.gap}}
         >
           <View style={{flexDirection: 'row', gap: TV.gap, padding: TV.gap}}>

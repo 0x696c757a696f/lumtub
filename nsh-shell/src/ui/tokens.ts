@@ -57,6 +57,14 @@ export const control = {
   },
 };
 
+/** The weight of words in `font-display`: [usual], but a pixel face's own
+ * one, as its pixels run together when it is made bolder. */
+export function displayWeight<Weight extends string>(
+  usual: Weight,
+): Weight | '400' {
+  return token('skin-pixel') === 1 ? '400' : usual;
+}
+
 /** A chip with `VisualDensity.compact`, in points. */
 export const DENSE_CHIP = 32;
 

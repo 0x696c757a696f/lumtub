@@ -593,11 +593,17 @@ function Line(props: {
       kept.set(key, job);
       if (kept.size > WHOLE_KEPT) kept.delete(kept.keys().next().value!);
     }
-    void job.then(words => made.set({of: text, words}));
+    // A cell is given other lines: an older line's answer is not kept.
+    let wanted = true;
+    cleanup(() => (wanted = false));
+    void job.then(words => wanted && made.set({of: key, words}));
   });
   /** The words under the line: the sentence's translation once it came. */
   const under = () =>
-    (props.whole && made().of === line().text && made().words) || line().second;
+    (props.whole &&
+      made().of === `${translateTarget()}|${line().text}` &&
+      made().words) ||
+    line().second;
   const over = () => fontScale() > TIME_OVER;
   const quiet = () =>
     props.playing

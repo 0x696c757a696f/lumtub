@@ -178,6 +178,7 @@ jobs:
           name: streams
           path: ${{ runner.temp }}/out/streams.json
           retention-days: 1
+          overwrite: true
 
   publish:
     name: Publish streams.json

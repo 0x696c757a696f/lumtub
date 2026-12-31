@@ -8,6 +8,7 @@ import {tr} from '../app/l10n';
 import {tv, TV} from '../app/tv';
 import {labelWidth} from './FittingTabs';
 import {Icon} from './Icon';
+import {liquidGlass, liquidStyle} from './liquid';
 import {m3Look} from './m3';
 import {fingers, moving, space, STATE_LAYER, type} from './tokens';
 
@@ -45,6 +46,10 @@ export function popupSurface(size: string): string {
     ? `bg-m3-surface-container border border-border rounded-2xl shadow-lg ${move} ${size}`
     : `bg-popover border border-border rounded-(--radius-lg) shadow-lg ${move} ${size}`;
 }
+
+/** Over that surface's own look: Liquid Glass in a glass skin where the
+ * system draws it. */
+export const popupGlass = () => (liquidGlass() ? liquidStyle() : {});
 
 /** A popup coming out of its anchor and going (`PopupMenuButton`: it
  * grows from the corner over its button as it fades in, and only fades
@@ -100,7 +105,7 @@ export const menuLook = (sheet: boolean, origin = 'origin-top-right') =>
     : {
         presentation: 'popover' as const,
         popupClass: popupSurface(`${m3Look() ? 'p-1' : 'py-2'} ${origin}`),
-        popupStyle: {minWidth: LEAST_WIDTH, maxWidth: 320},
+        popupStyle: {minWidth: LEAST_WIDTH, maxWidth: 320, ...popupGlass()},
         ...POPUP_MOTION,
       };
 
@@ -274,7 +279,10 @@ function popupPick(
     popupClass: video
       ? `bg-glass/92 rounded-(--radius) shadow-lg py-1.5 max-h-130 origin-bottom ${moving('transition-all duration-300 ease-out')}`
       : popupSurface(`${inset} max-h-130 origin-top`),
-    popupStyle: {width: popupWidth(kind, items)},
+    popupStyle: {
+      width: popupWidth(kind, items),
+      ...(video ? {} : popupGlass()),
+    },
     backdropClass: undefined,
     ...POPUP_MOTION,
     itemClass: video

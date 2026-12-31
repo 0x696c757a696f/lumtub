@@ -390,15 +390,20 @@ and goes when NSH has what it adds.
   shortcuts.
 - `ci/nsh-macos-bring-to-front.patch`: the menu role `bringAllToFront`.
   NSH puts the Services menu into an app menu by itself.
-- `ci/nsh-paced-views.patch`: views that wait to be made are still made
-  when a view around them is taken out of the tree and put back. NSH makes
-  some 64 views a turn and lets the rest of a list's rows wait for the next
-  frames; it forgot those that were out of the tree at that moment, and
-  their rows, made already themselves, stayed empty for good. Subscriptions
-  puts its list elsewhere once it knows its width, so its first row could
-  be blank (2026-12-30). `nsh test` makes every view at once, so no app test
-  can show this; the patch brings a test of the core, which runs in the
-  Windows x64-v3 job.
+- `ci/nsh-paced-views.patch`: views not made yet are still made after the
+  part of the page around them moved. NSH makes some 64 views a turn and
+  lets the others wait for the next frames, and a scroll view neither makes
+  nor keeps what is far from what it shows. Both only look at a view as its
+  parent is made, so one whose parent was made already stayed missing for
+  good once that parent was put elsewhere. Subscriptions puts its list
+  elsewhere once it knows its width: its first row could be blank
+  (2026-12-30). The watch page hands the video's details from a scroll view
+  of their own to the head of the Up next list and back as the window
+  changes its width: texts, pictures and buttons were gone after restoring
+  and maximizing the window (2026-12-31). What is taken from such a place is
+  now marked, and looked through where it is put next. `nsh test` makes
+  every view at once, so no app test can show this; the patch brings tests
+  of the core, which run in the Windows x64-v3 job.
 
 ## NSH rules
 

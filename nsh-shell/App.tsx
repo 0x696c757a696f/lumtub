@@ -417,10 +417,10 @@ function App() {
   }
 
   // The highest refresh rate the phone has (90, 120 Hz) while the app is
-  // looked at; the system's choice in Low resource mode.
+  // looked at; the system's choice in Low resource mode and on a TV.
   if (platform.os === 'android')
     effect(() => {
-      if (lifecycle() === 'active') Phone.smoothScreen(!lowResource());
+      if (lifecycle() === 'active') Phone.smoothScreen(!lowResource() && !tv());
     });
 
   keymap.bind({

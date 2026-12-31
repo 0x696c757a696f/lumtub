@@ -65,6 +65,7 @@ import {
   SkeletonBox,
   Avatar,
   smoothWheel,
+  displayWeight,
 } from '../ui';
 import {account} from '../app/account';
 import {playing, playingAt, timestampLink} from '../app/nav';
@@ -78,6 +79,8 @@ import {contains, FAVORITES, saveLater, WATCH_LATER} from '../app/playlists';
 import {PHONE_BELOW, touchFirst, watchesLikePhone} from '../app/form';
 import {say} from '../app/say';
 import {startOf} from '../app/schedule';
+import {TALL_LIST} from './chat';
+import {sideScrolled} from '../app/wheel-back';
 import {
   openSaveToYouTube,
   RatingButton,
@@ -506,7 +509,7 @@ function DesktopDetails(props: DetailsProps) {
             class={`${look || 'text-foreground'} font-display select-text`}
             style={{
               fontSize: type.titleLarge,
-              fontWeight: '600',
+              fontWeight: displayWeight('600'),
               lineHeight: type.titleLarge * 1.3,
               marginTop: space.xs,
             }}
@@ -619,7 +622,7 @@ function PhoneDetails(props: DetailsProps) {
                 class={`${look || 'text-foreground'} font-display select-text`}
                 style={{
                   fontSize: type.title,
-                  fontWeight: '600',
+                  fontWeight: displayWeight('600'),
                   lineHeight: type.title * 1.35,
                   numberOfLines: open() ? undefined : 2,
                 }}
@@ -1105,8 +1108,14 @@ export function UpNext(props: {
       </If>
     </View>
   );
-  const row = (entry: UpNextEntry): JSX.Element => {
-    switch (entry.kind) {
+  // A cell is given other entries: the view is chosen by [kind] alone, and
+  // the video is read in its bindings.
+  const row = (
+    kind: UpNextEntry['kind'],
+    line: () => UpNextEntry,
+  ): JSX.Element => {
+    const entry = () => line() as Extract<UpNextEntry, {video: VideoSummary}>;
+    switch (kind) {
       case 'queue':
         return <PlayQueuePanel />;
       case 'heading':
@@ -1149,7 +1158,7 @@ export function UpNext(props: {
               marginVertical: -fingerMargin(DENSE_CHIP),
             }}
           >
-            <Scroll horizontal scrollbar={false}>
+            <Scroll horizontal scrollbar={false} onScroll={sideScrolled}>
               <View style={{flexDirection: 'row'}}>
                 <Chips
                   compact
@@ -1168,7 +1177,7 @@ export function UpNext(props: {
             <View style={{flex: 1}}>
               <VideoRow
                 small
-                video={entry.video}
+                video={entry().video}
                 onOpen={v => props.onOpen(v)}
               />
             </View>
@@ -1178,7 +1187,7 @@ export function UpNext(props: {
               iconOnly
               variant="ghost"
               size="sm"
-              onPress={() => removeFromUpNext(entry.video.id)}
+              onPress={() => removeFromUpNext(entry().video.id)}
             />
           </View>
         );
@@ -1186,17 +1195,21 @@ export function UpNext(props: {
         return (
           <View
             class={
-              entry.at === place() ? 'bg-selected rounded-(--radius-lg)' : ''
+              entry().at === place() ? 'bg-selected rounded-(--radius-lg)' : ''
             }
           >
-            <VideoRow small video={entry.video} onOpen={v => props.onOpen(v)} />
+            <VideoRow
+              small
+              video={entry().video}
+              onOpen={v => props.onOpen(v)}
+            />
           </View>
         );
       default:
         return (
           <VideoRow
             small
-            video={entry.video}
+            video={entry().video}
             onOpen={v => props.onOpen(v, narrowed())}
           />
         );
@@ -1217,11 +1230,14 @@ export function UpNext(props: {
       style={{flex: 1}}
       contentClass="pb-6"
     >
-      {entry => (
-        <View style={{paddingHorizontal: props.beside ? 0 : space.xl}}>
-          {row(entry())}
-        </View>
-      )}
+      {entry => {
+        const kind = computed(() => entry().kind);
+        return (
+          <View style={{paddingHorizontal: props.beside ? 0 : space.xl}}>
+            {row(kind(), entry)}
+          </View>
+        );
+      }}
     </List>
   );
 }
@@ -1419,9 +1435,26 @@ export function WatchPanel(props: {
               {chat => chat()(bar)}
             </If>
             <If when={shown() === 'subtitles'}>
-              {/* Its search stays over the lines, and the tabs over it. */}
-              {bar}
-              {subtitles()}
+              {/* Its search stays over the lines, and the tabs over it;
+               * under the video's details the page scrolls. */}
+              <If
+                when={props.header}
+                else={
+                  <>
+                    {bar}
+                    {subtitles()}
+                  </>
+                }
+              >
+                <Scroll
+                  smoothWheel={smoothWheel()}
+                  ref={(at: ScrollRef) => (lists.subtitles = at)}
+                  style={{flex: 1}}
+                >
+                  {bar}
+                  <View style={{height: TALL_LIST}}>{subtitles()}</View>
+                </Scroll>
+              </If>
             </If>
           </View>
         }

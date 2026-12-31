@@ -44,6 +44,7 @@ import {
   Tick,
   TrialBar,
   type,
+  displayWeight,
 } from '../ui';
 import {KnownImportDialog} from './known-import';
 import {LicenseDialog} from './learning-settings';
@@ -124,7 +125,11 @@ function PitchIntro() {
       <Text
         role="header"
         class="text-foreground font-display"
-        style={{fontSize: display.md, fontWeight: '800', lineHeight: 34}}
+        style={{
+          fontSize: display.md,
+          fontWeight: displayWeight('800'),
+          lineHeight: 34,
+        }}
       >
         {tr('Learn languages from the videos you love')}
       </Text>

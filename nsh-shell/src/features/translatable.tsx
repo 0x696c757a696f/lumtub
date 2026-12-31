@@ -3,6 +3,7 @@
 // layout and style say; immersive translation does so by itself for text
 // in none of the languages the person reads. Nothing is sent before that.
 import {
+  cleanup,
   effect,
   type JSX,
   type Signal,
@@ -114,8 +115,9 @@ export function Translatable(props: {
     }
   }
 
-  // A new text, service or language: what shows is made again the new way
-  // (the cache answers what was made before).
+  // A new service or language: what shows is made again the new way (the
+  // cache answers what was made before). A new text, as a reused list cell
+  // gets, was not asked for.
   const setup = () =>
     [
       props.text,
@@ -126,10 +128,12 @@ export function Translatable(props: {
       JSON.stringify(translationConfig()),
       ...neverTranslate(),
     ].join('|');
+  let of = '';
   effect(() => {
     const now = setup();
     untracked(() => {
-      const asked = showing() && !byImmersive();
+      const asked = props.text === of && showing() && !byImmersive();
+      of = props.text;
       round++;
       translation.set(undefined);
       showing.set(false);
@@ -265,11 +269,13 @@ export function ChatTranslation(props: {
 }) {
   const made = signal('');
   effect(() => {
+    // What shows was made for the message or the setup before, and an
+    // answer still on its way is for that one too.
+    made.set('');
+    let current = true;
+    cleanup(() => (current = false));
     const asked = chatMessageAsked(props.id)();
-    if (!asked && !immersiveTranslation()) {
-      made.set('');
-      return;
-    }
+    if (!asked && !immersiveTranslation()) return;
     const target = asked ? translateTarget() : immersiveTarget();
     const kept = asked ? [target] : readLanguages();
     const one = !asked && chineseAsOne();
@@ -294,9 +300,7 @@ export function ChatTranslation(props: {
       if (chatMade.size > CHAT_KEPT)
         chatMade.delete(chatMade.keys().next().value!);
     }
-    void job.then(done => {
-      if (chatMade.get(key) === job) made.set(done);
-    });
+    void job.then(done => current && made.set(done));
   });
   const original = () => props.render(props.text, '');
   const translated = () => (

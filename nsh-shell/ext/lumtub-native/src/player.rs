@@ -874,9 +874,11 @@ impl Running {
             self.mpv.command(&["sub-remove"]);
         }
         let (Some(source), Some(index)) = (source, index) else {
+            subtitle_files::main_off(self.files());
             return;
         };
         if index < 0.0 || source < 1.0 {
+            subtitle_files::main_off(self.files());
             self.mpv.set_property("sid", "no");
             self.none_comes(false);
             return;
@@ -1876,7 +1878,16 @@ fn events(
             && mpv
                 .string("current-tracks/video/image", 8)
                 .is_none_or(|image| image != "yes");
-        match frozen.look(picture_time(mpv).filter(|_| watched), Instant::now()) {
+        frozen.open(&stops.lock().expect("lock poisoned by a panic").video);
+        let times = picture_time(mpv).filter(|_| watched).map(|times| {
+            // libmpv has a picture's shape once one was decoded.
+            crate::picture_health::picture_or_none(
+                times,
+                mpv.string("current-tracks/video/id", 16).is_some(),
+                mpv.double("video-params/aspect").is_some(),
+            )
+        });
+        match frozen.look(times, Instant::now()) {
             Some(Fix::RestartDecoder) => {
                 crate::app_warn!("player: the picture stopped; restarting the decoder");
                 mpv.command(&["seek", "0", "relative+exact"]);

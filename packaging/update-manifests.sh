@@ -28,9 +28,14 @@ files=(
   "Lumtub_${full}_linux-arm64.AppImage"
 )
 
+# What the script made itself and removes when it ends; bash keeps one EXIT
+# trap, so there is only this one.
+made=()
+trap 'rm -rf ${made[@]+"${made[@]}"}' EXIT
+
 if [[ -z $dir ]]; then
   dir=$(mktemp -d)
-  trap 'rm -rf "$dir"' EXIT
+  made+=("$dir")
   for f in "${files[@]}"; do
     echo "Downloading $f"
     curl -fL --retry 3 -o "$dir/$f" "https://github.com/$repo/releases/download/$tag/$f"
@@ -52,7 +57,7 @@ sha[desktop]=$(sha256sum "$here/aur/io.github.lumtub.lumtub.desktop" | cut -d' '
 day=${RELEASE_DATE:-$(curl -fsSL "https://api.github.com/repos/$repo/releases/tags/$tag" 2>/dev/null | python3 -Ic 'import json,sys; print(json.load(sys.stdin)["published_at"][:10])' 2>/dev/null || date -u +%F)}
 
 sums=$(mktemp)
-trap 'rm -f "$sums"' EXIT
+made+=("$sums")
 for k in "${!sha[@]}"; do printf '%s %s\n' "$k" "${sha[$k]}" >> "$sums"; done
 export HERE=$here BASE=$base COMMIT=$commit FULL=$full TAG=$tag REPO=$repo SUMS=$sums DAY=$day
 python3 -I - <<'PY'

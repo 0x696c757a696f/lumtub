@@ -46,14 +46,19 @@ public final class FrameRate {
         if (activity == null) return;
         Display display = displayOf(activity);
         if (display == null) return;
-        fitted = new WeakReference<>(fps < 1 ? null : activity);
-        if (fps < 1) {
+        // No rate to fit: NaN and infinity are none either.
+        boolean none = !(fps >= 1) || Double.isInfinite(fps);
+        fitted = new WeakReference<>(none ? null : activity);
+        if (none) {
             ask(activity, 0, restRate);
             return;
         }
         Display.Mode own = own(activity, display);
         int id = 0;
-        if (repeats(own, fps) == 0) {
+        if (repeats(own, fps) > 0) {
+            // By name where the app asks for a higher rate at rest, which would else be given up for the system's own.
+            if (restRate > 0) id = own.getModeId();
+        } else {
             int fewest = Integer.MAX_VALUE;
             for (Display.Mode mode : display.getSupportedModes()) {
                 int times = repeats(mode, fps);
@@ -63,7 +68,8 @@ public final class FrameRate {
                 }
             }
         }
-        ask(activity, id, 0);
+        // With no mode that fits, the screen stays as at rest.
+        ask(activity, id, id == 0 ? restRate : 0);
     }
 
     @SuppressWarnings("deprecation")

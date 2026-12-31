@@ -1,7 +1,7 @@
 // 弹幕 for the video playing (lib/app/chat_actions.dart `_syncDanmaku`):
 // its chat flies across the picture, or, on a video without one, the
 // comments that name a moment of it.
-import {cleanup, effect, signal, untracked} from 'nsh';
+import {cleanup, computed, effect, signal, untracked} from 'nsh';
 import {Chat, type ChatLine} from 'lumtub-native';
 import type {ChatFeed} from './chat';
 import {language} from './l10n';
@@ -23,11 +23,12 @@ function bullet(line: ChatLine) {
   };
 }
 
-/** Flies video [id]'s chat [feed] through [command] each time the
+/** Flies the chat [feed] through [command] each time the
  * player [ready] says starts; [chat] tells whether it has one, and
  * [seconds] how long it is. */
 export function flyBullets(o: {
-  id: string;
+  /** The video the player holds now; empty for a local file. */
+  id: () => string;
   feed: ChatFeed;
   chat: () => boolean;
   seconds: () => number;
@@ -44,16 +45,19 @@ export function flyBullets(o: {
       });
   };
   const wanted = () => danmaku().enabled && (o.chat() || danmaku().comments);
-  // The comments are read once, the first time they are wanted.
-  let read = false;
+  // The comments are read once a video, the first time they are wanted.
+  const unflown = computed(() =>
+    !o.chat() && danmaku().enabled && danmaku().comments ? o.id() : '',
+  );
+  let read = '';
+  cleanup(() => (read = ''));
   effect(() => {
-    if (read || !o.id || o.chat() || !danmaku().enabled || !danmaku().comments)
-      return;
-    read = true;
-    let gone = false;
-    cleanup(() => (gone = true));
-    void Chat.moments(o.id, untracked(o.seconds), untracked(language))
-      .then(lines => !gone && moments.set(lines))
+    const id = unflown();
+    if (!id || id === read) return;
+    read = id;
+    moments.set([]);
+    void Chat.moments(id, untracked(o.seconds), untracked(language))
+      .then(lines => read === id && moments.set(lines))
       .catch(() => undefined);
   });
   // A new look, or a new chat, starts over with the whole replay; a live

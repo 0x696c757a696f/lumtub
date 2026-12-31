@@ -1,140 +1,182 @@
-diff --git a/crates/nsh-core/src/core/commit.rs b/crates/nsh-core/src/core/commit.rs
-index 3466467ab..a809c2025 100644
---- a/crates/nsh-core/src/core/commit.rs
-+++ b/crates/nsh-core/src/core/commit.rs
-@@ -417,6 +417,7 @@ impl<M: TextEngine> Core<M> {
-         self.lap(Phase::Cull);
-         // Views that waited for the budget, once lists placed their cells
-         // (`pace.rs`).
-+        self.rejoin_paced();
-         if !self.pace.waiting.is_empty() {
-             self.sync_paced();
+diff --git a/crates/nsh-core/src/core/cull.rs b/crates/nsh-core/src/core/cull.rs
+index 695bb2207..479ac0087 100644
+--- a/crates/nsh-core/src/core/cull.rs
++++ b/crates/nsh-core/src/core/cull.rs
+@@ -268,6 +268,13 @@ impl<M: TextEngine> Core<M> {
+             return false;
          }
+         self.nodes[child as usize].culled = true;
++        self.culls_in(scope);
++        true
++    }
++
++    /// Scroll view `scope` has content that is held back: it is looked at
++    /// in this commit.
++    pub(super) fn culls_in(&mut self, scope: Key) {
+         if let Some(scroll) = self.nodes[scope as usize].scroll.as_mut()
+             && !scroll.culls
+         {
+@@ -275,7 +282,6 @@ impl<M: TextEngine> Core<M> {
+             self.culling.push(scope);
+         }
+         self.cull_dirty = true;
+-        true
+     }
+ 
+     /// The frame of culled `key` and its subtree's, as
+diff --git a/crates/nsh-core/src/core/mod.rs b/crates/nsh-core/src/core/mod.rs
+index 8d6f3ba17..26489f881 100644
+--- a/crates/nsh-core/src/core/mod.rs
++++ b/crates/nsh-core/src/core/mod.rs
+@@ -248,6 +248,10 @@ mod prop_bit {
+     /// The platform was told which way it is laid out
+     /// ([`crate::MountItem::Directions`]).
+     pub(super) const TOLD_DIRECTION: u8 = 4;
++    /// It was taken from where views in it may be held back (`cull.rs`,
++    /// `pace.rs`): where it is put next looks for them
++    /// ([`super::Core::hold_here`]).
++    pub(super) const MAY_HOLD_BACK: u8 = 8;
+ }
+ 
+ /// What a node's `pointer-events-*` classes and style say in a bit each
 diff --git a/crates/nsh-core/src/core/mount.rs b/crates/nsh-core/src/core/mount.rs
-index 006e80362..d5f12c0b1 100644
+index 006e80362..099859fde 100644
 --- a/crates/nsh-core/src/core/mount.rs
 +++ b/crates/nsh-core/src/core/mount.rs
-@@ -75,6 +75,7 @@ impl<M: TextEngine> Core<M> {
+@@ -75,7 +75,12 @@ impl<M: TextEngine> Core<M> {
          if node.created || node.layout.is_none() {
              // Put back, or moved: maybe to another window.
              self.smooth_stale |= self.smooth_windows;
-+            self.pace.put_back |= node.created;
-             return node.created;
+-            return node.created;
++            let created = node.created;
++            if node.prop_bits & prop_bit::MAY_HOLD_BACK != 0 {
++                node.prop_bits &= !prop_bit::MAY_HOLD_BACK;
++                self.hold_here(key);
++            }
++            return created;
          }
          let has_attachments = self.attachment_blocks.contains(&key);
+         let was_opaque_overlay = node.is_overlay();
 diff --git a/crates/nsh-core/src/core/pace.rs b/crates/nsh-core/src/core/pace.rs
-index c9da90ac2..01caa6135 100644
+index c9da90ac2..a5dd4e53b 100644
 --- a/crates/nsh-core/src/core/pace.rs
 +++ b/crates/nsh-core/src/core/pace.rs
-@@ -102,6 +102,12 @@ pub(super) struct Pace {
-     /// Waiting views whose parent is made (by key; their ids tell a slot
-     /// taken by another node).
-     pub(super) waiting: Vec<(Key, crate::NodeId)>,
-+    /// Views that waited in a made parent when a view around it was taken
-+    /// out of the tree (a page kept to be shown elsewhere): they wait again
-+    /// once it is put back ([`Core::rejoin_paced`]).
-+    apart: Vec<(Key, crate::NodeId)>,
-+    /// A made view was put in the tree, maybe with some of `apart` in it.
-+    pub(super) put_back: bool,
-     /// Content culling left views it would have made for the budget.
-     pub(super) culled_waiting: bool,
- }
-@@ -117,6 +123,8 @@ impl Default for Pace {
-             in_turn: false,
-             holding: false,
-             waiting: Vec::new(),
-+            apart: Vec::new(),
-+            put_back: false,
-             culled_waiting: false,
-         }
-     }
-@@ -328,6 +336,51 @@ impl<M: TextEngine> Core<M> {
+@@ -46,7 +46,7 @@
+ 
+ use std::time::Duration;
+ 
+-use super::{Core, Key, Kind, NO_KEY};
++use super::{Core, Key, Kind, NO_KEY, prop_bit};
+ use crate::{text::TextEngine, time::Instant};
+ 
+ /// Views a turn makes before views out of sight start to wait.
+@@ -328,6 +328,80 @@ impl<M: TextEngine> Core<M> {
          far
      }
  
-+    /// Whether view `key` (still `id`'s) waits to be made in a made parent.
-+    fn waits(&self, key: Key, id: crate::NodeId) -> bool {
-+        self.nodes.get(key as usize).is_some_and(|node| {
-+            node.id == id
-+                && !node.created
-+                && node.culled
-+                && node.layout.is_some()
-+                && self
-+                    .nodes
-+                    .get(node.parent as usize)
-+                    .is_some_and(|parent| parent.created)
-+        })
++    /// Whether `key` is in the tree. When it is not, it and the views
++    /// around it are marked: it waits again once one of them is put back
++    /// ([`Core::hold_here`]).
++    fn in_tree_or_marked(&mut self, key: Key) -> bool {
++        let found = self.in_tree(key);
++        if !found {
++            let mut k = key;
++            while k != NO_KEY {
++                let node = &mut self.nodes[k as usize];
++                node.prop_bits |= prop_bit::MAY_HOLD_BACK;
++                k = node.parent;
++            }
++        }
++        found
 +    }
 +
-+    /// The views that waited when a view around them left the tree wait
-+    /// again once it is back in it: nothing else would make them, as their
-+    /// own parents were not made anew.
-+    pub(super) fn rejoin_paced(&mut self) {
-+        if !std::mem::take(&mut self.pace.put_back) || self.pace.apart.is_empty() {
++    /// Made `key` leaves its parent: marked when views in it may be held
++    /// back, in a scroll view that culls or in what was itself taken from
++    /// one, for where it is put next ([`Core::hold_here`]).
++    pub(super) fn mark_held_back(&mut self, key: Key) {
++        let node = &self.nodes[key as usize];
++        if !node.created || !node.kind.is_container() {
 +            return;
 +        }
-+        for (key, id) in std::mem::take(&mut self.pace.apart) {
-+            if !self.waits(key, id) {
-+                continue;
++        let mut k = node.parent;
++        while k != NO_KEY {
++            let node = &self.nodes[k as usize];
++            if node.prop_bits & prop_bit::MAY_HOLD_BACK != 0
++                || node.scroll.as_ref().is_some_and(|s| s.culls)
++            {
++                self.nodes[key as usize].prop_bits |= prop_bit::MAY_HOLD_BACK;
++                return;
 +            }
-+            if self.in_tree(key) {
-+                self.pace.waiting.push((key, id));
-+            } else {
-+                self.pace.apart.push((key, id));
-+            }
++            k = node.parent;
 +        }
 +    }
 +
-+    /// Keeps `key`, which waits in a part of the tree that was taken out,
-+    /// for [`Core::rejoin_paced`]. Those gone since leave as the list would
-+    /// grow.
-+    fn wait_apart(&mut self, key: Key, id: crate::NodeId) {
-+        if self.pace.apart.len() == self.pace.apart.capacity() {
-+            let mut apart = std::mem::take(&mut self.pace.apart);
-+            apart.retain(|&(key, id)| self.waits(key, id));
-+            self.pace.apart = apart;
++    /// Made `key` is put in the tree with views in it that may be held
++    /// back. Their own parents are made already, so nothing would make them
++    /// here: the scroll view it is in culls them now, and those no scroll
++    /// view culls wait to be made. Only what was marked where it was taken
++    /// from is walked.
++    #[cold]
++    pub(super) fn hold_here(&mut self, key: Key) {
++        let scope = self.cull_scope(self.nodes[key as usize].parent);
++        if let Some(scope) = scope {
++            self.culls_in(scope);
 +        }
-+        self.pace.apart.push((key, id));
++        // Each made view, and whether a scroll view culls what is in it.
++        let mut stack = vec![(key, scope.is_some())];
++        while let Some((parent, culled)) = stack.pop() {
++            for i in 0..self.nodes[parent as usize].children.len() {
++                let child = self.nodes[parent as usize].children[i];
++                if !self.own_child(parent, child) {
++                    continue;
++                }
++                let node = &self.nodes[child as usize];
++                if node.created {
++                    let culled = match node.kind {
++                        Kind::Scroll => node.scroll.as_ref().is_some_and(|s| s.culls),
++                        Kind::List | Kind::Cell => false,
++                        _ => culled && !node.is_layout_root(),
++                    };
++                    if node.kind.is_container() {
++                        stack.push((child, culled));
++                    }
++                } else if !culled && node.culled && node.layout.is_some() {
++                    let id = node.id;
++                    self.pace.waiting.push((child, id));
++                }
++            }
++        }
 +    }
 +
      /// Makes the waiting views that show, down to their leaves, then as
      /// many of the others as the budget allows, nearest first; whether it
      /// made any (their styles, texts and images go out in another round).
-@@ -341,23 +394,15 @@ impl<M: TextEngine> Core<M> {
-             }
-             ranked.clear();
-             for (key, id) in waiting {
--                let Some(node) = self.nodes.get(key as usize) else {
--                    continue;
--                };
-                 // Made by now, gone, or its parent given up (its parent
-                 // holds it back again when it is made). Taken out of its
-                 // parent, or its parent released, it has none: it waits
-                 // again when it is inserted somewhere.
--                if node.id != id
--                    || node.created
--                    || !node.culled
--                    || node.layout.is_none()
--                    || !self
--                        .nodes
--                        .get(node.parent as usize)
--                        .is_some_and(|parent| parent.created)
+@@ -356,7 +430,7 @@ impl<M: TextEngine> Core<M> {
+                         .nodes
+                         .get(node.parent as usize)
+                         .is_some_and(|parent| parent.created)
 -                    || !self.in_tree(key)
--                {
-+                if !self.waits(key, id) {
-+                    continue;
-+                }
-+                if !self.in_tree(key) {
-+                    self.wait_apart(key, id);
++                    || !self.in_tree_or_marked(key)
+                 {
                      continue;
                  }
-                 let far = if self.culls_content {
+@@ -379,6 +453,10 @@ impl<M: TextEngine> Core<M> {
+             let mut made_in_pass = false;
+             let mut last_pos: Option<(Key, usize)> = None;
+             for &(far, key) in &ranked {
++                // Found twice: it waited, and was in what was moved.
++                if self.nodes[key as usize].created {
++                    continue;
++                }
+                 if far > 0.0 {
+                     if has_shown {
+                         let id = self.nodes[key as usize].id;
 diff --git a/crates/nsh-core/src/core/tests/tree_2.rs b/crates/nsh-core/src/core/tests/tree_2.rs
-index 6878ae8cd..7737a50c7 100644
+index 6878ae8cd..acaba4e57 100644
 --- a/crates/nsh-core/src/core/tests/tree_2.rs
 +++ b/crates/nsh-core/src/core/tests/tree_2.rs
-@@ -540,6 +540,41 @@ fn a_waiting_view_taken_out_of_its_parent_is_not_made() {
-     assert!(made);
+@@ -558,6 +558,216 @@ fn a_waiting_view_whose_parent_is_released_is_not_made() {
+     drain_paced_without(&mut c, view);
  }
  
 +#[test]
@@ -172,6 +214,201 @@ index 6878ae8cd..7737a50c7 100644
 +    assert_eq!(unmade, 0, "of {}", waiting.len());
 +}
 +
++/// Takes wrapper 4 of [`culled_rows`] (rows of 50 points, some of them held
++/// back) out of its scroll view, which goes, and puts it in `home`, made by
++/// `ops`.
++fn moved_rows(home: NodeId, ops: Vec<Op>) -> Core<FakeEngine> {
++    let mut c = culled_rows(40, 50.0);
++    apply(&mut c, ops);
++    apply(
++        &mut c,
++        vec![
++            Op::Insert {
++                parent: home,
++                child: 4,
++                before: None,
++            },
++            Op::Remove {
++                parent: ROOT_ID,
++                child: 2,
++            },
++        ],
++    );
++    settle_paced(&mut c);
++    c
++}
++
++/// Commits until no view waits.
++fn settle_paced(c: &mut Core<FakeEngine>) {
++    for _ in 0..200 {
++        c.commit();
++        if !c.has_paced_mounts() {
++            return;
++        }
++    }
++    panic!("views still wait");
++}
++
++/// Which rows of [`culled_rows`] have their views.
++fn made_rows(c: &Core<FakeEngine>) -> Vec<bool> {
++    (0..40u32)
++        .map(|i| c.nodes[c.key(10 + 2 * i).unwrap() as usize].created)
++        .collect()
++}
++
++/// Creates scroll view `id`, of height 100, in the root.
++fn scroll_of_100(id: NodeId) -> Vec<Op> {
++    vec![
++        Op::Create {
++            id,
++            tag: Tag::Scroll,
++        },
++        style_op(id, &[("height", StyleValue::Number(100.0))]),
++        Op::Insert {
++            parent: ROOT_ID,
++            child: id,
++            before: None,
++        },
++    ]
++}
++
++#[test]
++fn rows_held_back_are_made_in_another_scroll_view_as_it_scrolls() {
++    // Content handed from one scroll view to the next, as a page is laid
++    // out for another window size: the new one makes none of it anew, so it
++    // holds nothing back itself, yet has rows to make as they come near.
++    let mut c = moved_rows(6, scroll_of_100(6));
++    assert!(!made_rows(&c)[39]);
++    c.set_scroll_offset(6, point(Points::ZERO, Points(1900.0)), 0);
++    settle_paced(&mut c);
++    assert!(
++        made_rows(&c)[36..].iter().all(|&made| made),
++        "{:?}",
++        made_rows(&c)
++    );
++}
++
++#[test]
++fn rows_held_back_are_made_outside_a_scroll_view() {
++    let c = moved_rows(ROOT_ID, vec![]);
++    assert!(
++        made_rows(&c).iter().all(|&made| made),
++        "{:?}",
++        made_rows(&c)
++    );
++}
++
++#[test]
++fn rows_held_back_are_made_after_they_were_kept_out_of_the_tree() {
++    // Taken out, put in a view that is out of the tree itself, and back
++    // with it: no scroll view culls any of it on the way.
++    let mut c = culled_rows(40, 50.0);
++    let mut ops = vec![Op::Remove {
++        parent: 2,
++        child: 4,
++    }];
++    ops.extend([
++        Op::Create {
++            id: 6,
++            tag: Tag::View,
++        },
++        Op::Insert {
++            parent: ROOT_ID,
++            child: 6,
++            before: None,
++        },
++    ]);
++    apply(&mut c, ops);
++    settle_paced(&mut c);
++    apply(
++        &mut c,
++        vec![
++            Op::Remove {
++                parent: ROOT_ID,
++                child: 6,
++            },
++            Op::Insert {
++                parent: 6,
++                child: 4,
++                before: None,
++            },
++        ],
++    );
++    settle_paced(&mut c);
++    assert!(!made_rows(&c)[39]);
++    apply(
++        &mut c,
++        vec![Op::Insert {
++            parent: ROOT_ID,
++            child: 6,
++            before: None,
++        }],
++    );
++    settle_paced(&mut c);
++    assert!(
++        made_rows(&c).iter().all(|&made| made),
++        "{:?}",
++        made_rows(&c)
++    );
++}
++
++#[test]
++fn a_part_of_kept_content_makes_what_it_holds_back() {
++    // The wrapper is out of the tree and gives a row's worth of it away:
++    // the part was in no scroll view when it moved, but its views were held
++    // back in one.
++    let mut c = core();
++    let mut ops = scroll_of_100(2);
++    ops.extend(child_view(4, 2, 2000.0, &[]));
++    ops.extend(child_view(6, 4, 2000.0, &[]));
++    for i in 0..40u32 {
++        ops.extend(child_view(10 + 2 * i, 6, 50.0, &[]));
++    }
++    apply(&mut c, ops);
++    settle_paced(&mut c);
++    assert!(!made_rows(&c)[39]);
++    apply(
++        &mut c,
++        vec![
++            Op::Remove {
++                parent: 2,
++                child: 4,
++            },
++            Op::Insert {
++                parent: ROOT_ID,
++                child: 6,
++                before: None,
++            },
++        ],
++    );
++    settle_paced(&mut c);
++    assert!(
++        made_rows(&c).iter().all(|&made| made),
++        "{:?}",
++        made_rows(&c)
++    );
++}
++
  #[test]
- fn a_waiting_view_whose_parent_is_released_is_not_made() {
-     // Its parent goes, released before it: the view is an orphan until its
+ fn content_culling_turned_back_on_gives_up_far_rows() {
+     let mut c = core();
+diff --git a/crates/nsh-core/src/core/tree.rs b/crates/nsh-core/src/core/tree.rs
+index b1819cc1a..7084122d5 100644
+--- a/crates/nsh-core/src/core/tree.rs
++++ b/crates/nsh-core/src/core/tree.rs
+@@ -527,6 +527,7 @@ impl<M: TextEngine> Core<M> {
+         if old_parent != NO_KEY {
+             if old_parent != parent {
+                 self.unlink_placement(child);
++                self.mark_held_back(child);
+             }
+             self.unlink_inner(
+                 child,
+@@ -821,6 +822,7 @@ impl<M: TextEngine> Core<M> {
+     /// Unlinks `key` from its parent's children, layout and (optionally)
+     /// native hierarchy.
+     pub(super) fn unlink(&mut self, key: Key, emit_remove: bool) {
++        self.mark_held_back(key);
+         // Stacks read the leaving page's animation. Send a pending change
+         // before Remove or Delete, while its header and zoom source are
+         // still attached. The regular dirty pass may find the page gone.

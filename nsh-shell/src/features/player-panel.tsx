@@ -531,7 +531,7 @@ export function DanmakuPanel(props: {onClose: () => void}) {
   );
   const slider = (
     label: string,
-    value: string,
+    value: () => string,
     key: 'opacity' | 'size' | 'seconds',
     min: number,
     max: number,
@@ -546,7 +546,7 @@ export function DanmakuPanel(props: {onClose: () => void}) {
           {label}
         </Text>
         <Text class="text-muted-foreground" style={{fontSize: type.body}}>
-          {value}
+          {value()}
         </Text>
       </View>
       <ValueSlider
@@ -586,7 +586,7 @@ export function DanmakuPanel(props: {onClose: () => void}) {
         />
         {slider(
           tr('Opacity'),
-          `${Math.round(s().opacity * 100)}%`,
+          () => `${Math.round(s().opacity * 100)}%`,
           'opacity',
           0.2,
           1,
@@ -594,7 +594,7 @@ export function DanmakuPanel(props: {onClose: () => void}) {
         )}
         {slider(
           tr('Font size'),
-          String(Math.round(s().size)),
+          () => String(Math.round(s().size)),
           'size',
           24,
           96,
@@ -602,7 +602,7 @@ export function DanmakuPanel(props: {onClose: () => void}) {
         )}
         {slider(
           tr('Time to cross'),
-          tr('{0} s', Math.round(s().seconds)),
+          () => tr('{0} s', Math.round(s().seconds)),
           'seconds',
           4,
           20,

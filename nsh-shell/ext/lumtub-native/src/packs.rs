@@ -180,9 +180,21 @@ pub(crate) fn installed_files(id: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Whether the catalog kept has a pack [id] for this build.
-pub(crate) fn offers(id: &str) -> bool {
-    state().catalog.iter().any(|p| p.id == id && suits(p))
+/// Whether the catalog kept has a pack [id] for this build, holding the
+/// file named [file] when one is asked for.
+pub(crate) fn offers(id: &str, file: Option<&str>) -> bool {
+    state()
+        .catalog
+        .iter()
+        .any(|p| p.id == id && suits(p) && file.is_none_or(|file| holds(p, file)))
+}
+
+/// Whether one of [pack]'s files is named [name]. A catalog kept from
+/// before a font was renamed lists the pack without it.
+fn holds(pack: &Pack, name: &str) -> bool {
+    pack.files
+        .iter()
+        .any(|f| f.path.rsplit('/').next() == Some(name))
 }
 
 /// Downloads [url] whole, refusing more than [most] bytes.
@@ -529,6 +541,14 @@ mod tests {
                 size: 10,
             }],
         }
+    }
+
+    #[test]
+    fn a_pack_without_the_wanted_file_is_not_the_one_asked_for() {
+        let mut old = pack("font-jp", "2.004.0");
+        old.files[0].path = "fonts/NotoSansJP-Regular.ttf".into();
+        assert!(holds(&old, "NotoSansJP-Regular.ttf"));
+        assert!(!holds(&old, "NotoSansJP-Regular.otf"));
     }
 
     #[test]

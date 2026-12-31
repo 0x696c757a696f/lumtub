@@ -315,6 +315,7 @@ import {
   VIDEO_LAYOUTS,
   videoLayout,
   smoothWheel,
+  displayWeight,
 } from '../ui';
 import {EASE_IN_POINTS, EXPAND} from '../app/motion';
 import {AddBlocked, BlockedRow, KeywordRow, UnrecommendedRow} from './filters';
@@ -1281,11 +1282,11 @@ function GroupTitle(props: {id: string}) {
       >
         <Text
           role="header"
-          class="text-foreground"
+          class="text-foreground font-display"
           style={{
             fontSize: type.heading,
             lineHeight: tv() ? 28 : 32,
-            fontWeight: tv() ? '600' : '700',
+            fontWeight: displayWeight(tv() ? '600' : '700'),
           }}
         >
           {tr(group()?.title ?? '')}

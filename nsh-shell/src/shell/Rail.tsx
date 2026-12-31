@@ -74,6 +74,16 @@ function isLibrary(section: Section | null): boolean {
   return section !== null && LIBRARY.includes(section);
 }
 
+/** The bar as a pill of glass over the skin's picture. */
+const GLASS_BAR = {
+  marginHorizontal: space.md,
+  marginBottom: space.xs,
+  borderRadius: 28,
+} as const;
+
+/** The bottom bar is that pill. */
+const glassBar = () => liquidGlass() && token('tabs-top') !== 1;
+
 /** Whether the skin draws its own rail (`Skin.drawsRail`), which is wider
  * than Material's; Flutter's skin chrome has no travelling mark. */
 const skinRail = () => Number(token('rail-width')) > 76;
@@ -238,7 +248,7 @@ function Entry(props: {entry: RailEntry; bottom: boolean; glide: Glide}) {
           </Text>
         </If>
       </View>
-      <If when={tabs() && selected() && token('tab-line') === 1}>
+      <If when={tabs() && selected() && token('tab-line') === 1 && !glassBar()}>
         <View
           accessible={false}
           class="bg-tab-indicator"
@@ -295,13 +305,6 @@ export function Rail() {
   );
 }
 
-/** The bar as a pill of glass over the skin's picture. */
-const GLASS_BAR = {
-  marginHorizontal: space.md,
-  marginBottom: space.xs,
-  borderRadius: 28,
-} as const;
-
 /** The navigation bar across the window's bottom, or under the top bar
  * when the skin puts its tabs there: the skin's tabs, at their height, else
  * 64 points high. */
@@ -322,7 +325,8 @@ export function BottomBar() {
         height: token('tab-height'),
         flexDirection: 'row',
         alignItems: 'stretch',
-        paddingHorizontal: tabs() ? 0 : space.sm,
+        // The pill's round ends keep clear of the first and last tab.
+        paddingHorizontal: tabs() && !glassBar() ? 0 : space.sm,
       }}
     >
       <If when={!tabs()}>
@@ -333,16 +337,15 @@ export function BottomBar() {
       </Each>
     </View>
   );
-  const glass = () => liquidGlass() && token('tabs-top') !== 1;
   // Without the skin's own tabs the bar is the page's colour, not the
   // side bar's surface.
   return (
     <If
-      when={tabs() && !glass()}
+      when={tabs() && !glassBar()}
       else={
         <View
-          class={glass() ? '' : 'bg-background'}
-          style={glass() ? {...liquidStyle(), ...GLASS_BAR} : undefined}
+          class={glassBar() ? '' : 'bg-background'}
+          style={glassBar() ? {...liquidStyle(), ...GLASS_BAR} : undefined}
         >
           {items()}
         </View>

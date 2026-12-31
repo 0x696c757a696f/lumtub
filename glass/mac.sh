@@ -19,13 +19,13 @@ P
   run 25
   osascript -e "tell application \"System Events\" to tell (first process whose unix id is $app)" -e 'set frontmost to true' -e 'get {position, size} of window 1' -e 'end tell' > out/$skin-window.txt 2>&1
   screencapture -x out/$skin-home.png
-  python3 - out/$skin-window.txt <<'P' > at.txt
+  python3 - out/$skin-window.txt $skin <<'P' > at.txt
 import re,sys
 n=list(map(int,re.findall(r'-?\d+',open(sys.argv[1]).read())))
-if len(n)>=4: print(n[0]+n[2]-24,n[1]+72)
+print({'aero':'375 372','aurora':'375 345','prism':'373 347'}[sys.argv[2]])
 P
   read -r x y < at.txt
-  # The account's menu, at the top bar's end.
+  # The first card's menu.
   [ -n "${x:-}" ] && osascript -l JavaScript -e "ObjC.import('CoreGraphics'); const p={x:$x,y:$y}; for (const t of [5,1,2]) { \$.CGEventPost(0,\$.CGEventCreateMouseEvent(null,t,p,0)); delay(0.15) }"
   sleep 2; screencapture -x out/$skin-menu.png
   kill $app; sleep 3

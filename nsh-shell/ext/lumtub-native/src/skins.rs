@@ -140,6 +140,17 @@ fn own_side(id: &str, dark: bool) -> Option<(Value, bool)> {
     Some((side, mode == "dark"))
 }
 
+/// The side of skin `id` when it has one only; none of a skin of both and
+/// of one that cannot be read.
+pub(crate) fn only_side(id: &str) -> Option<&'static str> {
+    let skin = skin_tsx::read(&source(id)?).ok()?;
+    match skin.get("brightness").and_then(Value::as_str) {
+        Some("auto") => None,
+        Some("dark") => Some("dark"),
+        _ => Some("light"),
+    }
+}
+
 /// A picture skin `id` keeps in its folder: a user's skin's from its
 /// folder (any file inside it), a built-in one's from the app.
 fn picture(id: &str, name: &str) -> Option<Cow<'static, [u8]>> {

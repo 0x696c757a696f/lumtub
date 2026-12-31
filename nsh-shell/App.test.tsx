@@ -4,6 +4,7 @@
 import {expect, open, test, type App} from 'nsh/test';
 import {between} from './src/app/glide';
 import {placeIn} from './src/app/stage';
+import {goesBack, lasting} from './src/shell/EdgeSwipe';
 import {heldOk} from './src/ui/held-ok';
 import {PICTURE_COOL, pictureAmong} from './src/ui/Thumbnail';
 import type {KeyEvent, ViewRef} from 'nsh';
@@ -5820,6 +5821,26 @@ test('a swipe from the edge of an iPhone goes back, a short one does not', async
   await app.drag('id:back-edge', {x: 250, y: 0});
   await app.waitFor('role:tab[Library]');
   await app.waitFor('text:Watch history');
+});
+
+test('a back swipe goes on as fast as the finger and a flick back stays', () => {
+  expect(goesBack(140, 0, 130)).toBe(true);
+  expect(goesBack(120, 0, 130)).toBe(false);
+  expect(goesBack(40, 900, 130)).toBe(true);
+  expect(goesBack(200, -400, 130)).toBe(false);
+  // At rest it takes its whole time, faster the faster the finger was.
+  expect(lasting(200, 0, 350)).toBe(350);
+  expect(Math.round(lasting(200, 2000, 350))).toBe(172);
+  expect(lasting(200, 9000, 350)).toBe(100);
+  expect(lasting(200, -900, 350)).toBe(350);
+});
+
+test('a control that is off leaves the presses beside it alone', async () => {
+  const app = await open('./review/disabled-app.tsx', phone);
+  for (const name of ['button', 'switch']) {
+    await app.wheel(`id:${name}`, {x: 0, y: 10});
+    await app.waitFor(`text:Turned ${name}`);
+  }
 });
 
 test("Android's back leaves the watch page and the tabs still swipe", async () => {

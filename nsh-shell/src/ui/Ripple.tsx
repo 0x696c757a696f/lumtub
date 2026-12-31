@@ -187,6 +187,7 @@ export function RippleButton(props: PressTargetProps) {
     'onPressDown',
     'onPressUp',
     'onLayout',
+    'hitSlop',
     'style',
     'tip',
     'children',
@@ -214,6 +215,8 @@ export function RippleButton(props: PressTargetProps) {
       // handlers, names and hit slop.
       {...rest}
       {...(stop ? {ref: stop.ref} : undefined)}
+      // One that takes no press leaves the room round it to its neighbours.
+      hitSlop={props.disabled ? undefined : props.hitSlop}
       class={classes()}
       style={[props.style, props.selected ? props.selectedStyle : undefined]}
       role={props.role ?? 'button'}

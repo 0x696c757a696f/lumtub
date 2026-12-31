@@ -257,6 +257,9 @@ A skin is seen through these settings; check it with each of them.
 - [ ] Keyboard focus (Tab) is plain to see on cards, buttons, chips and the rail. 用 Tab 移动时，卡片、按钮、标签、侧栏的焦点都很明显。
 - [ ] It still reads with warm light on, in low resource mode, at 200 % text and with the rail as icons only. 打开护眼暖色、低占用模式、200% 字号、侧栏只显示图标时仍然清楚。
 - [ ] With **Hide the title bar** the merged bar looks right, and window buttons are visible. **隐藏标题栏** 时合并后的栏好看，窗口按钮看得见。
+- [ ] The title bar has one unbroken look from edge to edge, behind the window buttons too (on a Mac, the red, amber and green ones). 标题栏从头到尾是完整的，窗口按钮后面也是（Mac 上是红黄绿按钮）。
+- [ ] Glows fade out round icons and the logo, on every bar and in a menu. 图标和标志的光晕在每条栏和菜单里都自然淡出。
+- [ ] With `window.glass`, menus and the phone's bottom bar look right with and without Liquid Glass. 有 `window.glass` 时，菜单和手机底部栏有没有液态玻璃都好看。
 - [ ] A narrow window (phone tabs) and, if you can, a TV-sized window look right. 窄窗口（手机标签栏）以及电视大小的窗口也正常。
 - [ ] `author`, `license`, and font licence files are in the folder. 写好作者、许可证，字体许可文件放进文件夹。
 
@@ -381,16 +384,24 @@ editors and checkers.
 
 6. **Pixel fonts are for big text.** Use them as `displayFont` or for the
    logo and numbers. Body text should stay in the user's font: pixel fonts
-   are unreadable at 12 px and most have no Chinese.
+   are hard to read at 12 px. With `VT323`, `Press Start 2P` or
+   `Silkscreen` as `displayFont`, headings are drawn in one weight (made
+   bolder, the pixels run together) and Chinese, Japanese and Korean come
+   from a matching pixel font. A pixel font of your own needs those
+   characters itself, or they show in the usual font beside it.
 
-   **像素字体只给大字用。** 用作 `displayFont`、logo 或数字。正文保持用户字体：
-   12 像素的像素字读不清，而且大多没有中文。
+   **像素字体只给大字用。** 用作 `displayFont`、logo 或数字。正文保持用户字体：12 像素的像素字不好读。
+   `displayFont` 用 `VT323`、`Press Start 2P` 或 `Silkscreen` 时，标题只有一种粗细（加粗后像素会糊在一起），
+   中日韩文字会用配套的像素字体。自带的像素字体要自己包含这些字，否则它们会用普通字体显示，夹在中间不协调。
 
-7. **Keep it light.** Blur is not supported, on purpose; gradients, glows
-   and a few decorations cost almost nothing. Keep pictures under a few
-   megabytes.
+7. **Keep it light.** A skin cannot ask for blur, on purpose; gradients,
+   glows and a few decorations cost almost nothing. Keep pictures under a
+   few megabytes. An effect made with a shader (a mesh gradient, liquid
+   metal, paper grain) goes in as a still picture, with its licence in the
+   folder.
 
-   **保持轻量。** 有意不支持实时模糊；渐变、光晕和少量装饰几乎不耗性能。图片尽量控制在几 MB 以内。
+   **保持轻量。** 皮肤里有意不能写实时模糊；渐变、光晕和少量装饰几乎不耗性能。图片尽量控制在几 MB 以内。
+   用着色器做的效果（网格渐变、液态金属、纸纹）请导出成静止图片，并把许可证放进文件夹。
 
 8. **Era-inspired, not copied.** Don't copy another product's artwork,
    logos or trademarked look; draw your own take on the era.
@@ -434,6 +445,46 @@ editors and checkers.
 
     **大字号。** 用户可能把字号调到 200%。不要指望文字刚好塞进固定形状：
     标签、页签、按钮会随文字变大，背后的图案在变大后也要好看。
+
+12. **A bar is painted from edge to edge.** The title bar's `surface` also
+    lies behind the window buttons, on macOS behind the system's red, amber
+    and green ones at the left, which turn grey while the window is not in
+    front. Keep the first 80 pixels calm: no plate, picture or strong
+    pattern there, and not a red, amber or green close to the buttons' own.
+
+    **栏从头到尾都要有底色。** 标题栏的 `surface` 也会画在窗口按钮后面；在 macOS 上，左边是系统的红黄绿按钮，
+    窗口不在最前面时会变灰。最左边 80 像素要安静：不放铭牌、图片或强烈花纹，也不要用和按钮相近的红、黄、绿。
+
+13. **Liquid Glass is a bonus, not the look.** With `window.glass`, the
+    menus and a phone's bottom bar are drawn by the system as glass in the
+    skin's `colors.page`, on iOS and macOS 26 and Android 13 and later.
+    There is nothing to set. Everywhere else, in Low resource mode and with
+    the system's Reduce Transparency, the same parts are plain, so design
+    the plain look first. On macOS a menu looks more solid than on a phone.
+    Pages, cards, panels and bars on a computer are never Liquid Glass.
+
+    **液态玻璃是锦上添花，不是皮肤的主体。** 写了 `window.glass` 的皮肤，在 iOS 26、macOS 26、Android 13
+    及以上，菜单和手机底部栏由系统画成玻璃，颜色取自 `colors.page`，不用另外设置。其他系统、低占用模式，
+    以及系统打开“降低透明度”时，这些部分是普通样子，所以先把普通样子设计好。macOS 上的菜单看起来比手机上更实。
+    页面、卡片、面板和电脑上的各条栏不会用液态玻璃。
+
+14. **A glow is light, not a box.** `icons.effect: "glow"` reaches 6 pixels
+    past an icon and `logo.glow` 10 past the logo, and both fade out there.
+    Use a colour that belongs to the bar, and look at it on every bar and
+    in a menu, in both modes: a dark glow on a light bar reads as dirt.
+
+    **光晕是光，不是方块。** `icons.effect: "glow"` 会向图标外延伸 6 像素，`logo.glow` 向标志外延伸 10 像素，
+    然后淡出。颜色要和所在的栏相配，并在每条栏和菜单里、浅色深色两种模式下都看一遍：浅色栏上的深色光晕看起来像污渍。
+
+15. **On dark skins 4.5:1 is the floor, not the goal.** That measure is too
+    kind to mid-tone text on dark surfaces. Give `colors.text` clearly more
+    and check `muted` and `accent` by eye on `page` and `card`, or with an
+    APCA calculator: aim for Lc 75 for text you read, 60 for secondary text
+    and 45 for icons and large text. The check does not ask for this yet.
+
+    **深色皮肤里 4.5:1 是底线，不是目标。** 这个算法对深色底上的中间调文字太宽松。`colors.text` 要明显更高，
+    `muted` 和 `accent` 要在 `page` 和 `card` 上用眼睛看一遍，或用 APCA 计算器量：正文以 Lc 75 为目标，
+    次要文字 60，图标和大字 45。检查工具目前还不要求这一条。
 
 ## Check a skin 检查皮肤
 

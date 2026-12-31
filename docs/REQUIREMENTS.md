@@ -296,6 +296,13 @@ Lumtub's look is flat and calm: content first, chrome quiet.
 - **DEFAULT — separation by hairline borders.** Surfaces on the page have
   no shadow. Floating layers (menus, dialogs, controls over video) may use
   a shadow or scrim where they need to stand apart.
+- **MUST — glass only on small floating parts** (menus, a phone's bottom
+  bar), only where the system draws it, and never in Low resource mode or
+  with Reduce Transparency. The plain look stands on its own.
+- **SHOULD** — nothing shows a cut or unpainted edge: a bar's surface runs
+  behind the window buttons, a glow fades out. How, for the interface, is in
+  [nsh-shell/DESIGN.md](../nsh-shell/DESIGN.md); for a skin, in
+  [skins/README.md](../skins/README.md).
 - **DEFAULT — colour roles.** The accent marks what is chosen or on;
   links, focus and the main action have their own theme roles. Large areas
   and body text are never accent-coloured.
@@ -340,6 +347,8 @@ Lumtub's look is flat and calm: content first, chrome quiet.
 - **MUST** — animation never blocks input. An animation the user interrupts
   (a drag, a reverse, a new press) is redirected from where it is, not
   restarted and not finished first.
+- **SHOULD — what the finger let go goes on at its speed**, within the
+  lengths below, and a flick the other way takes the gesture back.
 - **DEFAULT — lengths** from `nsh-shell/src/ui/tokens.ts` (`motion`) and
   `nsh-shell/src/app/motion.ts`, by size and device:
 
@@ -396,6 +405,8 @@ Lumtub's look is flat and calm: content first, chrome quiet.
 
   Often used controls are larger and near where the hand or pointer
   already is; destructive ones are apart from them.
+- **MUST** — a control's widened target never covers its neighbour, and a
+  control that is off has none.
 - **SHOULD — response times** (Nielsen's 0.1 / 1 / 10 s): within 0.1 s the
   press shows; within 1 s the result or a progress mark; past 10 s a
   progress bar (or an indeterminate one when the remaining time is unknown,
@@ -585,6 +596,12 @@ a phone) is said in the FAQ, with how to back up.
   size, text scale and theme at least once (pairwise), not every product of
   them: for example narrow phone + text ×2 + light, TV + dark, small window
   + text ×2 + picture skin, full HD + right to left.
+- **SHOULD — what is seen is looked at**: a change to the look of a skin or
+  a shared part comes with pictures from the systems it changes, in every
+  skin it reaches, and they are looked at closely enough to see an edge.
+- **SHOULD** — a hit area is tested with what is really under the pointer
+  (`app.wheel`); `app.press`, `touch` and `drag` go straight to their target
+  and pass whatever lies over it.
 - **MUST** — what CI cannot test (GPU playback, real TVs, screen readers) is
   listed in the pull request with what was checked by hand.
 
@@ -631,6 +648,7 @@ a phone) is said in the FAQ, with how to back up.
 - [ ] Network: time limits, safe retries only, works offline.
 - [ ] Performance: limits kept, numbers for a speed change.
 - [ ] Every state that applies is designed; tokens for visual constants.
+- [ ] A change to the look: pictures from the systems and skins it reaches.
 - [ ] Animations through `motionReduced`, interruptible.
 - [ ] Accessible: names, focus, contrast, text ×2.
 - [ ] All platforms and all languages, or the gap is in an issue.
@@ -663,3 +681,6 @@ change; remove the line when it is.
 10. Secrets are not yet wiped from memory after use, and backup exclusion
     on iOS and Android is not checked.
 11. TV frame-rate matching and Bluetooth delay compensation are not built.
+12. The dark sides of the skins Brushed Silver, Paper Cards and Linen &
+    Leather pass 4.5:1 but fall short of the APCA aims in skins/README.md,
+    and the skin check does not measure APCA.

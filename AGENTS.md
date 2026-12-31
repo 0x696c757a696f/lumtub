@@ -9,6 +9,7 @@ not in a later audit. A change that breaks one of them is not finished.
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | time and memory budgets, time complexity, work off the UI thread |
 | [docs/SECURE-CODING.md](docs/SECURE-CODING.md), [docs/SECURITY.md](docs/SECURITY.md) | input handling, secrets, logging, supply chain |
 | [docs/CODE-STYLE.md](docs/CODE-STYLE.md), [docs/RUST-STYLE.md](docs/RUST-STYLE.md) | the style guide of each language |
+| [skins/README.md](skins/README.md) | skins: the format, sizes, contrast, glass and glows, and the checks before one ships |
 | [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/TV.md](docs/TV.md) | screen readers, touch targets, remote control |
 | [docs/CI.md](docs/CI.md), [docs/RELEASING.md](docs/RELEASING.md) | workflows and releases |
 | [nsh-shell/DESIGN.md](nsh-shell/DESIGN.md) | the interface, NSH and its patches, formal releases |

@@ -17,7 +17,7 @@ those tools get.
 | Audio description | Described sound tracks (yt-dlp `language` `xx-desc`) are listed in the audio track menu as “(audio description)”. The Audio description setting, or Android 13's system setting, plays them first when a video has one, in the same yt-dlp call. |
 | Keyboard and remote | Every control is reachable; Tab walks the top bar, the rail and the page each as a group. Shortcuts can be rebound. Opening a video from a card and coming back gives the card the focus again. The focus ring keeps 3:1 against the page in every palette and skin. |
 | Text size | 80–200 % in Appearance, on top of the system's size (`fontScale`). Layouts that switch at a width switch sooner with larger text (`textGrowth`). |
-| Contrast | A test in `skin_theme.rs` (`every_skin_converts_with_readable_text_and_fields`) checks every built-in skin, light and dark. Text 4.5:1, icons and focus 3:1. A High Contrast skin. |
+| Contrast | A test in `skin_theme.rs` (`every_skin_converts_with_readable_text_and_fields`) checks every built-in skin, light and dark. Text 4.5:1, icons and focus 3:1. A High Contrast skin. The system's Reduce Transparency turns Liquid Glass off. |
 | Motion | Windows' “Show animations”, the platform's reduce-motion setting, or Appearance › Motion turn animations off everywhere (`motionReduced`). |
 | Colour | Live, members-only, chosen items and errors say so in words or shape too, never by colour alone. |
 

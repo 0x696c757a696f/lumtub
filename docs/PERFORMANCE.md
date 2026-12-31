@@ -146,7 +146,9 @@ of requests, processes or timers.
   is shown, not high up in the page.
   只更新变化的最小部分：在显示处读取具体的 signal，不要在页面高层读。
 - No blur or opacity layer over large areas. Use a translucent colour.
-  大面积不用模糊层和透明度图层，改用半透明颜色。
+  The system's glass is for menus and a phone's bottom bar only, and is left
+  out in Low resource mode.
+  大面积不用模糊层和透明度图层，改用半透明颜色。系统玻璃只用在菜单和手机底部栏，低占用模式下不用。
 - Never await player calls inside an mpv property callback.
   不在 mpv 属性回调里 await 播放器调用。
 - Whatever stays still over a large area (a skin's background) is drawn

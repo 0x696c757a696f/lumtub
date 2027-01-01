@@ -13,8 +13,10 @@
 
 use crate::system_access::SystemSettings;
 use lumtub_subtitle::libass_layout::{self, DEFAULT_FONT};
-use lumtub_subtitle::subtitle_fonts::{self, Fonts, Stretch};
+use lumtub_subtitle::subtitle_fonts::{self, Cover, Fonts, Stretch};
 use nsh_core::prelude::*;
+use skrifa::MetadataProvider;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
@@ -172,12 +174,23 @@ pub(crate) fn cant_draw(line: &str, second: bool) -> bool {
         .0
 }
 
+/// The font of the bullet chat (lib/danmaku.dart).
+pub(crate) fn bullet_font() -> String {
+    font_for_system(DEFAULT_FONT, "")
+}
+
+/// The fonts to choose from for what one font lacks, on phones, whose libass
+/// falls back on none by itself.
+pub(crate) fn fallbacks() -> Option<Arc<Fonts>> {
+    cfg!(any(target_os = "android", target_os = "ios")).then(phone_fonts)
+}
+
 /// What gives a text in [language] in stretches, each with the family that
 /// draws it, when [font] (its style's) does not draw it all: on phones, whose
 /// libass has no font fallback, and on Linux for the scripts whose font was
 /// downloaded.
 fn runs_of(language: &str, font: Option<String>) -> impl Fn(&str) -> Option<Vec<Stretch>> {
-    let phone = cfg!(any(target_os = "android", target_os = "ios")).then(phone_fonts);
+    let phone = fallbacks();
     let families = crate::font_packs::script_families();
     move |text| match &phone {
         Some(fonts) => fonts.runs_against(text, language, font.as_deref()),
@@ -201,24 +214,57 @@ fn phone_fonts() -> Arc<Fonts> {
     #[cfg(target_os = "ios")]
     let folder = crate::font_packs::subtitle_folder;
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    let folder = || None::<std::path::PathBuf>;
+    let folder = || None::<PathBuf>;
     let mut fonts = PHONE_FONTS.lock().expect("lock poisoned by a panic");
     let fonts = fonts.get_or_insert_with(|| {
-        let files: Vec<String> = folder()
+        let files: Vec<PathBuf> = folder()
             .and_then(|f| std::fs::read_dir(f).ok())
             .into_iter()
             .flatten()
             .flatten()
-            .filter_map(|e| e.file_name().into_string().ok())
+            .map(|e| e.path())
             .collect();
-        Arc::new(libass_layout::phone_fonts(&files, cfg!(target_os = "ios")))
+        Arc::new(fonts_in(&files, cfg!(target_os = "ios")))
     });
     Arc::clone(fonts)
+}
+
+/// The fonts in [files], with what the Chinese, Japanese and Korean ones
+/// have on [ios], where each is cut down to its language.
+fn fonts_in(files: &[PathBuf], ios: bool) -> Fonts {
+    let name = |file: &Path| Some(file.file_name()?.to_str()?.to_owned());
+    let names: Vec<String> = files.iter().filter_map(|f| name(f)).collect();
+    let mut fonts = libass_layout::phone_fonts(&names, ios);
+    if !ios {
+        return fonts;
+    }
+    for family in fonts.cjk_families.values() {
+        let start = family.replace(' ', "") + "-";
+        let file = files
+            .iter()
+            .find(|f| name(f).is_some_and(|n| n.starts_with(&start)));
+        if let Some(cover) = file.and_then(|f| cover_of(f)) {
+            fonts.covers.insert(family.clone(), cover);
+        }
+    }
+    fonts
+}
+
+/// The characters the font in [file] has; none when it cannot be read, and
+/// is then taken to have them all.
+fn cover_of(file: &Path) -> Option<Cover> {
+    let bytes = std::fs::read(file).ok()?;
+    let font = skrifa::FontRef::new(&bytes).ok()?;
+    Some(font.charmap().mappings().map(|(c, _)| c).collect())
 }
 
 /// The first subtitle shows a track in [language] holding [sample]: the
 /// options' font follows it.
 pub(crate) fn set_main_track(language: &str, sample: &str) {
+    let fonts = fallbacks();
+    let language = fonts
+        .as_ref()
+        .map_or(language, |fonts| fonts.drawn_as(sample, language));
     *MAIN_TRACK.write().expect("lock poisoned by a panic") =
         (language.to_owned(), phone_family(sample, language));
 }
@@ -736,6 +782,10 @@ impl Style {
         blurred: bool,
     ) -> String {
         let sample: String = cues.iter().take(40).flat_map(|c| [c.2, "\n"]).collect();
+        let fonts = fallbacks();
+        let language = fonts
+            .as_ref()
+            .map_or(language, |fonts| fonts.drawn_as(&sample, language));
         let font = phone_family(&sample, language)
             .unwrap_or_else(|| font_for_system(&self.second_font, language));
         // An mpv without `secondary-sub-scale` sizes the copy by the first
@@ -1118,6 +1168,27 @@ impl SubtitleStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_iphones_fonts_say_what_they_lack() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let files = [
+            root.join("assets/fonts/NotoSansSC-Regular.ttf"),
+            root.join("ios/packaging/subtitle-fonts/NotoSansKR-Regular.otf"),
+        ];
+        let fonts = fonts_in(&files, true);
+        let family = |text: &str, language: &str| fonts.family_for(text, language);
+        assert_eq!(family("안녕하세요", "ko").as_deref(), Some("Noto Sans KR"));
+        // Simplified Chinese in a Korean track, and both on two lines.
+        assert_eq!(family("组织", "ko").as_deref(), Some("Noto Sans SC"));
+        let runs = fonts
+            .runs("안녕하세요\n组织", "ko")
+            .expect("both are drawn");
+        let families: Vec<&str> = runs.iter().map(|(_, family)| family.as_str()).collect();
+        assert_eq!(families, ["Noto Sans KR", "Noto Sans SC"]);
+        // A phone whose fonts all have everything is not read.
+        assert!(fonts_in(&files, false).covers.is_empty());
+    }
 
     #[test]
     fn styled_ass_breaks_long_chinese_lines_and_keeps_both_styles() {

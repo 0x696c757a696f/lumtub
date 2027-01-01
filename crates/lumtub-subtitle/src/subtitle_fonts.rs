@@ -217,6 +217,37 @@ fn is_latin_only(c: char) -> bool {
         )
 }
 
+/// The Chinese, Japanese and Korean characters one font has: a bit for each
+/// code point up to the last Han one, 32 KB.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cover(Vec<u64>);
+
+impl Cover {
+    /// Where [is_cjk_text]'s characters end.
+    const END: u32 = 0x40000;
+
+    fn place(c: u32) -> (usize, u64) {
+        ((c / 64) as usize, 1 << (c % 64))
+    }
+
+    fn has(&self, c: char) -> bool {
+        let (word, bit) = Self::place(c as u32);
+        self.0.get(word).is_some_and(|bits| bits & bit != 0)
+    }
+}
+
+impl FromIterator<u32> for Cover {
+    /// Those of a font with these code points.
+    fn from_iter<I: IntoIterator<Item = u32>>(points: I) -> Self {
+        let mut bits = vec![0; (Self::END / 64) as usize];
+        for point in points.into_iter().filter(|p| *p < Self::END) {
+            let (word, bit) = Self::place(point);
+            bits[word] |= bit;
+        }
+        Self(bits)
+    }
+}
+
 /// The fonts the app found, as lib/android_subtitle_fonts.dart keeps them.
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -231,6 +262,10 @@ pub struct Fonts {
     /// The family drawing Chinese, Japanese and Korean as each language
     /// writes it: `ja`, `ko`, `zh-Hant` and `zh`.
     pub cjk_families: HashMap<String, String>,
+    /// What each of [Fonts::cjk_families] has, where they differ: on iOS each
+    /// is a font cut down to its own language. One not in here has them all.
+    #[serde(skip)]
+    pub covers: HashMap<String, Cover>,
 }
 
 /// What kind a character is for the font choice: a script of [SCRIPTS],
@@ -273,9 +308,96 @@ fn pieces(text: &str) -> Vec<(String, Option<Kind>)> {
     pieces
 }
 
+/// Adds [part], drawn by [family], to the stretches in [out].
+fn push_run(out: &mut Vec<(String, String)>, part: &str, family: String) {
+    match out.last_mut() {
+        Some(last) if last.1 == family => last.0.push_str(part),
+        _ => out.push((part.to_owned(), family)),
+    }
+}
+
+/// The forms Chinese, Japanese and Korean are drawn in, the font with the
+/// most characters first.
+const FORMS: [&str; 4] = ["zh", "zh-Hant", "ja", "ko"];
+
+/// The form [text] is drawn in, for subtitles in [language]: Han characters
+/// have the shapes of the language read.
+fn form_of(text: &str, language: &str) -> &'static str {
+    const TRADITIONAL: [&str; 4] = ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"];
+    if text.chars().any(is_kana) || language.starts_with("ja") {
+        "ja"
+    } else if text.chars().any(is_hangul) || language.starts_with("ko") {
+        "ko"
+    } else if TRADITIONAL.iter().any(|t| language.starts_with(t)) {
+        "zh-Hant"
+    } else {
+        "zh"
+    }
+}
+
 impl Fonts {
-    fn cjk_family(&self, language: &str) -> Option<String> {
-        self.cjk_families.get(language).cloned()
+    /// How many of the Chinese, Japanese and Korean characters of [text]
+    /// [family] has not got.
+    fn lacking(&self, family: &str, text: &str) -> usize {
+        self.covers.get(family).map_or(0, |cover| {
+            text.chars()
+                .filter(|c| is_cjk_text(*c) && !cover.has(*c))
+                .count()
+        })
+    }
+
+    /// The family of [form], or of another one when that one lacks some of
+    /// [text]; none when each lacks some.
+    fn cjk_family(&self, text: &str, form: &str) -> Option<String> {
+        std::iter::once(form)
+            .chain(FORMS)
+            .filter_map(|form| self.cjk_families.get(form))
+            .find(|family| self.lacking(family, text) == 0)
+            .cloned()
+    }
+
+    /// The language to draw a track by that is said to be in [language] and
+    /// holds [sample]: simplified Chinese when it is written in that, as a
+    /// track named Chinese (Taiwan) can be, else [language]. A few characters
+    /// the font of [language] lacks do not count.
+    #[must_use]
+    pub fn drawn_as<'a>(&self, sample: &str, language: &'a str) -> &'a str {
+        let lacking = |form: &str| {
+            self.cjk_families
+                .get(form)
+                .map_or(0, |family| self.lacking(family, sample))
+        };
+        let own = lacking(form_of(sample, language));
+        let all = sample.chars().filter(|c| is_cjk_text(*c)).count();
+        if own * 10 > all && lacking("zh") < own {
+            "zh"
+        } else {
+            language
+        }
+    }
+
+    /// [text], which no one family draws, with the family of each stretch of
+    /// Chinese, Japanese and Korean: by line, as two languages on two lines
+    /// are, then by character. One no font has goes with its neighbours.
+    fn cjk_runs(&self, text: &str, language: &str) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for line in text.split_inclusive('\n') {
+            let form = form_of(line, language);
+            if let Some(family) = self.cjk_family(line, form) {
+                out.push((line.to_owned(), family));
+                continue;
+            }
+            let mut buffer = [0; 4];
+            for c in line.chars() {
+                let c = c.encode_utf8(&mut buffer);
+                let family = self
+                    .cjk_family(c, form)
+                    .or_else(|| self.cjk_families.get(form).cloned())
+                    .unwrap_or_default();
+                push_run(&mut out, c, family);
+            }
+        }
+        out
     }
 
     /// The one family that draws all of [text], for subtitles in
@@ -326,18 +448,7 @@ impl Fonts {
         if self.latin.is_some() && text.chars().all(is_latin_only) && has(is_letter) {
             return self.latin.clone();
         }
-        // Han characters are drawn in the shapes of the language read.
-        if has(is_kana) || language.starts_with("ja") {
-            return self.cjk_family("ja");
-        }
-        if has(is_hangul) || language.starts_with("ko") {
-            return self.cjk_family("ko");
-        }
-        const TRADITIONAL: [&str; 4] = ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"];
-        if TRADITIONAL.iter().any(|t| language.starts_with(t)) {
-            return self.cjk_family("zh-Hant");
-        }
-        self.cjk_family("zh")
+        self.cjk_family(text, form_of(text, language))
     }
 
     /// [text] in stretches each drawn whole by one family; none when some
@@ -356,11 +467,13 @@ impl Fonts {
                         last.0.push_str(&part);
                     }
                 }
+                None if kind == Some(Kind::Cjk) && self.cjk && !self.cjk_families.is_empty() => {
+                    for (part, family) in self.cjk_runs(&part, language) {
+                        push_run(&mut out, &part, family);
+                    }
+                }
                 None => return None,
-                Some(family) => match out.last_mut() {
-                    Some(last) if last.1 == family => last.0.push_str(&part),
-                    _ => out.push((part, family)),
-                },
+                Some(family) => push_run(&mut out, &part, family),
             }
         }
         (!out.is_empty()).then_some(out)
@@ -700,7 +813,65 @@ mod tests {
                 ("zh-Hant".to_owned(), "Noto Sans CJK TC".to_owned()),
                 ("zh".to_owned(), "Noto Sans CJK SC".to_owned()),
             ]),
+            covers: HashMap::new(),
         }
+    }
+
+    /// Fonts cut down to their language, as on iOS.
+    fn ios() -> Fonts {
+        let cover = |family: &str, text: &str| {
+            (
+                family.to_owned(),
+                text.chars().map(u32::from).collect::<Cover>(),
+            )
+        };
+        Fonts {
+            covers: HashMap::from([
+                cover("Noto Sans CJK SC", "组织的学校里有人這個組織，。"),
+                cover("Noto Sans CJK TC", "織的里有人這個組學校，。龘"),
+                cover("Noto Sans CJK JP", "的人組織学校はありますか，。"),
+                cover("Noto Sans CJK KR", "人學校안녕은학교"),
+            ]),
+            ..android()
+        }
+    }
+
+    #[test]
+    fn a_font_that_lacks_a_character_is_not_taken_for_it() {
+        let fonts = ios();
+        let sc = || "Noto Sans CJK SC".to_owned();
+        let tc = || "Noto Sans CJK TC".to_owned();
+        let jp = || "Noto Sans CJK JP".to_owned();
+        let family = |text: &str, language: &str| fonts.family_for(text, language);
+        assert_eq!(family("這個組織", "zh-TW"), Some(tc()));
+        // Simplified Chinese in a track named Chinese (Taiwan).
+        assert_eq!(family("组织的人", "zh-TW"), Some(sc()));
+        assert_eq!(fonts.drawn_as("组织的学校里有人", "zh-TW"), "zh");
+        assert_eq!(fonts.drawn_as("這個組織的學校", "zh-TW"), "zh-TW");
+        assert_eq!(fonts.drawn_as("学校はありますか", "ja"), "ja");
+        assert_eq!(fonts.drawn_as("hello", "zh-TW"), "zh-TW");
+        // Two languages on two lines, each in the font of its own.
+        assert_eq!(
+            fonts.runs("学校はありますか\n组织的人", "ja"),
+            Some(vec![
+                ("学校はありますか\n".to_owned(), jp()),
+                ("组织的人".to_owned(), sc()),
+            ])
+        );
+        // No one font has all of the line, and none has the last character.
+        assert_eq!(
+            fonts.runs("这龘组織丂", "zh-TW"),
+            Some(vec![
+                ("这龘".to_owned(), tc()),
+                ("组".to_owned(), sc()),
+                ("織丂".to_owned(), tc()),
+            ])
+        );
+        // Fonts of which nothing is known draw everything.
+        assert_eq!(
+            android().family_for("组织", "zh-TW").as_deref(),
+            Some("Noto Sans CJK TC")
+        );
     }
 
     #[test]

@@ -551,6 +551,10 @@ a phone) is said in the FAQ, with how to back up.
   missing glyph in the app's own text is a bug. Titles and comments from
   YouTube use the system's fallback fonts and may hold characters no font
   has.
+- **MUST** — text libmpv draws on a phone (subtitles, bullet chat), where
+  nothing falls back on another font, names a font the app has and that has
+  each character of it. The track's language is not proof: one named Chinese
+  (Taiwan) can hold simplified Chinese.
 - **SHOULD** — content language and interface language are separate
   settings; subtitles and translations follow the user's choice.
 

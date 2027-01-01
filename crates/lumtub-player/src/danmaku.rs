@@ -15,10 +15,12 @@
 //! goes on a line of its own, `!id x y`, which no ASS event starts with.
 
 use std::ffi::c_char;
+use std::sync::Arc;
 
 use serde::Deserialize;
 
 use lumtub_ffi::{give, text};
+use lumtub_subtitle::subtitle_fonts::Fonts;
 
 pub const WIDTH: f64 = 1920.0;
 pub const HEIGHT: f64 = 1080.0;
@@ -77,6 +79,8 @@ struct Placed {
     width: f64,
     lane: usize,
     text: String,
+    /// [text] with the font of each stretch ([Danmaku::in_fonts]).
+    drawn: String,
     paid: bool,
     picture: Option<u32>,
     /// What a message said again shares with this one; empty for one that
@@ -87,12 +91,12 @@ struct Placed {
 }
 
 impl Placed {
-    /// The text drawn: with its count when said more than once.
-    fn shown(&self) -> std::borrow::Cow<'_, str> {
+    /// What follows the text: its count when it was said more than once.
+    fn counted(&self) -> String {
         if self.count < 2 {
-            return (&self.text).into();
+            return String::new();
         }
-        format!("{} ×{}", self.text, self.count.min(MOST_COUNTED)).into()
+        format!(" ×{}", self.count.min(MOST_COUNTED))
     }
 }
 
@@ -119,6 +123,9 @@ pub struct Danmaku {
     placed: Vec<Placed>,
     /// The last message placed in each lane.
     lanes: Vec<Option<(f64, f64)>>,
+    /// The fonts there are where libass has no other to fall back on
+    /// (phones).
+    fonts: Option<Arc<Fonts>>,
 }
 
 /// About how wide [text] is drawn at [size]: full width for CJK, kana,
@@ -172,7 +179,34 @@ impl Danmaku {
             settings,
             placed: Vec::new(),
             lanes: vec![None; count],
+            fonts: None,
         }
+    }
+
+    /// The same, where libass has [fonts] only.
+    #[must_use]
+    pub fn with_fonts(mut self, fonts: Option<Arc<Fonts>>) -> Self {
+        self.fonts = fonts;
+        self
+    }
+
+    /// [text] ([literal]) for [Danmaku::event], with the font named of each
+    /// stretch the settings' one does not draw.
+    pub fn in_fonts(&self, text: &str) -> String {
+        let font = Some(self.settings.font.as_str());
+        let runs = self
+            .fonts
+            .as_ref()
+            .and_then(|fonts| fonts.runs_against(text, "", font));
+        let Some(runs) = runs else {
+            return text.to_owned();
+        };
+        runs.iter()
+            .map(|(part, family)| match family {
+                Some(family) => format!("{{\\fn{family}}}{part}"),
+                None => part.clone(),
+            })
+            .collect()
     }
 
     fn speed(&self, width: f64) -> f64 {
@@ -242,6 +276,7 @@ impl Danmaku {
                 start,
                 width,
                 lane,
+                drawn: self.in_fonts(&text),
                 text,
                 paid: message.paid,
                 picture: message.picture,
@@ -304,7 +339,15 @@ impl Danmaku {
                 out.push_str(&format!("!{id} {x:.1} {:.1}\n", p.lane as f64 * line));
                 continue;
             }
-            out.push_str(&self.event(x, p.lane as f64 * line, p.paid, &p.shown()));
+            let mut text = p.drawn.clone();
+            if p.count > 1 {
+                // The last stretch's font may have no "×".
+                if p.drawn != p.text {
+                    text.push_str(&format!("{{\\fn{}}}", self.settings.font));
+                }
+                text.push_str(&p.counted());
+            }
+            out.push_str(&self.event(x, p.lane as f64 * line, p.paid, &text));
         }
         out
     }
@@ -328,7 +371,7 @@ impl Danmaku {
                 p.start,
                 p.width,
                 p.lane,
-                p.shown(),
+                p.text.clone() + &p.counted(),
                 p.paid,
                 p.picture
             ]));
@@ -433,6 +476,7 @@ pub unsafe extern "C" fn lumtub_danmaku_free(danmaku: *mut Danmaku) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lumtub_subtitle::libass_layout::phone_fonts;
 
     #[test]
     fn takes_zero_sizes_and_durations() {
@@ -453,6 +497,32 @@ mod tests {
             picture: None,
             width: None,
         }
+    }
+
+    #[test]
+    fn a_stretch_the_font_lacks_names_one_that_has_it() {
+        let files = [
+            "NotoSansSC-Regular.ttf",
+            "NotoSans-Regular.ttf",
+            "NotoSansThai-Regular.ttf",
+        ];
+        let fonts = phone_fonts(&files.map(str::to_owned), true);
+        let settings = Settings {
+            font: "Noto Sans SC".into(),
+            merge: true,
+            ..Settings::default()
+        };
+        let mut d = Danmaku::new(settings).with_fonts(Some(Arc::new(fonts)));
+        d.add(message(0.0, "你好"));
+        d.add(message(0.0, "你好ไทย"));
+        d.add(message(1.0, "你好ไทย"));
+        let frame = d.frame(1000.0);
+        assert!(frame.contains("&\\q2}你好\n"), "{frame}");
+        let mixed = "{\\fnNoto Sans SC}你好{\\fnNoto Sans Thai}ไทย{\\fnNoto Sans SC} ×2\n";
+        assert!(frame.contains(mixed), "{frame}");
+        // Without fonts to choose from, as on a desktop, nothing is named.
+        let plain = Danmaku::new(Settings::default());
+        assert_eq!(plain.in_fonts("你好ไทย"), "你好ไทย");
     }
 
     #[test]

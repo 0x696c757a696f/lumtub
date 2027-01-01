@@ -7,7 +7,7 @@ A formal release is started by hand (GitHub › Actions › **Build** › **Run
 workflow** on `main`), in the steps of
 [nsh-shell/DESIGN.md](../nsh-shell/DESIGN.md), "Making the formal release":
 
-- **Version.** `version` and `build` in `nsh-shell/nsh.json`, raised in a pull request.
+- **Version.** `version` and `build` in `nsh-shell/nsh.json`, raised in a pull request together: `build` is the version's number (0.3.5 is 305), and Checks fails when it is not.
 - **Notes.** `release-notes/<version>.md`; how to write one is in [release-notes/README.md](../release-notes/README.md).
 - **Build.** Run Build with `formal`. Nothing is published.
 - **Publish.** Once every job of that run passed, run Build again with `packages_run` set to its id. It tags `v<version>-<tree>` and publishes the release with every installer, signed.

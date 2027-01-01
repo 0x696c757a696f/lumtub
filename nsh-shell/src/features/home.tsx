@@ -30,6 +30,7 @@ import {keyNames, language, tr, trMessage} from '../app/l10n';
 import {navigate, page as shown} from '../app/nav';
 import {follows} from '../app/follows';
 import {FAVORITES, playlist} from '../app/playlists';
+import {say} from '../app/say';
 import {searches} from '../app/searches';
 import {dismiss, notInterested} from '../app/not-interested';
 import {
@@ -93,13 +94,22 @@ function ForYouFeed(props: {
     void read.catch(error =>
       Logs.write('warn', `For you: ${trMessage(error)}`),
     );
+  /** A read the user asked for: the videos shown stay, and why there are
+   * no new ones is said. */
+  const asked = (read: () => Promise<void>) =>
+    void read().catch(error =>
+      say(tr("Couldn't load recommendations: {0}", trMessage(error)), {
+        label: tr('Retry'),
+        run: () => asked(read),
+      }),
+    );
   const first = async () => {
     await preferencesRead;
     await restoreForYou();
-    const asked = untracked(round) !== gatheredRound;
+    const anew = untracked(round) !== gatheredRound;
     gatheredRound = untracked(round);
     const step = HomeFeed.open(forYouAsk(), homeAutoRefresh());
-    const read = takeStep(asked ? {...step, gather: 'anew'} : step);
+    const read = takeStep(anew ? {...step, gather: 'anew'} : step);
     // With nothing to show the page waits, and says why it failed.
     if (forYou().videos.length === 0) await read;
     else behind(read);
@@ -107,7 +117,7 @@ function ForYouFeed(props: {
   };
   const shuffle = async () => {
     if (readingForYou()) return;
-    behind(HomeFeed.shuffle(forYouAsk()).then(takeStep));
+    asked(() => HomeFeed.shuffle(forYouAsk()).then(takeStep));
   };
   const heading = (_: () => unknown, loading: () => boolean) => (
     <View>
@@ -153,7 +163,7 @@ function ForYouFeed(props: {
       shown={videos => stillListed(videos, 'feed')}
       list={(videos, onEnd, header, footer) => (
         <VideoGrid
-          onRefresh={() => behind(readForYou('ahead'))}
+          onRefresh={() => asked(() => readForYou('ahead'))}
           refreshing={readingForYou()}
           wholeRows={forYou().canGrow || readingForYou()}
           seenFrom={forYou().seenFrom}

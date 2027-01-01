@@ -294,6 +294,9 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() && matrix.package_arch == 'x64' }}
+        # Pictures and logs to look at: an upload the network drops fails no
+        # check that passed (here and below).
+        continue-on-error: true
         with:
           name: nsh-shell-linux-playing
           overwrite: true
@@ -713,6 +716,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
+        continue-on-error: true
         with:
           name: nsh-shell-windows-look
           overwrite: true
@@ -990,6 +994,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
+        continue-on-error: true
         with:
           name: nsh-shell-android-start
           overwrite: true
@@ -1128,6 +1133,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() && matrix.part == 'start' }}
+        continue-on-error: true
         with:
           name: nsh-shell-ios-start
           overwrite: true
@@ -1284,6 +1290,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() && matrix.cpu == 'x64' }}
+        continue-on-error: true
         with:
           name: nsh-shell-macos-start
           path: ${{ runner.temp }}/start
@@ -1321,6 +1328,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
+        continue-on-error: true
         with:
           name: nsh-shell-macos-start-arm64
           overwrite: true
@@ -1373,6 +1381,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
+        continue-on-error: true
         with:
           name: nsh-shell-windows-upgrade
           overwrite: true

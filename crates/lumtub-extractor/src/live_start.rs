@@ -25,12 +25,12 @@ fn on_youtube(url: &str) -> bool {
 }
 
 /// The master playlist of the live stream the `/player` answer [player] is
-/// about; none when it is not live now or cannot be played.
+/// about; none when it is not live now, has ended or cannot be played.
 pub fn manifest(player: &Value) -> Option<&str> {
     let flag =
         |key: &str| player.pointer(&format!("/videoDetails/{key}")) == Some(&Value::Bool(true));
     let plays = player.pointer("/playabilityStatus/status")?.as_str()? == "OK";
-    if !plays || !flag("isLive") || flag("isUpcoming") {
+    if !plays || !flag("isLive") || flag("isUpcoming") || flag("isPostLiveDvr") {
         return None;
     }
     player

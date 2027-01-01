@@ -240,12 +240,44 @@ fn as_ytdlp(f: &Format, user_agent: &str) -> Value {
 /// when the video cannot be started this way (not playable, live or about
 /// to be, no plain addresses, nothing in an allowed codec).
 pub fn info(player: &Value, settings: &Settings) -> Option<Value> {
+    (!post_live(player)).then(|| chosen(player, settings))?
+}
+
+/// Whether [player] is about a live stream that has ended and that YouTube
+/// has not made a normal video of yet.
+pub fn post_live(player: &Value) -> bool {
+    player.pointer("/videoDetails/isPostLiveDvr") == Some(&Value::Bool(true))
+}
+
+/// [info] for a live stream that has just ended, which YouTube serves
+/// fragment by fragment: each picked format says how long one lasts
+/// (`target_duration`), and [lumtub_player::resolved::set_fragments] adds how many there
+/// are, which only its address tells. None for any other video.
+pub fn ended(player: &Value, settings: &Settings) -> Option<Value> {
+    if !post_live(player) {
+        return None;
+    }
+    let mut info = chosen(player, settings)?;
+    info["live_status"] = json!("post_live");
+    let raw = player
+        .pointer("/streamingData/adaptiveFormats")?
+        .as_array()?;
+    for format in info["requested_formats"].as_array_mut()? {
+        let of = raw.iter().find(|f| f.get("url") == format.get("url"))?;
+        let target = of.get("targetDurationSec")?.as_f64()?;
+        format["target_duration"] = json!(target);
+    }
+    Some(info)
+}
+
+/// [info] of a video that is not live, whole or still in fragments.
+fn chosen(player: &Value, settings: &Settings) -> Option<Value> {
     if player.get("playabilityStatus")?.get("status")?.as_str()? != "OK" {
         return None;
     }
     let details = player.get("videoDetails")?;
     let flag = |key: &str| details.get(key).and_then(Value::as_bool) == Some(true);
-    if flag("isLive") || flag("isUpcoming") || flag("isPostLiveDvr") {
+    if flag("isLive") || flag("isUpcoming") {
         return None;
     }
     let data = player.get("streamingData")?;
@@ -434,6 +466,26 @@ mod tests {
                 stream(250, "audio/webm; codecs=\"opus\"", 0, 70_000),
             ]}
         })
+    }
+
+    #[test]
+    fn a_live_stream_that_just_ended_says_how_long_its_fragments_are() {
+        let mut ended_one = player();
+        ended_one["videoDetails"]["isPostLiveDvr"] = json!(true);
+        let settings = Settings::default();
+        assert_eq!(info(&ended_one, &settings), None);
+        assert_eq!(ended(&player(), &settings), None);
+        // Nothing says how long a fragment is: left to yt-dlp.
+        assert_eq!(ended(&ended_one, &settings), None);
+        let formats = ended_one["streamingData"]["adaptiveFormats"].as_array_mut();
+        for format in formats.expect("formats") {
+            format["targetDurationSec"] = json!(2);
+        }
+        let found = ended(&ended_one, &settings).expect("a start");
+        assert_eq!(found["live_status"], "post_live");
+        let tracks = found["requested_formats"].as_array().expect("tracks");
+        assert_eq!(tracks.len(), 2);
+        assert!(tracks.iter().all(|t| t["target_duration"] == 2.0));
     }
 
     fn picked(info: &Value) -> Vec<String> {

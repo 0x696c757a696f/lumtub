@@ -1914,7 +1914,8 @@ async fn player_as(
     innertube("player", &headers, &body).await
 }
 
-/// How long a live stream's playlist is waited for before yt-dlp is asked.
+/// How long a live stream's playlist, or an ended one's number of fragments,
+/// is waited for before yt-dlp is asked.
 const MASTER_TIMEOUT: Duration = Duration::from_secs(4);
 /// How long Piped and Invidious are waited for once YouTube refused a
 /// video; their servers go on being measured for the next one.
@@ -1968,6 +1969,53 @@ async fn live_start(
     let info = live_start::info(player, &String::from_utf8_lossy(&master), settings)?;
     stream::log_range(info["id"].as_str().unwrap_or_default(), &info, settings);
     stream::pick(&info, settings)
+}
+
+/// The live stream [player] is about when it has just ended, from its
+/// fragments, whose number each of its two addresses tells; none for any
+/// other video or when it is left to yt-dlp, which lists every one of them.
+async fn ended_start(
+    player: &Value,
+    settings: &lumtub_player::format_policy::Settings,
+) -> Option<(Playable, stream::Addresses)> {
+    let mut info = quick::ended(player, settings)?;
+    let ask = |n: usize| {
+        let url = info["requested_formats"][n]["url"]
+            .as_str()
+            .map(str::to_owned);
+        async move { newest_fragment(&url?).await }
+    };
+    let (picture, sound) = tokio::join!(ask(0), ask(1));
+    for (n, found) in [picture?, sound?].into_iter().enumerate() {
+        lumtub_player::resolved::set_fragments(&mut info, n, found.0, found.1);
+    }
+    stream::log_range(info["id"].as_str().unwrap_or_default(), &info, settings);
+    stream::from_start(player, info, settings)
+}
+
+/// The number of the newest fragment at [url], and how many seconds there
+/// are up to it when the server says so. Some servers answer 500 and tell
+/// it all the same.
+async fn newest_fragment(url: &str) -> Option<(u64, Option<f64>)> {
+    let request = lumtub_net::http::client()
+        .head(url)
+        .header(
+            "User-Agent",
+            lumtub_extractor::stream_config::current()
+                .quick
+                .user_agent(),
+        )
+        .send();
+    let response = tokio::time::timeout(MASTER_TIMEOUT, request)
+        .await
+        .ok()?
+        .ok()?;
+    let number = |name: &str| {
+        let value = response.headers().get(name)?.to_str().ok()?;
+        value.trim().parse::<u64>().ok()
+    };
+    let length = number("x-head-time-millis").map(|ms| ms as f64 / 1000.0);
+    Some((number("x-head-seqnum")?, length.filter(|s| *s > 0.0)))
 }
 
 /// The measured loudness of the videos asked about last: a quick start's
@@ -2035,6 +2083,13 @@ async fn quick_or_taller(
                 *taller &= found.0.height <= 1080.0;
                 crate::app_info!(
                     "quick start of live {id} in {} ms",
+                    started.elapsed().as_millis()
+                );
+                return Some(found);
+            }
+            if let Some(found) = ended_start(&player, settings).await {
+                crate::app_info!(
+                    "quick start of {id}, a live that just ended, in {} ms",
                     started.elapsed().as_millis()
                 );
                 return Some(found);
@@ -2185,6 +2240,34 @@ mod tests {
             message("HTTP {0}{1}", &["500", "a\u{1f}b"]),
             "HTTP {0}{1}\u{1f}500\u{1f}ab"
         );
+    }
+
+    #[test]
+    fn an_ended_live_tells_its_newest_fragment_even_with_an_error() {
+        use std::io::{Read, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        let address = server.local_addr().expect("an address");
+        let answers = [
+            "HTTP/1.1 500 Error\r\nX-Head-Seqnum: 5399\r\nX-Head-Time-Millis: 10800500\r\n",
+            "HTTP/1.1 200 OK\r\nX-Head-Seqnum: 7\r\n",
+            "HTTP/1.1 403 Forbidden\r\n",
+        ];
+        let served = std::thread::spawn(move || {
+            for answer in answers {
+                let (mut from, _) = server.accept().expect("a request");
+                let mut asked = [0; 2048];
+                let read = from.read(&mut asked).expect("a request");
+                assert!(asked[..read].starts_with(b"HEAD /videoplayback?a=1 "));
+                let rest = "Content-Length: 0\r\nConnection: close\r\n\r\n";
+                let _ = from.write_all(format!("{answer}{rest}").as_bytes());
+            }
+        });
+        let url = format!("http://{address}/videoplayback?a=1");
+        let ask = || http::runtime().block_on(newest_fragment(&url));
+        assert_eq!(ask(), Some((5_399, Some(10_800.5))));
+        assert_eq!(ask(), Some((7, None)));
+        assert_eq!(ask(), None);
+        served.join().expect("the server");
     }
 
     #[test]

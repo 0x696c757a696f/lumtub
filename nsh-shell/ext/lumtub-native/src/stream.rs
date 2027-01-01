@@ -549,7 +549,15 @@ pub(crate) fn screen() -> (u32, u32) {
 
 /// [pick] for YouTube's `/player` answer [player] under [settings].
 pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
-    let mut info = quick::info(player, settings)?;
+    from_start(player, quick::info(player, settings)?, settings)
+}
+
+/// [from_player] with what the core made of [player] in [info].
+pub(crate) fn from_start(
+    player: &Value,
+    mut info: Value,
+    settings: &Settings,
+) -> Option<(Playable, Addresses)> {
     if let Some(text) = player.pointer("/videoDetails/shortDescription") {
         info["description"] = text.clone();
     }

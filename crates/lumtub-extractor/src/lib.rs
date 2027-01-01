@@ -35,5 +35,6 @@ pub mod tv_browse;
 pub mod tv_history;
 pub mod video_facts;
 pub mod web_account;
+pub mod yt_answer;
 pub mod ytdlp_signature;
 pub mod ytdlp_tls;

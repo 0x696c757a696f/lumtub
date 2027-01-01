@@ -895,7 +895,7 @@ fn warnings(errors: &[u8]) -> String {
 
 /// Runs [command] (yt-dlp's, from [Tools::command], its arguments given)
 /// in a process tree of its own for at most [timeout]: its status, what it
-/// printed (at most [MAX_ANSWER]) and what it wrote to the error output.
+/// printed ([read_answer]) and what it wrote to the error output.
 pub(crate) async fn output(
     mut command: Command,
     timeout: Duration,
@@ -938,13 +938,11 @@ async fn collect(
     let mut stderr = child.stderr.take().ok_or_else(missing)?;
     let mut errors = Vec::new();
     let run = async {
-        let mut answer = Vec::new();
-        let mut out = (&mut stdout).take(MAX_ANSWER);
-        let (read, _) = tokio::join!(
-            out.read_to_end(&mut answer),
+        let (answer, _) = tokio::join!(
+            read_answer(&mut stdout),
             keep_tail(&mut stderr, MAX_ERRORS, &mut errors)
         );
-        read.map_err(|_| missing())?;
+        let answer = answer.map_err(|_| missing())?;
         let status = child.wait().await.map_err(|_| missing())?;
         Ok::<_, String>((status, answer))
     };
@@ -958,6 +956,25 @@ async fn collect(
                 last_lines(&errors)
             );
             Err(stalled())
+        }
+    }
+}
+
+/// What [reader] gives to its end, at most [MAX_ANSWER] of it, with long
+/// fragment lists cut off as they come. What is too much is read and
+/// dropped, so the process never blocks on a full pipe.
+async fn read_answer(reader: &mut (impl AsyncReadExt + Unpin)) -> std::io::Result<Vec<u8>> {
+    let mut shorten = lumtub_extractor::yt_answer::Shorten::default();
+    let mut answer = Vec::new();
+    let mut chunk = vec![0; 64 * 1024];
+    loop {
+        let read = reader.read(&mut chunk).await?;
+        if read == 0 {
+            return Ok(answer);
+        }
+        if (answer.len() as u64) < MAX_ANSWER {
+            shorten.push(&chunk[..read], &mut answer);
+            answer.truncate(MAX_ANSWER as usize);
         }
     }
 }
@@ -1083,6 +1100,23 @@ mod tests {
         assert!(status.success());
         assert_eq!(answer, b"{}\n");
         assert_eq!(errors.len(), MAX_ERRORS as usize);
+    }
+
+    #[test]
+    fn a_run_that_lists_every_fragment_is_read_to_its_end() {
+        // Two hours of a live that just ended: 80 MB of them.
+        let mut command = Command::new("sh");
+        command.args(["-c", r#"printf '{"formats":[{"fragments":[{"n":0}'; yes ',{"fragment_count":9,"url":"https://a.example/videoplayback?sig=0123456789012345678901234567890123456789"}' | head -n 800000; printf ']}],"id":"x"}'"#]);
+        let (status, answer, _) = lumtub_net::http::runtime()
+            .block_on(output(command, Duration::from_secs(40)))
+            .unwrap();
+        assert!(status.success());
+        let answer: Value = serde_json::from_slice(&answer).unwrap();
+        assert_eq!(answer["id"], "x");
+        assert_eq!(
+            answer["formats"][0]["fragments"].as_array().unwrap().len(),
+            101
+        );
     }
 
     #[test]

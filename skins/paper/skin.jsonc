@@ -664,15 +664,15 @@
     "dark": {
       "colors": {
         "page": "#1e1e1e",
-        "text": "#cecece",
-        "muted": "#999999",
+        "text": "#d7d7d7",
+        "muted": "#b6b6b6",
         "accent": "#d45d8c",
         "onAccent": "#1e1e1e",
         "border": "#2d2d2d",
         "card": "#0f0f0f",
         "selected": "#12162d",
-        "onSelected": "#7982d9",
-        "reason": "#7480c4"
+        "onSelected": "#b7bceb",
+        "reason": "#afb6dd"
       },
       "window": {
         "tabs": {
@@ -893,7 +893,7 @@
           }
         },
         "topBarText": "#0f0f0f",
-        "statusBarText": "#999999"
+        "statusBarText": "#b6b6b6"
       },
       "controls": {
         "button": {
@@ -963,7 +963,7 @@
             ]
           }
         },
-        "buttonText": "#6975cb",
+        "buttonText": "#afb6dd",
         "primaryButton": {
           "fill": [
             {
@@ -1128,7 +1128,7 @@
           ]
         },
         "navSelectedText": "#283593",
-        "navText": "#999999"
+        "navText": "#b6b6b6"
       },
       "cards": {
         "video": {

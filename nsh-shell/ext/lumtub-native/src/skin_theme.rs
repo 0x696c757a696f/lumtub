@@ -127,6 +127,21 @@ pub(crate) fn contrast(a: Color, b: Color) -> f64 {
     x.max(y) / x.min(y)
 }
 
+/// How well light text reads on a darker ground, 0 to about 108: the Lc of
+/// APCA 0.0.98G-4g, which judges mid tones on dark as the eye does, where
+/// [contrast] is too kind. None for text that is not the lighter one.
+pub(crate) fn light_on_dark(text: Color, ground: Color) -> Option<f64> {
+    let screen = |c: Color| {
+        let y =
+            0.212_672_9 * c.r.powf(2.4) + 0.715_152_2 * c.g.powf(2.4) + 0.072_175 * c.b.powf(2.4);
+        // Near black, stray light lifts what the eye sees.
+        y + (0.022 - y).max(0.0).powf(1.414)
+    };
+    let (text, ground) = (screen(text), screen(ground));
+    let lc = (text.powf(0.62) - ground.powf(0.65)) * 114.0 - 2.7;
+    (text > ground).then_some(lc.max(0.0))
+}
+
 fn color(side: &Value, key: &str) -> Option<Color> {
     side.get("colors")?
         .get(key)?
@@ -1759,6 +1774,19 @@ mod tests {
     #[test]
     fn white_on_black_is_21_to_1() {
         assert!((contrast(Color::WHITE, Color::BLACK) - 21.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn light_text_on_dark_is_judged_as_apca_does() {
+        let of = |text: &str, ground: &str| {
+            let parse = |c| Color::parse(c).expect("a colour");
+            light_on_dark(parse(text), parse(ground))
+        };
+        // The values APCA's own calculator gives.
+        assert!((of("#ffffff", "#000000").expect("lighter") - 107.88).abs() < 0.05);
+        assert!((of("#ffffff", "#888888").expect("lighter") - 68.54).abs() < 0.05);
+        assert!((of("#aaaaaa", "#000000").expect("lighter") - 56.24).abs() < 0.05);
+        assert_eq!(of("#888888", "#ffffff"), None);
     }
 
     #[test]

@@ -8,7 +8,7 @@
 
 use serde_json::Value;
 
-use crate::skin_theme::{Color, blended, contrast, reading_veil};
+use crate::skin_theme::{Color, blended, contrast, light_on_dark, reading_veil};
 
 /// A list of warnings never grows past this, whatever the file holds.
 const MAX_WARNINGS: usize = 64;
@@ -17,6 +17,10 @@ const MAX_COLORS: usize = 16;
 /// Contrast text needs on its surface, and a mark or large words need.
 const TEXT: f64 = 4.5;
 const MARK: f64 = 3.0;
+/// The Lc (APCA) text and secondary text on a dark ground need at least;
+/// skins/README.md aims at 10 more.
+const TEXT_ON_DARK: f64 = 65.0;
+const MUTED_ON_DARK: f64 = 50.0;
 
 const PATTERNS: [&str; 8] = [
     "lines",
@@ -158,6 +162,21 @@ impl Check {
             WHITE
         } else {
             BLACK
+        }
+    }
+
+    /// Warns when light `text` that passed [readable] still reads faint on
+    /// a dark one of `grounds`.
+    fn clear_on_dark(&mut self, text: Color, grounds: &[Color], place: &str, min: f64) {
+        let faintest = grounds
+            .iter()
+            .filter(|&&ground| contrast(text, ground) >= TEXT)
+            .filter_map(|&ground| light_on_dark(text, ground))
+            .fold(f64::INFINITY, f64::min);
+        if faintest < min {
+            self.warn(format!(
+                "{place}: Lc {faintest:.0} (APCA) on a dark background, needs {min}"
+            ));
         }
     }
 
@@ -367,6 +386,11 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
     let card = check.color(at(&["colors", "card"]), "colors.card");
     let selected = check.color(at(&["colors", "selected"]), "colors.selected");
     let chosen = selected.map_or(page, |c| blended(c, page));
+    let read_on = [page, card.map_or(page, |c| blended(c, page))];
+    check.clear_on_dark(text, &read_on, "colors.text", TEXT_ON_DARK);
+    if let Some(muted) = muted {
+        check.clear_on_dark(muted, &read_on, "colors.muted", MUTED_ON_DARK);
+    }
     match check.color(at(&["colors", "onSelected"]), "colors.onSelected") {
         Some(own) => {
             check.readable(own, &[chosen], "colors.onSelected", TEXT);
@@ -626,8 +650,20 @@ pub(crate) fn warnings(side: &Value) -> Vec<String> {
         .map(|c| blended(Color { a: veil, ..page }, blended(c, page)))
         .collect();
     check.readable(text, &under, "colors.text on window.background", TEXT);
+    check.clear_on_dark(
+        text,
+        &under,
+        "colors.text on window.background",
+        TEXT_ON_DARK,
+    );
     if let Some(muted) = muted {
         check.readable(muted, &under, "colors.muted on window.background", TEXT);
+        check.clear_on_dark(
+            muted,
+            &under,
+            "colors.muted on window.background",
+            MUTED_ON_DARK,
+        );
     }
 
     one_of(
@@ -701,6 +737,21 @@ mod tests {
             "{found:?}"
         );
         assert!(has(&found, "controls.buttonText: 1."), "{found:?}");
+    }
+
+    #[test]
+    fn mid_tones_on_dark_need_more_than_the_ratio() {
+        let side = |muted: &str| {
+            json!({
+                "brightness": "dark",
+                "colors": {"page": "#1e1e1e", "card": "#0f0f0f", "text": "#d7d7d7", "muted": muted}
+            })
+        };
+        assert_eq!(
+            warnings(&side("#999999")),
+            ["colors.muted: Lc 45 (APCA) on a dark background, needs 50"]
+        );
+        assert_eq!(warnings(&side("#b6b6b6")), Vec::<String>::new());
     }
 
     #[test]

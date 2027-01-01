@@ -480,11 +480,12 @@ editors and checkers.
     kind to mid-tone text on dark surfaces. Give `colors.text` clearly more
     and check `muted` and `accent` by eye on `page` and `card`, or with an
     APCA calculator: aim for Lc 75 for text you read, 60 for secondary text
-    and 45 for icons and large text. The check does not ask for this yet.
+    and 45 for icons and large text. The check warns below Lc 65 for `text`
+    and below 50 for `muted`.
 
     **深色皮肤里 4.5:1 是底线，不是目标。** 这个算法对深色底上的中间调文字太宽松。`colors.text` 要明显更高，
     `muted` 和 `accent` 要在 `page` 和 `card` 上用眼睛看一遍，或用 APCA 计算器量：正文以 Lc 75 为目标，
-    次要文字 60，图标和大字 45。检查工具目前还不要求这一条。
+    次要文字 60，图标和大字 45。`text` 低于 Lc 65、`muted` 低于 50 时，检查工具会给出警告。
 
 ## Check a skin 检查皮肤
 

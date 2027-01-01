@@ -138,6 +138,7 @@ function AccountButton() {
           accessibilityLabel={tr('Sign in (optional)')}
           tip={tr('Sign in (optional)')}
           onPress={settings}
+          hitSlop={slopFor(ACCOUNT.height)}
           style={ACCOUNT}
         >
           <AccountPicture />

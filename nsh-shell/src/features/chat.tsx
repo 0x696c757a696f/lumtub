@@ -4,6 +4,7 @@ import {
   Image,
   type InputRef,
   type JSX,
+  keyboardFrame,
   List,
   openUrl,
   resource,
@@ -17,6 +18,7 @@ import {
 import {Account, type ChatLine} from 'lumtub-native';
 import type {ChatFeed, Pinned} from '../app/chat';
 import {clock} from '../app/clock';
+import {watchFoot} from '../app/stage';
 import {account} from '../app/account';
 import {language, tr, trMessage} from '../app/l10n';
 import {
@@ -42,6 +44,7 @@ import {
   Spinner,
   TextInput,
   type,
+  slopFor,
   smoothWheel,
 } from '../ui';
 import {openChannel} from './channel';
@@ -236,7 +239,7 @@ export function ChatPanel(props: {
           keyExtractor={m => m.id}
           header={top}
           style={{flex: 1}}
-          contentClass="pb-4"
+          contentStyle={{paddingBottom: space.lg + watchFoot()}}
         >
           {row}
         </List>
@@ -248,7 +251,15 @@ export function ChatPanel(props: {
           <View style={{flex: 1}}>
             {top}
             <LiveList messages={f.messages()}>{row}</LiveList>
-            <ChatInput video={props.video} />
+            {/* Over the keyboard, or else the gesture bar. */}
+            <View
+              style={{
+                paddingBottom: 'env(keyboard-inset-height)',
+                marginBottom: keyboardFrame().height > 0 ? 0 : watchFoot(),
+              }}
+            >
+              <ChatInput video={props.video} />
+            </View>
           </View>
         }
       >
@@ -403,6 +414,8 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
               accessibilityLabel={name()}
               disabled={!author()}
               onPress={() => author() && openChannel(author()!)}
+              hitSlop={slopFor(AVATAR)}
+              style={{width: AVATAR, height: AVATAR}}
             >
               <Avatar
                 channel={{name: name().replace(/^@/, ''), avatar: l().avatar}}
@@ -411,11 +424,14 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
             </Pressable>
           }
         >
-          <Icon
-            name={l().kind === 'mode' ? 'hourglassMedium' : 'info'}
-            size={20}
-            tone="muted-foreground"
-          />
+          {/* As wide as a picture, so the lines start under the others'. */}
+          <View style={{width: AVATAR, alignItems: 'center'}}>
+            <Icon
+              name={l().kind === 'mode' ? 'hourglassMedium' : 'info'}
+              size={20}
+              tone="muted-foreground"
+            />
+          </View>
         </If>
         <View style={{flex: 1, gap: space.xs}}>
           <View
@@ -657,7 +673,10 @@ function ChatInput(props: {video: string}) {
     field?.focus();
   };
   return (
-    <View style={{paddingHorizontal: space.lg, paddingVertical: space.sm}}>
+    <View
+      testID="chat-input"
+      style={{paddingHorizontal: space.lg, paddingVertical: space.sm}}
+    >
       <If when={box()} else={<Spinner label={tr('Loading…')} size={16} />}>
         {open => (
           <If

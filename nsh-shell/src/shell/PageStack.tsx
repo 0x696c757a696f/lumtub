@@ -87,6 +87,8 @@ export function PageStack(props: {
   fill: string;
   /** What lies under the pages, as large as the window. */
   ground: () => JSX.Element;
+  /** What the system covers of the end of a page over the whole window. */
+  foot: () => number;
   render: (page: () => Page) => JSX.Element;
   shell: (pages: JSX.Element) => JSX.Element;
 }) {
@@ -349,6 +351,8 @@ export function PageStack(props: {
             own.layer.opaque() && !over() ? props.fill : undefined,
           opacity: m.opacity,
           transform: x() ? [{translateX: x()!}] : m.transform,
+          // No bar is under a page over the whole window.
+          paddingBottom: over() ? props.foot() : 0,
         }}
       >
         <If when={over()}>

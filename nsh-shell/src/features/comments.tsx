@@ -93,6 +93,8 @@ export function Comments(props: {
   /** Plays the video from a time a comment names; none for a post. */
   onSeek?: (seconds: number) => void;
   listRef?: (list: ListRef) => void;
+  /** What the system covers of the list's end. */
+  foot?: number;
 }) {
   const newest = signal(false);
   const more = signal<CommentRow[]>([]);
@@ -442,7 +444,7 @@ export function Comments(props: {
       header={header}
       footer={footer()}
       style={{flex: 1}}
-      contentClass="pb-4"
+      contentStyle={{paddingBottom: space.lg + (props.foot ?? 0)}}
     >
       {comment => (
         <CommentView
@@ -604,9 +606,6 @@ function CommentView(props: {
         style={{
           width: size(),
           height: size(),
-          // The slop makes it finger sized, not its box.
-          minWidth: 0,
-          minHeight: 0,
           alignSelf: 'flex-start',
         }}
       >

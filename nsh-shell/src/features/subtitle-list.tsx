@@ -166,22 +166,26 @@ export function SubtitleLines(props: {
   const veiled = () => linePlayer()?.hidden() ?? false;
 
   const all = () => lines() ?? [];
-  /** The places of the lines shown: those that match the search. */
+  /** The lines shown, those that match the search, each with its place. A row
+   * reads its line here and not in `all()`: when the lines are replaced by
+   * fewer, a row about to go is asked once more. */
   const shown = computed(() => {
     const q = query();
-    const rows = all();
+    const rows = all().map((line, at) => ({line, at}));
     return q
-      ? rows.flatMap((l, i) =>
-          l.text.toLowerCase().includes(q) ||
-          (l.second ?? '').toLowerCase().includes(q)
-            ? [i]
-            : [],
+      ? rows.filter(
+          ({line}) =>
+            line.text.toLowerCase().includes(q) ||
+            (line.second ?? '').toLowerCase().includes(q),
         )
-      : rows.map((_, i) => i);
+      : rows;
   });
+  /** Where line [at] stands among the lines shown; -1 when it is not. */
+  const shownAt = (at: number) =>
+    query() ? shown().findIndex(entry => entry.at === at) : at;
   const current = computed(() => lineAt(all(), props.position));
   effect(() => {
-    const at = shown().indexOf(current());
+    const at = shownAt(current());
     if (follow() && !query() && at >= 0)
       list?.scrollToIndex({
         index: at,
@@ -194,25 +198,26 @@ export function SubtitleLines(props: {
     SubtitleList.withOriginal(props.of.source, props.of.first, props.of.second);
 
   function step(by: number) {
-    const places = shown();
-    if (places.length === 0) return;
-    const at = places.indexOf(current());
+    const rows = shown();
+    if (rows.length === 0) return;
+    const at = shownAt(current());
     const from = at >= 0 ? at : match();
     const next =
       from < 0
         ? by > 0
           ? 0
-          : places.length - 1
-        : (from + by + places.length) % places.length;
+          : rows.length - 1
+        : (from + by + rows.length) % rows.length;
     match.set(next);
-    props.onSeek(all()[places[next]].start);
+    props.onSeek(rows[next].line.start);
     list?.scrollToIndex({
       index: next,
       animated: true,
       viewPosition: READING_PLACE,
     });
   }
-  function copy(line: SubtitleLine) {
+  function copy(line?: SubtitleLine) {
+    if (!line) return;
     void Clipboard.writeText(
       [line.text, line.second].filter(t => t).join('\n'),
     ).then(() => say(tr('Subtitle copied')));
@@ -223,18 +228,21 @@ export function SubtitleLines(props: {
   };
   /** Has line [i], or the [part] of it selected, explained. */
   function explain(i: number, part?: string) {
+    const line = all().at(i);
+    if (!line) return;
     explainLine({
-      text: part ?? all()[i].text,
+      text: part ?? line.text,
       title: videoTitle(),
-      around: [...(part ? [all()[i].text] : []), ...beside(all(), i)],
+      around: [...(part ? [line.text] : []), ...beside(all(), i)],
       video: props.of.id,
-      at: all()[i].start,
+      at: line.start,
     });
   }
   /** A note on line [i], as the subtitles' words and the second line, or
    * on the [part] of it selected. */
   function note(i: number, part?: string) {
-    const line = all()[i];
+    const line = all().at(i);
+    if (!line) return;
     noteDraft.set({
       video: props.of.id,
       title: videoTitle(),
@@ -249,7 +257,8 @@ export function SubtitleLines(props: {
       onDone: () => undefined,
     });
   }
-  /** The line the menu is for, and what is selected in the list. */
+  /** The line the menu is for, which may be gone by the time something in the
+   * menu is chosen, and what is selected in the list. */
   let pointed = 0;
   const part = signal('');
   const menu = () => (
@@ -272,7 +281,7 @@ export function SubtitleLines(props: {
       <LineMenuItem
         icon="copy"
         label={tr('Copy')}
-        onSelect={() => copy(all()[pointed])}
+        onSelect={() => copy(all().at(pointed))}
       />
       <If when={Summary.can()}>
         <LineMenuItem
@@ -447,7 +456,7 @@ export function SubtitleLines(props: {
                   smoothWheel={smoothWheel()}
                   ref={(r: ListRef) => (list = r)}
                   each={shown()}
-                  keyExtractor={i => String(i)}
+                  keyExtractor={entry => String(entry.at)}
                   style={{flex: 1}}
                   contentClass="pt-1 pb-16"
                   onWheel={() => follow.set(false)}
@@ -456,26 +465,26 @@ export function SubtitleLines(props: {
                     if (Math.abs(e.pageY - touched) > DRAG) follow.set(false);
                   }}
                 >
-                  {i => (
+                  {entry => (
                     <Line
-                      line={all()[i()]}
+                      line={entry().line}
                       query={query()}
-                      playing={i() === current()}
+                      playing={entry().at === current()}
                       whole={
                         bySentence() &&
                         !(
                           subtitleListMode() === 'secondOver' &&
-                          all()[i()].second
+                          entry().line.second
                         )
                           ? wholes
                           : undefined
                       }
-                      onPointed={() => (pointed = i())}
+                      onPointed={() => (pointed = entry().at)}
                       onPress={() => (
                         follow.set(true),
-                        props.onSeek(all()[i()].start)
+                        props.onSeek(entry().line.start)
                       )}
-                      onCopy={() => copy(all()[i()])}
+                      onCopy={() => copy(entry().line)}
                     />
                   )}
                 </List>

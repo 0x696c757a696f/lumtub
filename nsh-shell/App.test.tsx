@@ -1372,6 +1372,30 @@ test('a line explanation pins beside the video, takes the next line and closes w
   await app.waitUntil(() => !app.shows('label:Unpin'));
 });
 
+test('the subtitle list goes on when the lines it is given are fewer', async () => {
+  const lines = (count: number) =>
+    Array.from({length: count}, (_, i) => ({
+      start: i * 2,
+      end: i * 2 + 2,
+      text: `Line ${count}-${i}`,
+      second: '',
+    }));
+  const app = await open('./review/lines-app.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'SubtitleList.lines': async (_: number, __: number, second: number) =>
+          lines(second < 0 ? 300 : 2),
+      },
+    },
+  });
+  await app.waitFor('text:Line 300-295');
+  await app.press('label:Read by whole sentence, translated as a whole');
+  await app.press('label:Fewer lines');
+  await app.waitFor('text:Line 2-1');
+  expect(app.shows('text:Line 300-295')).toBe(false);
+});
+
 test('a button of an icon alone is named where the pointer rests', async () => {
   const app = await open('./App.tsx', desktop);
   await app.waitFor('label:Settings');

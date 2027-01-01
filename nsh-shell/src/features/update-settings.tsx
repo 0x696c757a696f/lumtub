@@ -1,4 +1,4 @@
-import {openUrl, platform, Text, View} from 'nsh';
+import {effect, openUrl, platform, Text, untracked, View} from 'nsh';
 import {EASE_POINTS, EXPAND} from '../app/motion';
 import {expanding, Reveal} from '../ui/Reveal';
 import type {} from 'lumtub-native';
@@ -116,6 +116,13 @@ export function UpdateCheckRow() {
  * can be had; closing it hides it until there is news (`UpdateNotice`). */
 export function UpdateNotice() {
   const u = () => updateStatus();
+  // The page makes room for it (`AnimatedSize`).
+  let there = untracked(u).notice;
+  effect(() => {
+    const now = u().notice;
+    if (now && !there) expanding(EXPAND.tile, EASE_POINTS);
+    there = now;
+  });
   const ready = () => u().readyVersion !== '';
   const version = () => (ready() ? u().readyVersion : u().available);
   const downloadsItself = () =>

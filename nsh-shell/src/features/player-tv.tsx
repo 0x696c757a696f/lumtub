@@ -48,7 +48,7 @@ function TvButton(props: {
         role="button"
         accessibilityLabel={props.label}
         onPress={props.onPress}
-        class={moving('transition-all duration-200')}
+        class={moving('transition duration-200')}
         style={{
           width: TV.focusMin,
           height: TV.focusMin,
@@ -143,7 +143,7 @@ export function TvBars(props: {
   return (
     <>
       <View
-        class={moving('transition-all duration-200')}
+        class={moving('transition-transform duration-200')}
         style={{
           position: 'absolute',
           left: 0,
@@ -184,7 +184,7 @@ export function TvBars(props: {
         </If>
       </View>
       <View
-        class={moving('transition-all duration-200')}
+        class={moving('transition-transform duration-200')}
         style={{
           position: 'absolute',
           left: 0,

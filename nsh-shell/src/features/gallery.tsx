@@ -16,6 +16,7 @@ import {
   SearchField,
   SeekBar,
   SkeletonGrid,
+  SkeletonRows,
   Spinner,
   VideoRow,
   space,
@@ -164,6 +165,7 @@ export function GalleryPage() {
       </Section>
       <Section title="Skeleton">
         <SkeletonGrid rows={1} flush />
+        <SkeletonRows avatar={32} />
       </Section>
       <Section title="Video row">
         <VideoRow video={sample} onOpen={() => {}} />

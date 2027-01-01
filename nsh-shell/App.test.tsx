@@ -2831,6 +2831,36 @@ test("a comment shows the creator's heart and opens its author's channel", async
   await app.waitFor('role:header[bob]');
 });
 
+test('comments on their way show rows in their place, no turning ring', async () => {
+  let answer: (page: object) => void = () => {};
+  const app = await open('./App.tsx', {
+    platform: 'ios',
+    width: 393,
+    height: 852,
+    storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        'YouTube.comments': () => new Promise(done => (answer = done)),
+      },
+    },
+  });
+  await app.press('role:tab[Library]');
+  await app.press('text:Kept video >> nth=0');
+  await app.press('role:tab[Comments]');
+  await app.waitFor('id:skeleton-rows');
+  const rows = app.layout('id:skeleton-rows');
+  expect((rows?.width ?? 0) > 300).toBe(true);
+  expect((rows?.height ?? 0) > 200).toBe(true);
+  answer({
+    comments: [said('ann')],
+    continuation: null,
+    count: '1',
+    createParams: null,
+  });
+  await app.waitFor('text:Words of ann');
+  expect(app.shows('id:skeleton-rows')).toBe(false);
+});
+
 test('signed in, a comment is liked at once and unliked when YouTube refuses', async () => {
   const video = {
     id: 'abcdefghijk',

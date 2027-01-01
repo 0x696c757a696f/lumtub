@@ -23,7 +23,13 @@ export {ValueSlider} from './ValueSlider';
 export {PickMenu, type PickerItem} from './Picker';
 export {Spinner} from './Spinner';
 export {OutlinedText} from './OutlinedText';
-export {Delayed, Skeleton, SkeletonBox, SkeletonGrid} from './Skeleton';
+export {
+  Delayed,
+  Skeleton,
+  SkeletonBox,
+  SkeletonGrid,
+  SkeletonRows,
+} from './Skeleton';
 export {m3Look} from './m3';
 export {OnOff} from './OnOff';
 export {BackHeading, HeadingLine, PageHeading} from './PageHeading';

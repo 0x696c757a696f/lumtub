@@ -24,7 +24,7 @@ import {
   Prompt,
   slopFor,
   space,
-  Spinner,
+  SkeletonRows,
   StackedAction,
   type,
 } from '../ui';
@@ -161,7 +161,7 @@ export function SaveToYouTubeDialogs() {
           />
         }
       >
-        <If when={lists()} else={<Spinner label={tr('Loading…')} />}>
+        <If when={lists()} else={<SkeletonRows avatar={24} />}>
           {found => (
             <>
               <Each of={found()}>

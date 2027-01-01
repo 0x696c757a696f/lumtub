@@ -196,7 +196,7 @@ function Picture(props: {pick: WanderPick; onPlay: () => void}) {
           }}
         >
           <View
-            class={`rounded-full bg-video/47 group-hover:bg-video/70 group-hover:scale-108 ${moving('transition-all duration-200')}`}
+            class={`rounded-full bg-video/47 group-hover:bg-video/70 group-hover:scale-108 ${moving('transition duration-200')}`}
             style={{padding: tv() ? space.lg : space.md}}
           >
             <Icon name="playFill" size={tv() ? 40 : 32} tone="on-video" />

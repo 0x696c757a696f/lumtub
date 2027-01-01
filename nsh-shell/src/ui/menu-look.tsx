@@ -41,7 +41,7 @@ const WORDS = {fontSize: type.body, lineHeight: 20, fontWeight: '600'} as const;
  * corner) in the Legacy look, else the app's; [size] its padding, limits
  * and the corner it grows from. */
 export function popupSurface(size: string): string {
-  const move = moving('transition-all duration-300 ease-out');
+  const move = moving('transition-[opacity,transform] duration-300 ease-out');
   return m3Look()
     ? `bg-m3-surface-container border border-border rounded-2xl shadow-lg ${move} ${size}`
     : `bg-popover border border-border rounded-(--radius-lg) shadow-lg ${move} ${size}`;
@@ -277,7 +277,7 @@ function popupPick(
   return {
     presentation: 'popover' as const,
     popupClass: video
-      ? `bg-glass/92 rounded-(--radius) shadow-lg py-1.5 max-h-130 origin-bottom ${moving('transition-all duration-300 ease-out')}`
+      ? `bg-glass/92 rounded-(--radius) shadow-lg py-1.5 max-h-130 origin-bottom ${moving('transition-[opacity,transform] duration-300 ease-out')}`
       : popupSurface(`${inset} max-h-130 origin-top`),
     popupStyle: {
       width: popupWidth(kind, items),

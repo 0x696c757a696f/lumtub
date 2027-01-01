@@ -38,6 +38,7 @@ import {
   Pressable,
   ProgressBar,
   space,
+  SkeletonRows,
   Spinner,
   TextInput,
   type,
@@ -183,7 +184,7 @@ export function ChatPanel(props: {
           </View>
         </If>
         <If when={f.loading()}>
-          <Spinner label={tr('Loading…')} />
+          <SkeletonRows rows={5} avatar={AVATAR} />
         </If>
         <If when={f.more()}>
           <ProgressBar value={0} indeterminate label={tr('Loading…')} />

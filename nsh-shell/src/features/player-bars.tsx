@@ -13,6 +13,7 @@ import {isPhone, touchFirst} from '../app/form';
 import {tv, TV} from '../app/tv';
 import {tr} from '../app/l10n';
 import {lightsOff} from '../app/lights';
+import {EASE_OUT_CUBIC_POINTS} from '../app/motion';
 import {
   back,
   isFullScreen,
@@ -32,6 +33,7 @@ import {
 import {shareLink} from '../app/share';
 import {
   Button,
+  expanding,
   fingers,
   Icon,
   type IconName,
@@ -295,7 +297,7 @@ export function PlayerBars(props: {
   return (
     <>
       <View
-        class={moving('transition-all duration-200')}
+        class={moving('transition-transform duration-200')}
         style={{
           position: 'absolute',
           left: 0,
@@ -511,7 +513,7 @@ export function PlayerBars(props: {
       </View>
       <If when={!props.failed}>
         <View
-          class={moving('transition-all duration-200')}
+          class={moving('transition-transform duration-200')}
           style={{
             position: 'absolute',
             left: 0,
@@ -850,7 +852,7 @@ export function LearningEdge(props: {
         transitionTimingFunction: BAR_EASE,
         pointerEvents: props.shown ? 'box-none' : 'none',
       }}
-      class={moving('transition-all duration-200')}
+      class={moving('transition-[opacity,transform] duration-200')}
     >
       <Pressable
         look="edge"
@@ -962,6 +964,8 @@ function LiveButton(props: {
 
 /** How long a press of the mute button keeps the volume slider open, ms. */
 const VOLUME_TAPPED = 4000;
+/** How long the slider takes to open and to fold (`Ease.fade`), ms. */
+const VOLUME_OPENS = 200;
 
 /** The mute button with the volume slider opening beside it
  * (lib/ui/player_controls_bottom.dart `_VolumeControl`): while the pointer
@@ -990,6 +994,8 @@ function VolumeControl(props: {
     const now = open();
     if (now === reported) return;
     reported = now;
+    // The slider opens and folds (`AnimatedSize`).
+    expanding(VOLUME_OPENS, EASE_OUT_CUBIC_POINTS);
     props.onOpen(now);
   };
   cleanup(() => {
@@ -1036,7 +1042,6 @@ function VolumeControl(props: {
       />
       <View
         testID="volume"
-        class={moving('transition-all duration-200')}
         style={{
           width: open() ? 96 : 0,
           height: touchFirst ? pressTarget : 20,

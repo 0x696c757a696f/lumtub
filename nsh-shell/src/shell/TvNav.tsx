@@ -3,15 +3,24 @@
 // the page with every name once the remote reaches it. From the top:
 // Search, Notifications (signed in), the pages, and Settings at the foot.
 
-import {Scroll, signal, Text, token, View} from 'nsh';
+import {effect, Scroll, signal, Text, token, untracked, View} from 'nsh';
 import {navigate, page, sectionOf} from '../app/nav';
 import {selectSection} from '../app/page-scroll';
 import {tr} from '../app/l10n';
+import {EASE_OUT_CUBIC_POINTS} from '../app/motion';
 import {focusPage, tvGroup, tvPress, tvStop, TV} from '../app/tv';
 import {bellAvailable, unseen} from '../app/account';
 import {updateStatus} from '../app/updates';
 import {bellLabel, openNotifications} from '../features/notifications';
-import {Icon, type IconName, moving, skinSurface, space, type} from '../ui';
+import {
+  expanding,
+  Icon,
+  type IconName,
+  moving,
+  skinSurface,
+  space,
+  type,
+} from '../ui';
 import {RAIL_ENTRIES, shown} from './Rail';
 
 interface Entry {
@@ -24,6 +33,8 @@ interface Entry {
   role: 'tab' | 'button';
 }
 
+/** How long the menu takes to widen and to fold (`Ease.press`). */
+const OPENS = 120;
 /** Room above and below each row. */
 const ROW_GAP = 2;
 
@@ -65,7 +76,7 @@ function Row(props: {entry: Entry; open: boolean}) {
       }
       onPress={props.entry.onSelect}
       onLayout={e => plate.measure(e.bounds.size.width, e.bounds.size.height)}
-      class={moving('transition-all duration-100')}
+      class={moving('transition duration-100')}
       style={{
         ...press.style(),
         height: TV.focusMin,
@@ -147,7 +158,13 @@ function Row(props: {entry: Entry; open: boolean}) {
 
 /** The menu over the page's start; [onSearch] opens the TV's search. */
 export function TvNav(props: {onSearch: () => void}) {
-  const isOpen = () => tvGroup() === 'nav';
+  const isOpen = signal(untracked(tvGroup) === 'nav');
+  effect(() => {
+    const now = tvGroup() === 'nav';
+    if (now === untracked(isOpen)) return;
+    expanding(OPENS, EASE_OUT_CUBIC_POINTS);
+    isOpen.set(now);
+  });
   const height = signal(0);
   const settings = () => page().name === 'settings';
   const top = (): Entry[] => [
@@ -224,7 +241,7 @@ export function TvNav(props: {onSearch: () => void}) {
           height.set(e.bounds.size.height);
           bar.measure(e.bounds.size.width, e.bounds.size.height);
         }}
-        class={moving('transition-all duration-200')}
+        class={moving('transition-colors duration-120')}
         style={{
           position: 'absolute',
           left: 0,

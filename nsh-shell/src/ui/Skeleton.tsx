@@ -189,3 +189,51 @@ export function SkeletonGrid(props: {
     </View>
   );
 }
+
+/** How much of a row its two lines take, one row after the other. */
+const LINES: readonly (readonly [`${number}%`, `${number}%`])[] = [
+  ['30%', '90%'],
+  ['22%', '65%'],
+  ['36%', '80%'],
+];
+
+/** Placeholder rows shown while a list of texts loads, once that has taken a
+ * moment: comments, messages, settings rows. [avatar] is the size of the
+ * round picture the rows begin with, none without it. */
+export function SkeletonRows(props: {rows?: number; avatar?: number}) {
+  const rows = () => Array.from({length: props.rows ?? 3}, (_, i) => i);
+  return (
+    <View style={{alignSelf: 'stretch'}}>
+      <Delayed>
+        <Skeleton>
+          <View
+            testID="skeleton-rows"
+            style={{gap: space.lg, paddingVertical: space.sm}}
+          >
+            <Each of={rows()} key={(i: number) => i}>
+              {i => (
+                <View style={{flexDirection: 'row', gap: space.md}}>
+                  <If when={props.avatar}>
+                    {size => (
+                      <View
+                        class="bg-raised rounded-full"
+                        style={{width: size(), height: size()}}
+                      />
+                    )}
+                  </If>
+                  <View style={{flex: 1, gap: space.sm}}>
+                    <SkeletonBox width={LINES[i() % LINES.length][0]} />
+                    <SkeletonBox
+                      width={LINES[i() % LINES.length][1]}
+                      height={14}
+                    />
+                  </View>
+                </View>
+              )}
+            </Each>
+          </View>
+        </Skeleton>
+      </Delayed>
+    </View>
+  );
+}

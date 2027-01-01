@@ -26,7 +26,7 @@ import {
   Button,
   LIST,
   Modal,
-  Spinner,
+  SkeletonRows,
   Tap,
   fingers,
   space,
@@ -268,8 +268,8 @@ export function NotificationsDialog() {
             <If
               when={noticesError()}
               else={
-                <View style={{alignItems: 'center', padding: space.xl}}>
-                  <Spinner label={tr('Loading…')} />
+                <View style={{padding: space.sm}}>
+                  <SkeletonRows rows={5} avatar={40} />
                 </View>
               }
             >
@@ -301,18 +301,13 @@ export function NotificationsDialog() {
               <Each of={notices()}>{n => <NoticeRow notice={n()} />}</Each>
               <If when={noticesMore() || noticesError()}>
                 <View style={{alignItems: 'center', padding: space.sm}}>
-                  <If
-                    when={noticesLoading()}
-                    else={
-                      <Button
-                        label={noticesError() ? tr('Retry') : tr('More')}
-                        variant="ghost"
-                        onPress={() => void loadMoreNotices()}
-                      />
-                    }
-                  >
-                    <Spinner label={tr('Loading…')} />
-                  </If>
+                  <Button
+                    label={noticesError() ? tr('Retry') : tr('More')}
+                    variant="ghost"
+                    busy={noticesLoading()}
+                    disabled={noticesLoading()}
+                    onPress={() => void loadMoreNotices()}
+                  />
                 </View>
               </If>
             </Scroll>

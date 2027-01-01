@@ -279,7 +279,7 @@ pub(crate) fn main_copy(cues: &[(u64, u64, &str)]) -> String {
         return libass_layout::wrapped_srt(cues, 0.0, |_| None);
     }
     let em = style.look_now().em * style.scale;
-    let room = libass_layout::room_ems(em, view.canvas().wide).floor();
+    let room = libass_layout::room_ems(em, view.canvas().lines()).floor();
     let (language, font) = MAIN_TRACK.read().expect("lock poisoned by a panic").clone();
     libass_layout::wrapped_srt(cues, room, runs_of(&language, font))
 }
@@ -364,6 +364,7 @@ impl View {
 pub(crate) struct Canvas {
     wide: f64,
     tall: f64,
+    picture: f64,
 }
 
 impl Canvas {
@@ -374,7 +375,20 @@ impl Canvas {
         Self {
             wide: shape.max(aspect),
             tall: (aspect / shape).max(1.0),
+            picture: aspect,
         }
+    }
+
+    /// How wide the lines may be: as the picture, not the bars beside it;
+    /// beside a portrait picture as in a 4:3 one, or they would break every
+    /// few words.
+    fn lines(&self) -> f64 {
+        self.picture.max(4.0 / 3.0).min(self.wide)
+    }
+
+    /// The room left at each side of the lines, in mpv's units.
+    fn side(&self) -> f64 {
+        SIDE + CANVAS * (self.wide - self.lines()) / 2.0
     }
 }
 
@@ -559,6 +573,12 @@ impl Style {
             ("sub-ass-scale-with-window", "no".into()),
             ("sub-border-size", format!("{:.1}", look.border)),
             ("sub-margin-y", look.margin.to_string()),
+            // For lines of tracks that have no copy broken to fit. 300 is
+            // the most mpv takes.
+            (
+                "sub-margin-x",
+                format!("{:.0}", shown_view().canvas().side().min(300.0)),
+            ),
             // The second one's copy carries its own style, which mpv's
             // default (`strip`) would take away.
             ("secondary-sub-ass-override", "scale".into()),
@@ -598,7 +618,7 @@ impl Style {
         let whole = (CANVAS * canvas.tall).max(1.0);
         let room = (whole - f64::from(look.margin)).max(1.0);
         let lines =
-            libass_layout::line_count(main, look.em * self.scale, canvas.wide).max(1) as f64;
+            libass_layout::line_count(main, look.em * self.scale, canvas.lines()).max(1) as f64;
         // A line is as tall as `sub-font-size` makes it.
         let height = look.em * line_ems(&self.main_font()) * self.scale;
         let lifted = room * f64::from(100 - lift_now()) / 100.0;
@@ -759,7 +779,7 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
 }
 
 /// The second subtitle's [cues] (start and end in ms, text) as an ASS file
-/// in its own look, on a canvas as wide as the player. Its letters are
+/// in its own look, its lines no wider than the picture. Its letters are
 /// [SECOND_EM] units, which `secondary-sub-scale` sizes to the player; with
 /// a libmpv that has none (`scaled` false) they are sized here.
 /// [under] are the first subtitle's cues, when its lines are to make the
@@ -774,7 +794,7 @@ pub(crate) fn second_ass(
     let style = style();
     style.second_copy(
         style.look_now(),
-        view.width / view.height,
+        view.canvas(),
         cues,
         under,
         language,
@@ -788,7 +808,7 @@ impl Style {
     fn second_copy(
         &self,
         look: Look,
-        aspect: f64,
+        canvas: Canvas,
         cues: &[(u64, u64, &str)],
         under: &[(u64, u64, &str)],
         language: &str,
@@ -819,10 +839,13 @@ impl Style {
         } else {
             look.border * units
         };
-        let across = (CANVAS * aspect.clamp(0.3, 4.0)).round();
-        let room = ((across - 2.0 * SIDE) / (look.second_em * self.second_scale).max(1.0)).floor();
+        // libass fits the copy to the picture and counts its margins from the
+        // player's edges.
+        let across = (CANVAS * canvas.picture).round();
+        let side = canvas.side().round();
+        let room = |em: f64| libass_layout::room_ems(em, canvas.lines()).floor();
         let mut out = format!(
-            "[Script Info]\nScriptType: v4.00+\nPlayResX: {across}\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\n{STYLE_FORMAT}\nStyle: Default,{},{size:.2},{},&H000000FF,{edge},{edge},{},0,0,0,100,100,0,0,{},{width:.2},0,2,25,25,0,1\n\n[Events]\n{EVENT_FORMAT}\n",
+            "[Script Info]\nScriptType: v4.00+\nPlayResX: {across}\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\n{STYLE_FORMAT}\nStyle: Default,{},{size:.2},{},&H000000FF,{edge},{edge},{},0,0,0,100,100,0,0,{},{width:.2},0,2,{side},{side},0,1\n\n[Events]\n{EVENT_FORMAT}\n",
             font.replace(',', " "),
             ass_color(self.second_color, opacity),
             if self.bold { -1 } else { 0 },
@@ -843,7 +866,8 @@ impl Style {
                 ass_stamp(end),
             ));
         };
-        let second = |text: &str| format!("{blur}{}", ass_text(text, room, &font, &runs));
+        let second_room = room(look.second_em * self.second_scale);
+        let second = |text: &str| format!("{blur}{}", ass_text(text, second_room, &font, &runs));
         if under.is_empty() {
             for (start, end, text) in cues {
                 event(*start, *end, &second(text));
@@ -855,7 +879,7 @@ impl Style {
         let (main_language, phone) = MAIN_TRACK.read().expect("lock poisoned by a panic").clone();
         let main_font = self.main_font();
         let main_runs = runs_of(&main_language, phone);
-        let main_room = libass_layout::room_ems(look.em * self.scale, across / CANVAS).floor();
+        let main_room = room(look.em * self.scale);
         let main_tag = format!(
             "{{\\alpha&HFF&\\fn{}\\fs{:.2}\\b{}}}",
             main_font.replace([',', '{', '}', '\\'], " "),
@@ -1120,6 +1144,17 @@ impl SubtitleStyle {
         )
     }
 
+    /// How much of the width of a player [width] by [height] points the lines
+    /// the app draws itself take at most, in percent: 88 of the picture, not
+    /// of the bars beside it (the Flutter subtitle view's `lineWidthFactor`).
+    /// [aspect] is the video's shape, 16:9 when unknown.
+    pub fn line_share(width: f64, height: f64, aspect: f64) -> f64 {
+        let canvas = View::new(width, height, aspect, false)
+            .unwrap_or_default()
+            .canvas();
+        88.0 * canvas.lines() / canvas.wide
+    }
+
     /// The font a line in [language] the app draws itself takes for [font]:
     /// the same family libmpv would, on a phone the system's own choice.
     pub fn face(font: String, language: String) -> String {
@@ -1250,7 +1285,7 @@ mod tests {
         let look = style.look(view, false, 1.0);
         let ass = style.second_copy(
             look,
-            16.0 / 9.0,
+            View::default().canvas(),
             &[(1000, 2500, "a {b}\nc")],
             &[],
             "",
@@ -1265,7 +1300,15 @@ mod tests {
         assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
         let options = style.options();
         assert!(options.contains(&("secondary-sub-ass-override", "scale".to_string())));
-        let blurred = style.second_copy(look, 1.0, &[(0, 1, "a")], &[], "", true, true);
+        let blurred = style.second_copy(
+            look,
+            View::default().canvas(),
+            &[(0, 1, "a")],
+            &[],
+            "",
+            true,
+            true,
+        );
         assert!(blurred.contains(&format!(",,{{\\bord0\\shad0\\blur{:.1}}}a\n", size * 0.25)));
     }
 
@@ -1350,7 +1393,7 @@ mod tests {
         let view = View::new(498.0, 280.0, 16.0 / 9.0, true).expect("a view");
         let look = style.look(view, false, 1.0);
         let cue = [(0, 1, "a")];
-        let ass = style.second_copy(look, 16.0 / 9.0, &cue, &cue, "", true, false);
+        let ass = style.second_copy(look, View::default().canvas(), &cue, &cue, "", true, false);
         let shown = look.second_em / SECOND_EM;
         let under = look.em * style.scale * line_ems(&style.main_font()) / shown;
         assert!(ass.contains(&format!("\\fs{under:.2}\\b")), "{ass}");
@@ -1442,7 +1485,15 @@ mod tests {
             ..Style::default()
         };
         let look = style.look(View::default(), false, 1.0);
-        let ass = style.second_copy(look, 16.0 / 9.0, &[(0, 1, "a")], &[], "", false, false);
+        let ass = style.second_copy(
+            look,
+            View::default().canvas(),
+            &[(0, 1, "a")],
+            &[],
+            "",
+            false,
+            false,
+        );
         let size = look.em / 1.6 * 0.9 * line_ems(&font_for_system(DEFAULT_FONT, ""));
         assert!(ass.contains(&format!(",{size:.2},")), "{ass}");
     }
@@ -1475,6 +1526,44 @@ mod tests {
     }
 
     #[test]
+    fn lines_stay_on_the_picture_beside_black_bars() {
+        // A 16:9 video on an iPhone held sideways: 764 of its 932 points.
+        let wide = Canvas::of(932.0, 430.0, 16.0 / 9.0);
+        assert!((wide.lines() - 16.0 / 9.0).abs() < 0.001);
+        assert!((wide.side() - 165.0).abs() < 1.0, "{}", wide.side());
+        let share = SubtitleStyle::line_share(932.0, 430.0, 16.0 / 9.0);
+        assert!((share - 72.2).abs() < 0.1, "{share}");
+        // A portrait one's lines run on into its bars, as in a 4:3 picture.
+        let portrait = Canvas::of(932.0, 430.0, 9.0 / 16.0);
+        assert!((portrait.lines() - 4.0 / 3.0).abs() < 0.001);
+        // No bars beside the picture: the whole width.
+        for (width, height, aspect) in [
+            (430.0, 242.0, 16.0 / 9.0),
+            (430.0, 932.0, 16.0 / 9.0),
+            (932.0, 430.0, 2.39),
+            (430.0, 932.0, 9.0 / 19.5),
+        ] {
+            let canvas = Canvas::of(width, height, aspect);
+            assert!(canvas.side() < SIDE + 1.0, "{width} {height} {aspect}");
+        }
+        assert!((SubtitleStyle::line_share(0.0, 0.0, 0.0) - 88.0).abs() < 0.1);
+
+        // The second subtitle's copy: a line that fits the screen but not
+        // the picture is broken, with the same room at its sides.
+        let view = View::new(932.0, 430.0, 16.0 / 9.0, false).expect("a view");
+        let style = Style::default();
+        let look = style.look(view, true, 1.0);
+        let text =
+            "che viveva in un piccolo paese e che un giorno ha commesso un errore molto grave";
+        let ass = style.second_copy(look, wide, &[(0, 1, text)], &[], "it", true, false);
+        assert!(
+            ass.contains("PlayResX: 1280\n") && ass.contains(",2,165,165,0,1\n"),
+            "{ass}"
+        );
+        assert!(ass.contains("paese\\Ne che un giorno"), "{ass}");
+    }
+
+    #[test]
     fn the_mini_bar_draws_no_subtitles() {
         assert!(too_small(110.0, 62.0, true));
         assert!(!too_small(320.0, 180.0, true));
@@ -1499,7 +1588,7 @@ mod tests {
         let look = style.look(View::default(), false, 1.0);
         let ass = style.second_copy(
             look,
-            16.0 / 9.0,
+            View::default().canvas(),
             &[(1000, 3000, "second")],
             &[(2000, 4000, "first")],
             "",

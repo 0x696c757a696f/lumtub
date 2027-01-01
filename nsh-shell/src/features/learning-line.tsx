@@ -11,7 +11,7 @@ import {subtitleLook} from '../app/preferences';
 import type {Rect} from '../app/stage';
 import {type Ground, onGlass, Pressable, RubyLine} from '../ui';
 import {
-  LINE_WIDTH,
+  type LineWidth,
   subtitleColor,
   subtitleSizes,
   SubtitleText,
@@ -58,6 +58,7 @@ export interface LearningLineProps {
   words: boolean;
   /** The picture's height. */
   height: number;
+  widest: LineWidth;
   /** The player's bars show. */
   bars: boolean;
   playing: boolean;
@@ -169,6 +170,7 @@ export function LearningLine(props: LearningLineProps) {
               language={props.secondLanguage}
               size={sizes().second}
               outline={sizes().outline}
+              widest={props.widest}
             />
           );
           return (
@@ -194,11 +196,12 @@ export function LearningLine(props: LearningLineProps) {
               language={props.language}
               size={size()}
               outline={sizes().outline}
+              widest={props.widest}
             />
           }
         >
           <View
-            style={{maxWidth: LINE_WIDTH, opacity: look().opacity}}
+            style={{maxWidth: props.widest, opacity: look().opacity}}
             panActivation={
               touchFirst && props.onSwipe && !picking()
                 ? {activeOffsetX: SWIPE, failOffsetY: SWIPE}

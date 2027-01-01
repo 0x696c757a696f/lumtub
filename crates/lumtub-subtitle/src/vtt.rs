@@ -460,7 +460,7 @@ fn han(c: char) -> bool {
 /// script written without spaces: after a Chinese particle or before a
 /// conjunction or preposition, or where Japanese kana turn to kanji or to
 /// the other kana.
-fn word_edge(prev: char, next: char) -> bool {
+pub(crate) fn word_edge(prev: char, next: char) -> bool {
     ENDS_WORD.contains(prev)
         || STARTS_WORD.contains(next)
         || hiragana(prev) && (han(next) || katakana(next))

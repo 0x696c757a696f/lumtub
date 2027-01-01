@@ -473,6 +473,7 @@ fn cues_of(source: &str) -> Option<Vec<core_cues::Cue>> {
                 start: l.start,
                 end: l.end,
                 text: l.text,
+                words: Vec::new(),
             })
             .collect()
     } else {

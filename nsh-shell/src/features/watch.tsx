@@ -44,6 +44,7 @@ import {
   Shadow,
   SubtitleList,
   Subtitles,
+  SubtitleStyle,
   VideoWindow,
   VideoWords,
   YouTube,
@@ -187,7 +188,7 @@ import {videoMenuOpen} from '../ui/VideoSelect';
 import {countWatching, flushWatchTime} from '../app/watch-time';
 import {learningState} from '../app/learning';
 import {LearningLine} from './learning-line';
-import {UiSubtitle} from './ui-subtitle';
+import {UiSubtitle, type LineWidth} from './ui-subtitle';
 import {type Held, HeldScreen} from '../shell/HeldScreen';
 import {LearningDrawer} from './learning-drawer';
 import {LineControls, StudyBar} from './study-bar';
@@ -3107,6 +3108,9 @@ function Playing(props: {
       bottom: 0,
     };
   };
+  /** The widest a subtitle line the app draws gets. */
+  const widest = (): LineWidth =>
+    `${SubtitleStyle.lineShare(pictureWidth() - givenUp(), pictureHeight(), aspect() || 0)}%`;
   // The subtitles' size follows the picture's box, once it has settled.
   effect(() => {
     const view = {
@@ -3628,6 +3632,7 @@ function Playing(props: {
                 second={secondText()}
                 {...lineLanguages()}
                 height={pictureHeight()}
+                widest={widest()}
                 small={pip() || (props.mini ?? false)}
                 bars={shown()}
               />
@@ -3643,6 +3648,7 @@ function Playing(props: {
                 revealed={revealed()}
                 onRevealed={on => revealed.set(on)}
                 height={pictureHeight()}
+                widest={widest()}
                 bars={shown()}
                 playing={playing()}
                 onToggle={toggle}

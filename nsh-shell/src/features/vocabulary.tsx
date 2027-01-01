@@ -468,7 +468,7 @@ export function VocabularyPage() {
             icon="bookOpenText"
             title={tr('No words yet')}
             detail={tr(
-              'No words yet. Tap a word in a subtitle and choose Add to vocabulary book.',
+              'Tap a word in the subtitles, then Add to vocabulary book: it keeps the line and the moment.',
             )}
           />
         }

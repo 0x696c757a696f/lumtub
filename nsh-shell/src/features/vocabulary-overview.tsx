@@ -284,7 +284,8 @@ function TodayCard(props: {fill: boolean}) {
 }
 
 /** Where each language's words stand: new, being learnt, learnt, as one
- * bar of three parts, each also written out below (`_StatesCard`). */
+ * bar of three parts, under the book's totals; with several languages each
+ * says its own numbers too (`_StatesCard`). */
 function StatesCard(props: {
   overview: BookOverview;
   fill: boolean;
@@ -300,56 +301,52 @@ function StatesCard(props: {
     [0, 1, 2].map(i =>
       props.overview.decks.reduce((sum, d) => sum + parts(d)[i], 0),
     );
+  /** The stronger, the better a word is known. */
   const shade = (i: number) =>
-    [tint('foreground', 0.16), tint('ink-learning'), tint('primary')][i];
+    [tint('foreground', 0.16), tint('primary', 0.5), tint('primary')][i];
   const written = (d: BookOverview['decks'][number]) =>
     parts(d).map((n, i) => `${names[i]} ${n}`);
   return (
-    <Card
-      title={tr('Word states')}
-      fill={props.fill}
-      foot={
-        // The legend with the book's totals: colour never says it alone.
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            columnGap: space.xl,
-            rowGap: space.md,
-          }}
-        >
-          <Each of={totals()}>
-            {(n, i) => (
-              <Stat
-                value={String(n())}
-                label={
+    <Card title={tr('Word states')} fill={props.fill}>
+      {/* The legend with the book's totals: colour never says it alone. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          columnGap: space.xl,
+          rowGap: space.md,
+        }}
+      >
+        <Each of={totals()}>
+          {(n, i) => (
+            <Stat
+              value={String(n())}
+              label={
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.xs,
+                  }}
+                >
                   <View
+                    accessible={false}
                     style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: space.xs,
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: shade(i()),
                     }}
-                  >
-                    <View
-                      accessible={false}
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: shade(i()),
-                      }}
-                    />
-                    <Text class="text-muted-foreground" style={small}>
-                      {names[i()]}
-                    </Text>
-                  </View>
-                }
-              />
-            )}
-          </Each>
-        </View>
-      }
-    >
+                  />
+                  <Text class="text-muted-foreground" style={small}>
+                    {names[i()]}
+                  </Text>
+                </View>
+              }
+            />
+          )}
+        </Each>
+      </View>
       <View>
         <Each of={props.overview.decks}>
           {deck => (
@@ -400,12 +397,14 @@ function StatesCard(props: {
                   )}
                 </Each>
               </View>
-              <Text
-                class="text-muted-foreground"
-                style={{...small, numberOfLines: 2}}
-              >
-                {written(deck()).join('  ·  ')}
-              </Text>
+              <If when={props.overview.decks.length > 1}>
+                <Text
+                  class="text-muted-foreground"
+                  style={{...small, numberOfLines: 2}}
+                >
+                  {written(deck()).join('  ·  ')}
+                </Text>
+              </If>
             </Tap>
           )}
         </Each>

@@ -2392,6 +2392,67 @@ test('the watch history says when each video was watched, deletes the ones ticke
   expect(app.texts()).toContain('Daily average');
 });
 
+test('watch statistics show the week against the last, a labelled chart and two numbers in a row on a phone', async () => {
+  const day = (ago: number) => {
+    const at = new Date();
+    at.setDate(at.getDate() - ago);
+    return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+  };
+  const stats = {
+    today: 3_240,
+    week: 24_420,
+    month: 125_160,
+    total: 125_160,
+    average: 4_172,
+    change: -15,
+    scale: 10_800,
+    days: Array.from({length: 30}, (_, i) => ({
+      day: day(29 - i),
+      seconds: i === 29 ? 3_240 : i % 7 === 0 ? 0 : 4_200,
+    })),
+    top: [
+      {key: 'UCaaaaaaaaaaaaaaaaaaaaaa', name: 'One', seconds: 54_300},
+      {key: 'name:Two', name: 'Two', seconds: 26_700},
+    ],
+  };
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {'lumtub-native': {'WatchTime.stats': stats}},
+    storage: {
+      history: JSON.stringify([
+        {
+          at: Date.now(),
+          video: {
+            id: 'aaaaaaaaaaa',
+            title: 'Seen',
+            channel: 'One',
+            channelId: 'UCx',
+            seconds: 60,
+            views: 12,
+            live: false,
+            length: '1:00',
+            count: '12',
+            thumbnail: '',
+          },
+        },
+      ]),
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.waitFor('label:Watch statistics');
+  await app.press('label:Watch statistics');
+  await app.waitFor('text:vs last week -15%');
+  // The chart's top and its half, and its last day by name.
+  for (const text of ['3 h', '1 h 30 min', '34 h 46 min'])
+    expect(app.texts()).toContain(text);
+  expect(app.accessibility('label:Today · 54 min')).toBeTruthy();
+  const row = (text: string) => Math.round(app.layout(`text:${text}`)!.y);
+  expect(row('Daily average')).toBe(row('Last 30 days'));
+  await app.setViewport(390, 844);
+  await app.waitUntil(() => row('Daily average') > row('Last 7 days'));
+  expect(row('Daily average')).toBe(row('Last 30 days'));
+});
+
 test('a stream watched live no longer shows as live in the history once it is over, and stays under Live', async () => {
   const video = (id: string, title: string) => ({
     id,

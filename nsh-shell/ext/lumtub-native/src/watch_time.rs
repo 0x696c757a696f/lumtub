@@ -116,6 +116,11 @@ pub struct WatchStats {
     pub total: f64,
     /// A day's average over the span.
     pub average: f64,
+    /// The last week against the one before, in percent; none when nothing
+    /// was watched then.
+    pub change: Option<f64>,
+    /// The top of the chart of [WatchStats::days]; 0 when they are empty.
+    pub scale: f64,
     /// Each day of the span, oldest first.
     pub days: Vec<DayWatched>,
     /// The channels watched most in the span, most first.
@@ -176,6 +181,8 @@ impl WatchTime {
             month: number(out.get("month")),
             total: number(out.get("total")),
             average: number(out.get("average")),
+            change: out.get("change").and_then(Value::as_f64),
+            scale: number(out.get("scale")),
             days: list("days")
                 .iter()
                 .map(|d| DayWatched {

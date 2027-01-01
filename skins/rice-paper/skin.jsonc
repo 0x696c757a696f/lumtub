@@ -1,6 +1,8 @@
 // Rice Paper: one of Lumtub's colour schemes as a skin. It follows the theme
 // mode: "colors" are the light side, "overrides.dark" the dark one.
 // 宣纸：Lumtub 的配色方案之一。跟随浅色/深色模式："colors" 是浅色，"overrides.dark" 是深色。
+// The sheet was drawn once with Paper Shaders (github.com/paper-design/shaders).
+// 纸面是用 Paper Shaders 画好的一张静态图。
 {
   "$schema": "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/skins/skin.schema.json",
   "lumtubSkin": 1,
@@ -20,44 +22,10 @@
   },
   "window": {
     "background": [
+      "#f4ecdc",
       {
-        "linear": {
-          "angle": 180,
-          "colors": [
-            "#f7f0e1",
-            "#efe5d0"
-          ]
-        }
-      },
-      {
-        "pattern": {
-          "type": "lines",
-          "color": "#7a5a3010",
-          "spacing": 3,
-          "size": 1,
-          "angle": 35
-        }
-      },
-      {
-        "radial": {
-          "center": [
-            0.5,
-            0.45
-          ],
-          "radius": 0.9,
-          "colors": [
-            "#ffffff00",
-            "#b89a6a30"
-          ]
-        }
-      },
-      {
-        "pattern": {
-          "type": "noise",
-          "color": "#6b4e2a10",
-          "spacing": 2.5,
-          "size": 1
-        }
+        "image": "day.jpg",
+        "fit": "cover"
       }
     ],
     "veil": 0.25,
@@ -896,44 +864,10 @@
       },
       "window": {
         "background": [
+          "#1e1a15",
           {
-            "linear": {
-              "angle": 180,
-              "colors": [
-                "#231e18",
-                "#1a1611"
-              ]
-            }
-          },
-          {
-            "pattern": {
-              "type": "lines",
-              "color": "#f0dcb806",
-              "spacing": 3,
-              "size": 1,
-              "angle": 35
-            }
-          },
-          {
-            "radial": {
-              "center": [
-                0.5,
-                0.4
-              ],
-              "radius": 0.9,
-              "colors": [
-                "#00000000",
-                "#00000066"
-              ]
-            }
-          },
-          {
-            "pattern": {
-              "type": "noise",
-              "color": "#f0dcb80a",
-              "spacing": 2.5,
-              "size": 1
-            }
+            "image": "night.jpg",
+            "fit": "cover"
           }
         ],
         "veil": 0.25,

@@ -2,6 +2,8 @@
 // skins/template/skin.jsonc explains every field, and skins/README.md how to make your own.
 // 柔光俱乐部：Lumtub 内置皮肤。浅青和淡紫的雾光、柔和光斑和小号小写字，致敬 90 年代末安静的唱片封套和传单。
 // 每个字段的说明见 skins/template/skin.jsonc，自己做皮肤见 skins/README.md。
+// The haze was drawn once with Paper Shaders (github.com/paper-design/shaders).
+// 雾光是用 Paper Shaders 画好的一张静态图。
 {
   "$schema": "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/skins/skin.schema.json",
   "lumtubSkin": 1,
@@ -38,56 +40,8 @@
     "background": [
       "#eef1f1",
       {
-        "radial": {
-          "center": [
-            0.82,
-            0.18
-          ],
-          "radius": 0.45,
-          "colors": [
-            "#d6c4f0d9",
-            "#d6c4f000"
-          ]
-        }
-      },
-      {
-        "radial": {
-          "center": [
-            0.1,
-            0.92
-          ],
-          "radius": 0.5,
-          "colors": [
-            "#b0e2dee6",
-            "#b0e2de00"
-          ]
-        }
-      },
-      {
-        "radial": {
-          "center": [
-            0.5,
-            0.55
-          ],
-          "radius": 0.35,
-          "colors": [
-            "#f6d6e4b3",
-            "#f6d6e400"
-          ]
-        }
-      },
-      {
-        "radial": {
-          "center": [
-            0.35,
-            0.05
-          ],
-          "radius": 0.4,
-          "colors": [
-            "#bfe9e599",
-            "#bfe9e500"
-          ]
-        }
+        "image": "day.jpg",
+        "fit": "cover"
       }
     ],
     "decorations": [
@@ -657,56 +611,8 @@
         "background": [
           "#1c2326",
           {
-            "radial": {
-              "center": [
-                0.82,
-                0.18
-              ],
-              "radius": 0.45,
-              "colors": [
-                "#5b4a7a8c",
-                "#5b4a7a00"
-              ]
-            }
-          },
-          {
-            "radial": {
-              "center": [
-                0.1,
-                0.92
-              ],
-              "radius": 0.5,
-              "colors": [
-                "#2f5f5c99",
-                "#2f5f5c00"
-              ]
-            }
-          },
-          {
-            "radial": {
-              "center": [
-                0.5,
-                0.55
-              ],
-              "radius": 0.35,
-              "colors": [
-                "#6a3f5566",
-                "#6a3f5500"
-              ]
-            }
-          },
-          {
-            "radial": {
-              "center": [
-                0.35,
-                0.05
-              ],
-              "radius": 0.4,
-              "colors": [
-                "#3a707033",
-                "#bfe9e500"
-              ]
-            }
+            "image": "night.jpg",
+            "fit": "cover"
           }
         ],
         "decorations": [

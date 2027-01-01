@@ -317,6 +317,7 @@ fn day_text(number: i64) -> String {
 /// seconds of each of the last [span] days and the channels watched most
 /// in them.
 pub fn watch_stats(input: &Value) -> Value {
+    let (mut before, mut most) = (0u64, 0u64);
     let today = input
         .get("today")
         .and_then(Value::as_str)
@@ -351,8 +352,13 @@ pub fn watch_stats(input: &Value) -> Value {
             }
             if (0..7).contains(&age) {
                 week += seconds;
+            } else if (7..14).contains(&age) {
+                before += seconds;
             }
         }
+    }
+    for seconds in daily.values() {
+        most = most.max(*seconds);
     }
     let days: Vec<Value> = (0..span)
         .rev()
@@ -385,9 +391,22 @@ pub fn watch_stats(input: &Value) -> Value {
         "month": month,
         "total": total,
         "average": month / span as u64,
+        "change": (before > 0).then(|| (week as f64 / before as f64 * 100.0).round() - 100.0),
+        "scale": chart_scale(most),
         "days": days,
         "top": top,
     })
+}
+
+/// The top of a chart of days whose longest is [most] seconds: the next
+/// length of time that is round, and whose half is too; 0 for none.
+fn chart_scale(most: u64) -> u64 {
+    const MINUTES: [u64; 13] = [10, 20, 30, 60, 90, 120, 180, 240, 360, 480, 720, 960, 1440];
+    if most == 0 {
+        return 0;
+    }
+    let tops = MINUTES.iter().map(|m| m * 60);
+    tops.into_iter().find(|top| *top >= most).unwrap_or(most)
 }
 
 /// `HH:MM:SS.mmm`, as WebVTT writes times.
@@ -750,5 +769,35 @@ mod tests {
         assert_eq!(stats["days"][29], json!(["2026-10-27", 660]));
         assert_eq!(stats["top"][0], json!(["UC2", "Two", 1260]));
         assert_eq!(stats["top"][1], json!(["UC1", "One", 700]));
+        // Nothing the week before: no change to tell.
+        assert_eq!(stats["change"], Value::Null);
+        // The longest day took just 20 minutes.
+        assert_eq!(stats["scale"], 1200);
+    }
+
+    #[test]
+    fn a_week_is_told_against_the_one_before_it() {
+        let stats = watch_stats(&json!({
+            "today": "2026-10-27",
+            "days": {
+                "2026-10-27": {"UC1": 900},
+                "2026-10-20": {"UC1": 1200},
+                "2026-10-13": {"UC1": 9000},
+            },
+        }));
+        assert_eq!(stats["change"], -25.0);
+        assert_eq!(stats["scale"], 3 * 3600);
+    }
+
+    #[test]
+    fn a_chart_ends_at_a_round_length_of_time() {
+        assert_eq!(chart_scale(0), 0);
+        assert_eq!(chart_scale(1), 600);
+        assert_eq!(chart_scale(601), 1200);
+        assert_eq!(chart_scale(7_200), 7_200);
+        assert_eq!(chart_scale(7_201), 10_800);
+        assert_eq!(chart_scale(86_400), 86_400);
+        // Two players at once can pass a day's length.
+        assert_eq!(chart_scale(90_000), 90_000);
     }
 }

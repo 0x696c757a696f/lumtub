@@ -209,6 +209,23 @@ so the 82 translations in assets/l10n apply unchanged; only the file of the
 language shown is read. A message from the Rust side is its English text
 and its arguments (`trMessage`).
 
+## Numbers and charts
+
+How a page of numbers is laid out (watch statistics, the vocabulary book),
+after the method of [unslop-dashboard](https://github.com/yasirnoori/unslop-dashboard);
+its colours and fonts are not used, the skin gives those.
+
+- One number to a card: what it counts small over it, the number large and
+  in tabular figures, and at most one more fact (a change) beside the label.
+- A number is said once. A heading, a legend and a row under it do not repeat
+  each other, and a detail does not begin with its title.
+- A chart has a round top and its half written at the side, and dates under
+  it. What matters now (today) is in full colour, the rest in a tint of it.
+- Steps of one thing (new, being learnt, learnt) are one colour, stronger with
+  each step, and each is also named: two accents can be the same in a skin.
+- A bar is drawn only from a known value: an unknown one shows no empty bar.
+- Cards side by side are equally high, with one gap between all of them.
+
 ## Cargo
 
 Every Cargo build of the shell, in CI and in local checks, runs the Cargo

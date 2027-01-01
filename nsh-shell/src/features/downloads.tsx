@@ -362,7 +362,12 @@ function DownloadRow(props: {
         >
           {status(props.item)}
         </Text>
-        <If when={active() || props.item.status === 'paused'}>
+        {/* A paused one read from the disk does not know how far it was. */}
+        <If
+          when={
+            active() || (props.item.status === 'paused' && !!props.item.total)
+          }
+        >
           <ProgressBar
             value={fraction()}
             indeterminate={

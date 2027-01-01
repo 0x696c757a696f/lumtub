@@ -11,6 +11,10 @@ use crate::youtube::message;
 /// The longest failure detail shown, in characters.
 const LONGEST_DETAIL: usize = 300;
 
+/// What the Flutter app kept as the error of a download it knew no reason
+/// for.
+const NO_REASON: &str = "The download failed; see the logs for details";
+
 /// A playback failure as the watch page shows it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct PlaybackFailure {
@@ -149,10 +153,13 @@ pub(crate) fn download(text: &str) -> String {
         // A file's error, or one of the app's own sentences, says more than
         // the general one.
         DownloadError::Other if text.contains("(os error ") => return file(text),
-        DownloadError::Other if !text.is_empty() && !text.starts_with("ERROR:") => {
+        DownloadError::Other
+            if !text.is_empty() && !text.starts_with("ERROR:") && text != NO_REASON =>
+        {
             return text.to_owned();
         }
-        DownloadError::Other => "The download failed; see the logs for details",
+        // Shown after "Download failed:", so it does not say that again.
+        DownloadError::Other => "see the logs for details",
     };
     message(said, &[])
 }
@@ -360,6 +367,9 @@ mod tests {
             "No downloadable formats found"
         );
         assert!(download("ERROR: No space left on device").starts_with("The disk is full"));
+        for unknown in ["", "ERROR: odd", NO_REASON] {
+            assert_eq!(download(unknown), "see the logs for details");
+        }
     }
 
     #[test]

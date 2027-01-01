@@ -616,7 +616,7 @@ function ReviewCard() {
   const total = () => today().reviewed + due();
   const summary = () =>
     due() > 0
-      ? tr('{0} words · about {1} min', due(), today().minutes)
+      ? tr('About {0} min', today().minutes)
       : today().nextIn < 0
         ? tr('Nothing due right now')
         : tr(

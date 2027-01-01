@@ -884,17 +884,18 @@
     "dark": {
       "colors": {
         "page": "#2d2f32",
-        "text": "#cccfd3",
-        "muted": "#a2a6ab",
+        "text": "#dadcdf",
+        "muted": "#b9bcbf",
         "accent": "#628fd2",
         "onAccent": "#1e1e1e",
         "border": "#55595f",
         "card": "#151517",
         "selected": "#122440",
-        "onSelected": "#99b9e8",
-        "reason": "#628fd2"
+        "onSelected": "#a8c3eb",
+        "reason": "#a3bde5"
       },
       "window": {
+        "veil": 0.9,
         "tabs": {
           "position": "bottom",
           "height": 56,
@@ -1247,7 +1248,7 @@
           }
         },
         "topBarText": "#c6d3ea",
-        "statusBarText": "#cccfd3"
+        "statusBarText": "#dadcdf"
       },
       "controls": {
         "button": {
@@ -1325,7 +1326,7 @@
             ]
           }
         },
-        "buttonText": "#cccfd3",
+        "buttonText": "#dadcdf",
         "primaryButton": {
           "fill": {
             "linear": {

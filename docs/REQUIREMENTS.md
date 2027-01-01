@@ -696,6 +696,7 @@ change; remove the line when it is.
 10. Secrets are not yet wiped from memory after use, and backup exclusion
     on iOS and Android is not checked.
 11. TV frame-rate matching and Bluetooth delay compensation are not built.
-12. The dark sides of the skins Brushed Silver, Paper Cards and Linen &
-    Leather pass 4.5:1 but fall short of the APCA aims in skins/README.md,
-    and the skin check does not measure APCA.
+12. Ten dark skins pass the skin check but stay up to Lc 9 under the APCA
+    aims for text in skins/README.md, Cassette Future and Bento the most.
+    The check does not measure `accent` or the colours of bars and buttons
+    with APCA.

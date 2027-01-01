@@ -712,15 +712,15 @@
     "dark": {
       "colors": {
         "page": "#202020",
-        "text": "#d3d3d3",
-        "muted": "#979ba2",
+        "text": "#d7d7d7",
+        "muted": "#b4b7bc",
         "accent": "#2c6bc4",
         "onAccent": "#ffffff",
         "border": "#4f4f4f",
         "card": "#0f0f0f",
         "selected": "#15253a",
-        "onSelected": "#9cbae5",
-        "reason": "#6b97d6",
+        "onSelected": "#a9c3e8",
+        "reason": "#9bb9e3",
         "chrome": "#333333"
       },
       "window": {
@@ -1035,7 +1035,7 @@
             }
           ]
         },
-        "topBarText": "#d3d3d3"
+        "topBarText": "#d7d7d7"
       },
       "controls": {
         "button": {

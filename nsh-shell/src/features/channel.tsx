@@ -1314,6 +1314,17 @@ export function SubscriptionsPage(props: {
     );
     return [...chosen.filter(v => v.live), ...chosen.filter(v => !v.live)];
   });
+  /** A refresh the user asked for. The notice of a failure stands under the
+   * videos, out of sight, so with any shown it is said too. */
+  const refresh = async () => {
+    await refreshFeed();
+    const error = untracked(feedError);
+    if (error && untracked(videos).length > 0)
+      say(tr("Couldn't load: {0}", trMessage(error)), {
+        label: tr('Retry'),
+        run: () => void refresh(),
+      });
+  };
   const strip = (vertical: boolean) => (
     <ChannelStrip
       channels={channels()}
@@ -1362,7 +1373,7 @@ export function SubscriptionsPage(props: {
           icon="arrowsClockwise"
           variant="ghost"
           disabled={feedLoading()}
-          onPress={() => void refreshFeed()}
+          onPress={() => void refresh()}
         />
       </HeadingLine>
       <GroupChips
@@ -1451,7 +1462,7 @@ export function SubscriptionsPage(props: {
     <VideoGrid
       videos={videos()}
       onOpen={props.onOpen}
-      onRefresh={() => void refreshFeed()}
+      onRefresh={() => void refresh()}
       refreshing={feedLoading()}
       header={header()}
       footer={

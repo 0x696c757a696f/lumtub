@@ -259,6 +259,10 @@ value*) says why.
   lets the next one start after a failure too, so that one lost answer never
   blocks every later refresh. A test covers the read that fails and the one
   after it.
+- **MUST — a refresh the user asked for never fails in silence.** The videos
+  shown stay, and the page says where the user is looking why there are no
+  new ones, with Retry. Reads that start by themselves only go to the log
+  while something is shown.
 - **MUST — bounded retries with back-off and jitter.** Only requests that
   are safe to repeat are retried automatically (reads, and writes with an
   idempotency key or a check that they did not happen). A comment, like or

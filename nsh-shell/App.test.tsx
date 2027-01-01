@@ -1062,10 +1062,44 @@ for (const platform of ['ios', 'android'] as const) {
     await app.drag('text:Kept 0', {x: 0, y: 400});
     await app.waitUntil(() => reads === 1);
     await app.waitUntil(() => app.enabled('label:Shuffle'));
+    await app.waitFor("text:Couldn't load recommendations: No answer");
     await app.drag('text:Kept 0', {x: 0, y: 400});
     await app.waitFor('text:Fresh 2 0');
   });
 }
+
+test('a refresh of Subscriptions that fails says why over the videos kept, and can be tried again', async () => {
+  const channelId = 'UCaaaaaaaaaaaaaaaaaaaaaa';
+  let reads = 0;
+  const app = await open('./App.tsx', {
+    ...phone,
+    storage: {
+      follows: JSON.stringify([{id: channelId, name: 'One', avatar: ''}]),
+    },
+    modules: {
+      'lumtub-native': {
+        'YouTube.subscriptions': async () => {
+          reads += 1;
+          if (reads === 2) throw new Error('No answer');
+          const read = {...keptVideo, kind: 'video', channelId, members: false};
+          return {
+            videos: [
+              {...read, id: `feedread00${reads}`, title: `Read ${reads}`},
+            ],
+            failed: [],
+          };
+        },
+      },
+    },
+  });
+  await app.press('role:tab[Subscriptions]');
+  await app.waitFor('text:Read 1');
+  await app.press('label:Refresh');
+  await app.waitFor("text:Couldn't load: No answer");
+  expect(app.shows('text:Read 1')).toBe(true);
+  await app.press('label:Retry >> nth=0');
+  await app.waitFor('text:Read 3');
+});
 
 test("a card says how long ago in YouTube's own words where only those say it", async () => {
   // Related videos of a watch page asked in Chinese: no day is read from

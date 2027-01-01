@@ -374,7 +374,9 @@ fn streams(info: &Value, tracks: &[&Value]) -> Option<Vec<Stream>> {
         .map(|track| {
             let url = track.get("url").and_then(Value::as_str).unwrap_or("");
             let protocol = track.get("protocol").and_then(Value::as_str).unwrap_or("");
-            let fragmented = track.get("fragments").is_some_and(|f| !f.is_null());
+            let fragmented = ["fragments", "fragment_count"]
+                .iter()
+                .any(|key| track.get(key).is_some_and(|f| !f.is_null()));
             if !url.starts_with("http") {
                 return None;
             }
@@ -399,21 +401,20 @@ fn streams(info: &Value, tracks: &[&Value]) -> Option<Vec<Stream>> {
 }
 
 /// The fragments of [track], a stream of a live stream that has ended
-/// and that YouTube still serves only fragment by fragment: yt-dlp lists
-/// them as [url] with `&sq=0`, `&sq=1`… Each lasts about the stream's
-/// target duration; the video's length spread over them when known.
+/// and that YouTube still serves only fragment by fragment: as many as
+/// [set_fragments] found, or as yt-dlp lists, which is [url] with `&sq=0`,
+/// `&sq=1`… and each with their number, as the list itself may be cut off
+/// (`yt_answer.rs`). Each lasts about the stream's target duration; the
+/// video's length spread over them when known.
 fn post_live_fragments(info: &Value, track: &Value, url: &str) -> Option<Fragments> {
     if !post_live(info) {
         return None;
     }
-    let list = track.get("fragments")?.as_array()?;
-    let count = list.len() as u64;
-    let sequential = list.iter().enumerate().all(|(n, f)| {
-        f.get("url")
-            .and_then(Value::as_str)
-            .is_some_and(|u| query(u, "sq") == Some(n.to_string().as_str()))
-    });
-    if count == 0 || !sequential || !list[0]["url"].as_str()?.starts_with(url) {
+    let count = match track.get("fragment_count").and_then(Value::as_u64) {
+        Some(count) => count,
+        None => listed_fragments(track.get("fragments")?.as_array()?, url)?,
+    };
+    if count == 0 {
         return None;
     }
     let target = track
@@ -430,6 +431,37 @@ fn post_live_fragments(info: &Value, track: &Value, url: &str) -> Option<Fragmen
         count,
         seconds: spread.unwrap_or(target),
     })
+}
+
+/// How many fragments yt-dlp's [list] stands for; none when they are not
+/// those of [url] in order. yt-dlp writes the address anew for each, so only
+/// the server and the path are the same text.
+fn listed_fragments(list: &[Value], url: &str) -> Option<u64> {
+    let place = |url: &str| url.split_once('?').map(|(place, _)| place.to_owned());
+    let of = place(url);
+    let sequential = list.iter().enumerate().all(|(n, f)| {
+        f.get("url")
+            .and_then(Value::as_str)
+            .is_some_and(|u| place(u) == of && query(u, "sq") == Some(n.to_string().as_str()))
+    });
+    let listed = list.len() as u64;
+    let told = list
+        .first()?
+        .get("fragment_count")
+        .and_then(Value::as_u64)
+        .unwrap_or(listed);
+    (sequential && told >= listed).then_some(told)
+}
+
+/// Notes in [info], a live stream that has just ended, that track [n] of its
+/// `requested_formats` has fragments up to [newest] and that they last
+/// [seconds] together, when the server said so.
+pub fn set_fragments(info: &mut Value, n: usize, newest: u64, seconds: Option<f64>) {
+    let count = newest.saturating_add(1);
+    let track = &mut info["requested_formats"][n];
+    track["fragment_count"] = Value::from(count);
+    let target = track["target_duration"].as_f64().unwrap_or(5.0);
+    info["duration"] = Value::from(seconds.unwrap_or(count as f64 * target));
 }
 
 pub fn summary(info: &Value, ask: &Ask) -> Summary {
@@ -905,6 +937,50 @@ mod tests {
         info["live_status"] = json!("post_live");
         info["requested_formats"][0]["fragments"][1]["url"] = json!(format!("{base}&sq=4"));
         assert_eq!(summary(&info, &Ask::default()).streams, None);
+    }
+
+    #[test]
+    fn counts_the_fragments_of_a_list_that_was_cut_off() {
+        let url = "https://r1.googlevideo.com/videoplayback?itag=136&fexp=1,2";
+        // yt-dlp writes the address anew, with the comma escaped.
+        let list = |count: u64| -> Vec<Value> {
+            (0..3)
+                .map(|n| {
+                    json!({
+                        "url": format!("https://r1.googlevideo.com/videoplayback?itag=136&fexp=1%2C2&sq={n}"),
+                        "fragment_count": count,
+                    })
+                })
+                .collect()
+        };
+        assert_eq!(listed_fragments(&list(21_600), url), Some(21_600));
+        assert_eq!(listed_fragments(&list(3), url), Some(3));
+        // Fewer than are listed, or another address's.
+        assert_eq!(listed_fragments(&list(2), url), None);
+        assert_eq!(
+            listed_fragments(&list(3), "https://r2.googlevideo.com/videoplayback?a"),
+            None
+        );
+        assert_eq!(listed_fragments(&[], url), None);
+    }
+
+    #[test]
+    fn fragments_counted_at_the_address_need_no_list() {
+        let track = |itag: u32| json!({"url": format!("https://r1.googlevideo.com/videoplayback?itag={itag}"), "protocol": "https", "target_duration": 2.0});
+        let mut info = json!({
+            "live_status": "post_live",
+            "duration": 0,
+            "requested_formats": [track(136), track(140)],
+        });
+        assert_eq!(ended_streams(&info), None);
+        set_fragments(&mut info, 0, 5_399, None);
+        assert_eq!(ended_streams(&info), None, "the sound is not counted yet");
+        set_fragments(&mut info, 1, 5_399, Some(10_810.0));
+        let streams = ended_streams(&info).expect("streams");
+        let fragments = streams[1].fragments.expect("fragments");
+        assert_eq!(fragments.count, 5_400);
+        assert!((fragments.seconds - 10_810.0 / 5_400.0).abs() < 1e-9);
+        assert_eq!(info["duration"], 10_810.0);
     }
 
     #[test]

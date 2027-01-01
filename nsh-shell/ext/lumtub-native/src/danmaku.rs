@@ -222,7 +222,6 @@ impl Bullets {
                 .and_then(JsonValue::as_bool)
                 .unwrap_or(false),
             font: sub_style::bullet_font(),
-            ..danmaku::Settings::default()
         };
         state.duration_ms = settings.duration_ms;
         state.size = settings.font_size;

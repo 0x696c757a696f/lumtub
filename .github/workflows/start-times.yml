@@ -1,0 +1,24 @@
+name: Start times
+
+on:
+  push:
+    branches: ['claude/start-times-*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Starts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release download v0.3.5-5af1867 --repo $env:GITHUB_REPOSITORY --dir $env:RUNNER_TEMP --pattern '*_windows-x64.zip'
+          ./nsh-shell/ci/start-times.ps1 -Zip (Join-Path $env:RUNNER_TEMP 'Lumtub_0.3.5-5af1867_windows-x64.zip')

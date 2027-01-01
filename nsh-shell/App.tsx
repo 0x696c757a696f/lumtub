@@ -11,6 +11,7 @@ import {
   lifecycle,
   mount,
   platform,
+  safeArea,
   signal,
   token,
   untracked,
@@ -32,7 +33,7 @@ import {
   Scrobble,
   Subtitles,
 } from 'lumtub-native';
-import {layPageArea} from './src/app/stage';
+import {layPageArea, railed, windowWidth} from './src/app/stage';
 import {forcedDark, startAppearance} from './src/app/appearance';
 import {useTray} from './src/app/tray';
 import {startAppIcon} from './src/app/app-icon';
@@ -129,8 +130,6 @@ import {startExploreZones} from './src/app/explore-zones';
 import {
   darkWatchPage,
   lowResource,
-  navigationStyle,
-  RAIL_MIN_WIDTH,
   showStatusBar,
   startLooks,
   watchHidesRail,
@@ -565,7 +564,6 @@ function App() {
     const dark = is('watch') && darkWatchPage();
     untracked(() => forcedDark.set(dark));
   });
-  const windowWidth = signal(RAIL_MIN_WIDTH);
   // What the home page had three seconds in, so one that looks empty after
   // an update can be told apart from one still loading.
   setTimeout(
@@ -578,10 +576,6 @@ function App() {
       ),
     3000,
   );
-  /** The rail at the left, or the bottom bar under the pages. */
-  const railed = () =>
-    navigationStyle() === 'rail' ||
-    (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
   /** A skin's tabs under the top bar take the bottom bar's place. */
   /** A change of theme or skin fades the page's colours (`ThemeCrossFade`). */
   const fade = () => moving('transition-colors duration-250');
@@ -651,6 +645,7 @@ function App() {
             hidden={is('watch')}
             bottomTabs={() => !railed() && !tv()}
             fill={pageAt(1)}
+            foot={() => (railed() ? 0 : safeArea().bottom)}
             ground={() => (
               // Through glass the desktop would show through both pages.
               <If
@@ -764,6 +759,17 @@ function App() {
                       <Dark />
                     </If>
                   </View>
+                </If>
+                {/* With the tabs at the top nothing else keeps the page clear
+                 * of the gesture bar. */}
+                <If when={tabsOnTop() && !is('watch')}>
+                  <View
+                    class={fade()}
+                    style={{
+                      backgroundColor: veiled(),
+                      paddingBottom: 'env(safe-area-inset-bottom)',
+                    }}
+                  />
                 </If>
               </>
             )}

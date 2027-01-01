@@ -876,13 +876,20 @@ export function SettingsPage(props: {
         <If when={width() > 0 && !wide()}>{list()}</If>
       </View>
       <If when={props.own}>
-        <View style={{...PUSHED, display: props.sub ? 'none' : 'flex'}}>
+        <View
+          testID="own-page"
+          style={{
+            flex: 1,
+            flexDirection: 'column',
+            display: props.sub ? 'none' : 'flex',
+          }}
+        >
           <PageBar title={title(props.category ?? '')} />
           {group(props.category ?? '', {own: 'category'})}
         </View>
       </If>
       <If when={props.sub}>
-        <View style={PUSHED}>
+        <View style={{flex: 1}}>
           <PageBar
             title={subTitle(props.sub!, props.group)}
             trailing={subActions(props.sub!, props.group)}
@@ -893,13 +900,6 @@ export function SettingsPage(props: {
     </View>
   );
 }
-
-/** A pushed page: down to the screen's edge, clear of the gesture bar. */
-const PUSHED = {
-  flex: 1,
-  flexDirection: 'column',
-  paddingBottom: 'env(safe-area-inset-bottom)',
-} as const;
 
 /** What a pushed page offers at the end of its heading. */
 function subActions(sub: SettingsSub, group?: string): JSX.Element {

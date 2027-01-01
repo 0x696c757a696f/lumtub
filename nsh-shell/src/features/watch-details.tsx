@@ -78,6 +78,7 @@ import {favorite, openAddToPlaylist} from './playlists';
 import {contains, FAVORITES, saveLater, WATCH_LATER} from '../app/playlists';
 import {PHONE_BELOW, touchFirst, watchesLikePhone} from '../app/form';
 import {say} from '../app/say';
+import {watchFoot} from '../app/stage';
 import {startOf} from '../app/schedule';
 import {TALL_LIST} from './chat';
 import {sideScrolled} from '../app/wheel-back';
@@ -1228,7 +1229,7 @@ export function UpNext(props: {
       header={props.header}
       footer={footer()}
       style={{flex: 1}}
-      contentClass="pb-6"
+      contentStyle={{paddingBottom: space.xl + watchFoot()}}
     >
       {entry => {
         const kind = computed(() => entry().kind);
@@ -1404,6 +1405,7 @@ export function WatchPanel(props: {
           onSeek={source().onSeek}
           onClose={() => undefined}
           offer={source().offer()}
+          foot={watchFoot()}
         />
       )}
     </If>
@@ -1429,6 +1431,7 @@ export function WatchPanel(props: {
                 creator={props.creator}
                 onSeek={props.onSeek}
                 listRef={list => (lists.comments = list)}
+                foot={watchFoot()}
               />
             </If>
             <If when={shown() === 'chat' ? props.chat : undefined}>
@@ -1472,6 +1475,7 @@ export function WatchPanel(props: {
                 creator={props.creator}
                 onSeek={props.onSeek}
                 listRef={list => (lists.comments = list)}
+                foot={watchFoot()}
               />
             ) : id === 'chat' ? (
               <If when={props.chat}>{chat => chat()(<View />)}</If>

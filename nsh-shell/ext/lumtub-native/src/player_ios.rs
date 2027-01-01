@@ -64,6 +64,8 @@ const BACKGROUND_WAIT: Duration = Duration::from_millis(600);
 
 /// Registers `lumtub.player` on [components].
 pub(crate) fn register(components: &Components) {
+    // What the subtitle fonts have is read ahead, off the UI thread.
+    lumtub_net::http::runtime().spawn_blocking(crate::sub_style::fallbacks);
     crate::screen_hdr::prime();
     components.register(
         "lumtub.player",

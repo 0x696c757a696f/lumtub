@@ -77,8 +77,16 @@ fuzz_target!(|data: &[u8]| {
         families: HashMap::from([("Arabic".to_owned(), "Noto Naskh Arabic".to_owned())]),
         cjk: true,
         latin: Some("Roboto".to_owned()),
-        cjk_families: HashMap::from([("ja".to_owned(), "Noto Sans CJK JP".to_owned())]),
+        cjk_families: HashMap::from([
+            ("ja".to_owned(), "Noto Sans JP".to_owned()),
+            ("zh".to_owned(), "Noto Sans SC".to_owned()),
+        ]),
+        covers: HashMap::from([
+            ("Noto Sans JP".to_owned(), (0x3040..0x6000).collect()),
+            ("Noto Sans SC".to_owned(), (0x5000..0xa000).collect()),
+        ]),
     };
+    assert!(["ja", "zh"].contains(&fonts.drawn_as(&text, "ja")));
     let texts: Vec<String> = text.split('\n').map(str::to_owned).collect();
     for mode in [LinesMode::Mixed, LinesMode::Against, LinesMode::Stretches] {
         let runs =

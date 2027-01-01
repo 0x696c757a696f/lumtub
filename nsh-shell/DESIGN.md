@@ -50,6 +50,15 @@ segmented` joins them into one control, the chosen part on `selected`.
   buttons and chips keep their drawn height with a margin over and under.
   A control that is off gives its `hitSlop` up: NSH's hit test does not look
   at `disabled`, so it would take the presses meant for the one beside it.
+  A round picture beside a name (`look="round"`) keeps its drawn size
+  everywhere and takes the 48 points with `hitSlop`: a wider box would part
+  the two.
+- **The screen's bottom edge.** Nothing to press or read stands under a phone's
+  home indicator or gesture bar. The bottom tabs keep clear of it themselves;
+  where there are none, `PageStack` ends a page over the whole window above it
+  and the watch page's lists end with `watchFoot()`. A text box at the
+  bottom outside a scroll view also rises over the keyboard
+  (`env(keyboard-inset-height)`): only those in one do so by themselves.
 - **Hover only with a pointer**, through `hover:` classes; keyboard focus
   shows as a ring (`focus-visible:`).
 - **Reduced motion.** `duration()` gives 0 and transitions turn off

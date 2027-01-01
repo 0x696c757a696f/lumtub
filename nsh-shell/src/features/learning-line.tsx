@@ -167,7 +167,7 @@ export function LearningLine(props: LearningLineProps) {
               second
               text={text()}
               language={props.secondLanguage}
-              size={size()}
+              size={sizes().second}
               outline={sizes().outline}
             />
           );

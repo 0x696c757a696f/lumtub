@@ -13,8 +13,10 @@
 
 use crate::system_access::SystemSettings;
 use lumtub_subtitle::libass_layout::{self, DEFAULT_FONT};
-use lumtub_subtitle::subtitle_fonts::{self, Fonts, Stretch};
+use lumtub_subtitle::subtitle_fonts::{self, Cover, Fonts, Stretch};
 use nsh_core::prelude::*;
+use skrifa::MetadataProvider;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
@@ -172,12 +174,23 @@ pub(crate) fn cant_draw(line: &str, second: bool) -> bool {
         .0
 }
 
+/// The font of the bullet chat (lib/danmaku.dart).
+pub(crate) fn bullet_font() -> String {
+    font_for_system(DEFAULT_FONT, "")
+}
+
+/// The fonts to choose from for what one font lacks, on phones, whose libass
+/// falls back on none by itself.
+pub(crate) fn fallbacks() -> Option<Arc<Fonts>> {
+    cfg!(any(target_os = "android", target_os = "ios")).then(phone_fonts)
+}
+
 /// What gives a text in [language] in stretches, each with the family that
 /// draws it, when [font] (its style's) does not draw it all: on phones, whose
 /// libass has no font fallback, and on Linux for the scripts whose font was
 /// downloaded.
 fn runs_of(language: &str, font: Option<String>) -> impl Fn(&str) -> Option<Vec<Stretch>> {
-    let phone = cfg!(any(target_os = "android", target_os = "ios")).then(phone_fonts);
+    let phone = fallbacks();
     let families = crate::font_packs::script_families();
     move |text| match &phone {
         Some(fonts) => fonts.runs_against(text, language, font.as_deref()),
@@ -201,24 +214,57 @@ fn phone_fonts() -> Arc<Fonts> {
     #[cfg(target_os = "ios")]
     let folder = crate::font_packs::subtitle_folder;
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    let folder = || None::<std::path::PathBuf>;
+    let folder = || None::<PathBuf>;
     let mut fonts = PHONE_FONTS.lock().expect("lock poisoned by a panic");
     let fonts = fonts.get_or_insert_with(|| {
-        let files: Vec<String> = folder()
+        let files: Vec<PathBuf> = folder()
             .and_then(|f| std::fs::read_dir(f).ok())
             .into_iter()
             .flatten()
             .flatten()
-            .filter_map(|e| e.file_name().into_string().ok())
+            .map(|e| e.path())
             .collect();
-        Arc::new(libass_layout::phone_fonts(&files, cfg!(target_os = "ios")))
+        Arc::new(fonts_in(&files, cfg!(target_os = "ios")))
     });
     Arc::clone(fonts)
+}
+
+/// The fonts in [files], with what the Chinese, Japanese and Korean ones
+/// have on [ios], where each is cut down to its language.
+fn fonts_in(files: &[PathBuf], ios: bool) -> Fonts {
+    let name = |file: &Path| Some(file.file_name()?.to_str()?.to_owned());
+    let names: Vec<String> = files.iter().filter_map(|f| name(f)).collect();
+    let mut fonts = libass_layout::phone_fonts(&names, ios);
+    if !ios {
+        return fonts;
+    }
+    for family in fonts.cjk_families.values() {
+        let start = family.replace(' ', "") + "-";
+        let file = files
+            .iter()
+            .find(|f| name(f).is_some_and(|n| n.starts_with(&start)));
+        if let Some(cover) = file.and_then(|f| cover_of(f)) {
+            fonts.covers.insert(family.clone(), cover);
+        }
+    }
+    fonts
+}
+
+/// The characters the font in [file] has; none when it cannot be read, and
+/// is then taken to have them all.
+fn cover_of(file: &Path) -> Option<Cover> {
+    let bytes = std::fs::read(file).ok()?;
+    let font = skrifa::FontRef::new(&bytes).ok()?;
+    Some(font.charmap().mappings().map(|(c, _)| c).collect())
 }
 
 /// The first subtitle shows a track in [language] holding [sample]: the
 /// options' font follows it.
 pub(crate) fn set_main_track(language: &str, sample: &str) {
+    let fonts = fallbacks();
+    let language = fonts
+        .as_ref()
+        .map_or(language, |fonts| fonts.drawn_as(sample, language));
     *MAIN_TRACK.write().expect("lock poisoned by a panic") =
         (language.to_owned(), phone_family(sample, language));
 }
@@ -336,8 +382,11 @@ impl Canvas {
 /// as the Flutter subtitle view draws them in the same player.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Look {
-    /// A letter's size (an em) at subtitle size 1.
+    /// The first subtitle's letter (an em) at subtitle size 1.
     em: f64,
+    /// The second subtitle's at its size 1: as large, but in a small window,
+    /// which keeps each of the two readable by itself.
+    second_em: f64,
     /// `sub-margin-y`: the room under the first subtitle.
     margin: u32,
     /// `sub-border-size`.
@@ -356,22 +405,29 @@ impl Style {
         let by_area = (view.width * view.height / (1920.0 * 1080.0))
             .clamp(0.0, 1.0)
             .sqrt();
-        let scale = if by_height {
+        // The two lines' letters at size 1, in 32 points.
+        let (scale, second) = if by_height {
             let tall = view.height.min(view.width * 0.75);
-            (tall * 0.0533 * caption).max(if view.small { 6.0 } else { 12.0 }) / 32.0
+            let share = (tall * 0.0533 * caption).max(if view.small { 6.0 } else { 12.0 }) / 32.0;
+            (share, share)
         } else if view.small {
-            // The user's size counts before the least one does: a line kept
-            // readable in a small window need not grow over its picture.
-            // Pulled large, the window shows them as any player that size.
-            let readable = (short * 0.055 * self.scale).clamp(13.0, SMALL_MOST * self.scale);
-            by_area.max(readable / 32.0 / self.scale)
+            // A size above 1 counts before the least one does: a line kept
+            // readable in a small window need not grow over its picture, nor
+            // one line over the other. Pulled large, the window shows them
+            // as any player that size.
+            let at = |size: f64| {
+                let readable = (short * 0.055 * size.min(1.0)).clamp(13.0, SMALL_MOST);
+                by_area.max(readable / 32.0 / size)
+            };
+            (at(self.scale), at(self.second_scale))
         } else {
-            by_area
+            (by_area, by_area)
         };
         let padding = view.padding();
         let below = (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * padding;
         Look {
             em: 32.0 * scale * unit,
+            second_em: 32.0 * second * unit,
             margin: (below * unit).round() as u32,
             border: self.outline(view, scale) * unit,
             gap: 6.0 * scale * unit,
@@ -403,6 +459,7 @@ impl Style {
             (24.0 + f64::from(100 - self.position.min(100)) * 4.0) * view.padding(),
             look.border * points,
             8.0 * look.em * points / 32.0,
+            look.second_em * points * self.second_scale,
         ]
     }
 
@@ -505,7 +562,10 @@ impl Style {
             // The second one's copy carries its own style, which mpv's
             // default (`strip`) would take away.
             ("secondary-sub-ass-override", "scale".into()),
-            ("secondary-sub-scale", format!("{:.3}", look.em / SECOND_EM)),
+            (
+                "secondary-sub-scale",
+                format!("{:.3}", look.second_em / SECOND_EM),
+            ),
             (
                 "secondary-sub-pos",
                 format!("{:.1}", self.second_position("", shown_view().canvas())),
@@ -736,6 +796,10 @@ impl Style {
         blurred: bool,
     ) -> String {
         let sample: String = cues.iter().take(40).flat_map(|c| [c.2, "\n"]).collect();
+        let fonts = fallbacks();
+        let language = fonts
+            .as_ref()
+            .map_or(language, |fonts| fonts.drawn_as(&sample, language));
         let font = phone_family(&sample, language)
             .unwrap_or_else(|| font_for_system(&self.second_font, language));
         // An mpv without `secondary-sub-scale` sizes the copy by the first
@@ -743,18 +807,20 @@ impl Style {
         let unit = if scaled {
             SECOND_EM
         } else {
-            look.em / self.scale.max(0.01)
+            look.second_em / self.scale.max(0.01)
         };
+        // Canvas units in the copy's.
+        let units = unit / look.second_em.max(1.0);
         let size = unit * self.second_scale * line_ems(&font);
         let opacity = self.second_opacity;
         let edge = ass_color(0, if self.background { 0.67 } else { 1.0 } * opacity);
         let width = if self.background {
             unit * 0.12
         } else {
-            look.border / look.em.max(1.0) * unit
+            look.border * units
         };
         let across = (CANVAS * aspect.clamp(0.3, 4.0)).round();
-        let room = ((across - 2.0 * SIDE) / (look.em * self.second_scale).max(1.0)).floor();
+        let room = ((across - 2.0 * SIDE) / (look.second_em * self.second_scale).max(1.0)).floor();
         let mut out = format!(
             "[Script Info]\nScriptType: v4.00+\nPlayResX: {across}\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\n{STYLE_FORMAT}\nStyle: Default,{},{size:.2},{},&H000000FF,{edge},{edge},{},0,0,0,100,100,0,0,{},{width:.2},0,2,25,25,0,1\n\n[Events]\n{EVENT_FORMAT}\n",
             font.replace(',', " "),
@@ -793,11 +859,11 @@ impl Style {
         let main_tag = format!(
             "{{\\alpha&HFF&\\fn{}\\fs{:.2}\\b{}}}",
             main_font.replace([',', '{', '}', '\\'], " "),
-            unit * self.scale * line_ems(&main_font),
+            look.em * units * self.scale * line_ems(&main_font),
             u8::from(self.bold),
         );
         // The room between the two, as a line that tall.
-        let gap = format!("{{\\alpha&HFF&\\fs{:.2}}}\\h", unit * 6.0 / 32.0);
+        let gap = format!("{{\\alpha&HFF&\\fs{:.2}}}\\h", look.gap * units);
         let seconds: Vec<_> = cues.iter().map(|c| (c.0, c.1, second(c.2))).collect();
         let mains: Vec<_> = under
             .iter()
@@ -1043,8 +1109,8 @@ impl SubtitleStyle {
 
     /// The lines the app draws itself in a 16:9 picture [height] points
     /// tall, or a [small] window's: the first one's letter size, the room
-    /// below, the outline and the room between the two, all in points (the
-    /// Flutter subtitle view's numbers).
+    /// below, the outline, the room between the two and the second one's
+    /// letter size, all in points (the Flutter subtitle view's numbers).
     pub fn drawn(height: f64, small: bool) -> Vec<f64> {
         style().drawn_in(
             height,
@@ -1118,6 +1184,27 @@ impl SubtitleStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_iphones_fonts_say_what_they_lack() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let files = [
+            root.join("assets/fonts/NotoSansSC-Regular.ttf"),
+            root.join("ios/packaging/subtitle-fonts/NotoSansKR-Regular.otf"),
+        ];
+        let fonts = fonts_in(&files, true);
+        let family = |text: &str, language: &str| fonts.family_for(text, language);
+        assert_eq!(family("안녕하세요", "ko").as_deref(), Some("Noto Sans KR"));
+        // Simplified Chinese in a Korean track, and both on two lines.
+        assert_eq!(family("组织", "ko").as_deref(), Some("Noto Sans SC"));
+        let runs = fonts
+            .runs("안녕하세요\n组织", "ko")
+            .expect("both are drawn");
+        let families: Vec<&str> = runs.iter().map(|(_, family)| family.as_str()).collect();
+        assert_eq!(families, ["Noto Sans KR", "Noto Sans SC"]);
+        // A phone whose fonts all have everything is not read.
+        assert!(fonts_in(&files, false).covers.is_empty());
+    }
 
     #[test]
     fn styled_ass_breaks_long_chinese_lines_and_keeps_both_styles() {
@@ -1215,13 +1302,58 @@ mod tests {
             scale: 1.5,
             ..Style::default()
         };
-        // The card's 180: the user's size counts, the least one is not made
-        // larger still, and the outline is as thin as the letters.
+        // The card's 180: no larger than a readable line, and the outline
+        // is as thin as the letters.
         let drawn = style.drawn_in(180.0, true, false, 1.0);
-        assert!((drawn[0] - 180.0 * 0.055 * 1.5).abs() < 0.01, "{drawn:?}");
+        assert!((drawn[0] - 13.0).abs() < 0.01, "{drawn:?}");
         assert!(drawn[2] < 1.0, "{drawn:?}");
         let plain = Style::default().drawn_in(180.0, true, false, 1.0);
         assert!((plain[0] - 13.0).abs() < 0.01, "{plain:?}");
+        let least = Style {
+            scale: 0.5,
+            second_scale: 0.5,
+            ..Style::default()
+        };
+        let drawn = least.drawn_in(180.0, true, false, 1.0);
+        assert!((drawn[0] - 13.0).abs() < 0.01, "{drawn:?}");
+    }
+
+    #[test]
+    fn a_small_window_keeps_both_lines_readable_and_neither_over_the_other() {
+        let style = Style {
+            scale: 1.5,
+            second_scale: 1.0,
+            ..Style::default()
+        };
+        // In the page each has its own size, as set.
+        let page = style.drawn_in(667.0, false, false, 1.0);
+        assert!((page[0] / page[4] - 1.5).abs() < 0.01, "{page:?}");
+        // Picture in picture as it opens: both just readable.
+        let pip = style.drawn_in(280.0, true, false, 1.0);
+        assert!((pip[0] - 280.0 * 0.055).abs() < 0.01, "{pip:?}");
+        assert!((pip[4] - pip[0]).abs() < 0.01, "{pip:?}");
+        // Pulled large they are the page's again, without a jump.
+        let mut last = pip[0];
+        for height in 281..=1080 {
+            let now = style.drawn_in(f64::from(height), true, false, 1.0)[0];
+            assert!(
+                now > last - 0.001 && now < last + 0.1,
+                "{height} {last} {now}"
+            );
+            last = now;
+        }
+        let large = style.drawn_in(900.0, true, false, 1.0);
+        let any = style.drawn_in(900.0, false, false, 1.0);
+        assert!((large[0] - any[0]).abs() < 0.01 && (large[4] - any[4]).abs() < 0.01);
+        // mpv's copy of the second line holds the first one's, unseen, as
+        // large as mpv draws it.
+        let view = View::new(498.0, 280.0, 16.0 / 9.0, true).expect("a view");
+        let look = style.look(view, false, 1.0);
+        let cue = [(0, 1, "a")];
+        let ass = style.second_copy(look, 16.0 / 9.0, &cue, &cue, "", true, false);
+        let shown = look.second_em / SECOND_EM;
+        let under = look.em * style.scale * line_ems(&style.main_font()) / shown;
+        assert!(ass.contains(&format!("\\fs{under:.2}\\b")), "{ass}");
     }
 
     #[test]

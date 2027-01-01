@@ -153,7 +153,9 @@ The player is the product, so it has its own rules.
   stream states; HDR on an SDR display is tone-mapped, not clipped.
 - **MUST — subtitles** stay in time at every speed; overlapping lines,
   right-to-left text and font fallback work; positions follow the user's
-  settings.
+  settings. Each of the two has the size set for it, whether mpv or the app
+  draws it; a small window's readable size is the least of each, never a
+  base the setting multiplies again.
 - **SHOULD — display changes.** Moving to another monitor, a DPI or refresh
   rate change, full screen, mini player and picture in picture keep
   playing without a black frame that lasts.
@@ -551,6 +553,10 @@ a phone) is said in the FAQ, with how to back up.
   missing glyph in the app's own text is a bug. Titles and comments from
   YouTube use the system's fallback fonts and may hold characters no font
   has.
+- **MUST** — text libmpv draws on a phone (subtitles, bullet chat), where
+  nothing falls back on another font, names a font the app has and that has
+  each character of it. The track's language is not proof: one named Chinese
+  (Taiwan) can hold simplified Chinese.
 - **SHOULD** — content language and interface language are separate
   settings; subtitles and translations follow the user's choice.
 

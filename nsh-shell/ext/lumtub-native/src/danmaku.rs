@@ -16,6 +16,7 @@ use serde_json::Value as JsonValue;
 
 use crate::danmaku_pictures as pictures;
 use crate::mpv::Mpv;
+use crate::sub_style;
 
 /// The overlay's id among libmpv's OSD overlays.
 const OVERLAY: &str = "61";
@@ -220,7 +221,7 @@ impl Bullets {
                 .get("merge")
                 .and_then(JsonValue::as_bool)
                 .unwrap_or(false),
-            ..danmaku::Settings::default()
+            font: sub_style::bullet_font(),
         };
         state.duration_ms = settings.duration_ms;
         state.size = settings.font_size;
@@ -233,7 +234,7 @@ impl Bullets {
             .get("live")
             .and_then(JsonValue::as_bool)
             .unwrap_or(false);
-        state.layout = Some(Danmaku::new(settings));
+        state.layout = Some(Danmaku::new(settings).with_fonts(sub_style::fallbacks()));
     }
 
     /// The `danmakuAdd` command: `messages` not taken before, each `id`,
@@ -287,10 +288,14 @@ impl Bullets {
                     let id = state.next_picture;
                     state.next_picture = id.wrapping_add(1);
                     let text = danmaku::literal(&text);
+                    let drawn = state
+                        .layout
+                        .as_ref()
+                        .map_or_else(|| text.clone(), |layout| layout.in_fonts(&text));
                     state.rich.insert(
                         id,
                         Rich {
-                            text: text.clone(),
+                            text: drawn,
                             paid,
                             pictures,
                         },

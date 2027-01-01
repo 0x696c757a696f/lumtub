@@ -9,7 +9,8 @@ import {tv, tvStop} from '../app/tv';
  * edge (a settings section), `tile` a larger rounded block (the logo, a
  * statistic), `card` and `thumbnail` a card whose picture answers the
  * hover itself (`group-hover:`), `pill` a rounded chip on a muted fill,
- * `round` a circle (an avatar), `edge` a handle on the edge of a picture (rounded on the side away from the edge), `tab` a tab of a row of tabs (a wash on
+ * `round` a circle (an avatar) drawn at its own size (the caller gives the
+ * `hitSlop`), `edge` a handle on the edge of a picture (rounded on the side away from the edge), `tab` a tab of a row of tabs (a wash on
  * hover; the tab draws its own underline), `bar` an item of the window's menu bar,
  * `video` a control over a playing video, `blurred` content kept blurred
  * until hovered, focused or pressed (a hidden translation), `inline` a
@@ -54,6 +55,10 @@ const LOOK: Record<PressableLook, string> = {
   plain: 'rounded-(--radius)',
 };
 
+/** The looks drawn at their own size: room round them would part them from
+ * what they stand beside. */
+const OWN_SIZE: Array<PressableLook | undefined> = ['inline', 'round'];
+
 /** A block of content that can be pressed: the platform's button (focus,
  * keys, screen readers) in one of the app's looks. The caller's `style`
  * places it and lays out its children; its colours, radius and states
@@ -77,7 +82,7 @@ export function Pressable(
     <RippleButton
       {...rest}
       {...stop?.props}
-      class={`${LOOK[own.look ?? 'row']} ${RING} ${stop ? TV_FOCUS : ''} ${own.look === 'inline' ? '' : fingerSize()} ${moving('transition-colors')}`}
+      class={`${LOOK[own.look ?? 'row']} ${RING} ${stop ? TV_FOCUS : ''} ${OWN_SIZE.includes(own.look) ? '' : fingerSize()} ${moving('transition-colors')}`}
     />
   );
 }

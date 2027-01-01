@@ -24,18 +24,18 @@ export const LINE_WIDTH = '88%';
 /** The sizes of the lines the app draws in a picture [height] tall or a
  * [small] window's, in points, as the Flutter subtitle view's (Rust): the
  * first one's letters, the room below while the [bars] show or not, the
- * outline and the room between the lines. */
+ * outline, the room between the lines and the second one's letters. */
 export function subtitleSizes(height: number, small: boolean, bars: boolean) {
   const look = subtitleLook();
-  const [size = 0, below = 0, outline = 0, gap = 0] = SubtitleStyle.drawn(
-    height,
-    small,
-  );
+  secondScale();
+  const [size = 0, below = 0, outline = 0, gap = 0, second = 0] =
+    SubtitleStyle.drawn(height, small);
   return {
     size,
     bottom: bars ? Math.max(below, BARS) : below,
     outline: look.background ? 0 : outline,
     gap,
+    second,
   };
 }
 
@@ -44,7 +44,7 @@ export const subtitleColor = (rgb: number) =>
   `#${rgb.toString(16).padStart(6, '0')}`;
 
 /** One subtitle's line [text], in [language], as Settings has the first or
- * the [second] one, the first one's letters [size] points tall. */
+ * the [second] one, its letters [size] points tall. */
 export function SubtitleText(props: {
   text: string;
   second?: boolean;
@@ -53,7 +53,6 @@ export function SubtitleText(props: {
   outline: number;
 }) {
   const look = () => subtitleLook();
-  const letters = () => props.size * (props.second ? secondScale() : 1);
   return (
     <View
       style={{
@@ -73,8 +72,8 @@ export function SubtitleText(props: {
         outline={props.outline}
         flat={look().background}
         style={{
-          fontSize: letters(),
-          lineHeight: letters() * (props.second ? 1.28 : 1.32),
+          fontSize: props.size,
+          lineHeight: props.size * (props.second ? 1.28 : 1.32),
           fontWeight: look().bold ? '700' : '400',
           fontFamily:
             SubtitleStyle.face(
@@ -121,7 +120,7 @@ export function UiSubtitle(props: {
           second
           text={props.second}
           language={props.secondLanguage}
-          size={sizes().size}
+          size={sizes().second}
           outline={sizes().outline}
         />
       </If>

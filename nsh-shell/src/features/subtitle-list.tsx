@@ -75,6 +75,8 @@ const WIDTH = 430;
 const TYPING_PAUSE = 250;
 /** Where the playing line is kept: a third of the way down. */
 const READING_PLACE = 0.3;
+/** The room under the last line, for the button over the list. */
+const LIST_FOOT = 64;
 /** How far a finger moves before the list counts as dragged, in points. */
 const DRAG = 8;
 
@@ -126,6 +128,8 @@ export function SubtitleLines(props: {
   /** Set for a video without subtitles, to offer speech recognition in place of the
    * list; [onDone] gets the place of the subtitle made. */
   offer?: {playable: Playable; onDone: (index: number) => void};
+  /** What the system covers of the list's end. */
+  foot?: number;
 }) {
   const lines = resource(
     () =>
@@ -458,7 +462,10 @@ export function SubtitleLines(props: {
                   each={shown()}
                   keyExtractor={entry => String(entry.at)}
                   style={{flex: 1}}
-                  contentClass="pt-1 pb-16"
+                  contentStyle={{
+                    paddingTop: space.xs,
+                    paddingBottom: LIST_FOOT + (props.foot ?? 0),
+                  }}
                   onWheel={() => follow.set(false)}
                   onTouchStart={e => (touched = e.pageY)}
                   onTouchMove={e => {
@@ -496,7 +503,7 @@ export function SubtitleLines(props: {
                   position: 'absolute',
                   left: 0,
                   right: 0,
-                  bottom: space.md,
+                  bottom: space.md + (props.foot ?? 0),
                   alignItems: 'center',
                 }}
               >

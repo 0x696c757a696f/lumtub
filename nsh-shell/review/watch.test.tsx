@@ -1201,6 +1201,33 @@ test("a chat message's translate button is there once the pointer is on it", asy
   await app.waitUntil(() => buttons() === 1);
 });
 
+test("a phone's chat keeps clear of the gesture bar and the keyboard", async () => {
+  const phone = {
+    platform: 'ios',
+    width: 393,
+    height: 852,
+    safeArea: {top: 59, bottom: 34},
+  } as const;
+  const app = await open('./chat-app.tsx', phone);
+  await app.waitFor('text:Message 3');
+  const end = () => {
+    const input = app.layout('id:chat-input')!;
+    return 852 - input.y - input.height;
+  };
+  expect(end()).toBe(34);
+  await app.setKeyboardHeight(336);
+  expect(end()).toBe(336);
+  await app.setKeyboardHeight(0);
+  expect(end()).toBe(34);
+  // The picture takes its own width, not a finger's, beside the name.
+  const picture = app.layout('role:button[@viewer3]')!;
+  const name = app.layout('text:@viewer3')!;
+  expect(picture.width).toBe(24);
+  expect(name.x - picture.x - picture.width).toBe(8);
+  // A message of the chat itself starts where the others do.
+  expect(app.layout('text:System message')!.x).toBe(name.x);
+});
+
 test('a progress tick lays out nothing of the bars while they are hidden', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');

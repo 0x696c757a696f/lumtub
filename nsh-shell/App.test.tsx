@@ -6140,6 +6140,22 @@ test('a swipe over a pushed page draws the page under it, then drops it', async 
   await app.waitUntil(() => !app.shows('id:page-behind'));
 });
 
+test('pages with no bar under them end above the gesture bar', async () => {
+  const end = (app: App, selector: string) => {
+    const at = app.layout(selector)!;
+    return at.y + at.height;
+  };
+  // Paper has its tabs at the top: nothing stands under the pages.
+  const app = await open('./App.tsx', {...phone, storage: {skin: 'paper'}});
+  await app.waitFor('role:tab[Home]');
+  expect(end(app, 'id:page-front')).toBe(740 - 16);
+  // A page over the whole window.
+  await app.press('label:Settings');
+  await app.press('text:Appearance');
+  await app.waitUntil(() => !app.shows('id:page-behind'));
+  expect(end(app, 'id:own-page')).toBe(740 - 16);
+});
+
 test('a settings page slides over the bars, which keep the list where it was', async () => {
   const app = await open('./App.tsx', {...phone, platform: 'ios', clock: {}});
   await app.press('label:Settings');

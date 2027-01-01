@@ -3,11 +3,11 @@
 // `VideoStage`): a card's picture into the watch page's player, the player
 // into the mini player in the corner, and the mini player back.
 
-import {type MotionSpec, signal, type ViewRef} from 'nsh';
+import {type MotionSpec, safeArea, signal, type ViewRef} from 'nsh';
 import {motionReduced} from '../ui/tokens';
-import {touchFirst} from './form';
+import {touchFirst, watchesLikePhone} from './form';
 import {rtl} from './l10n';
-import {lowResource} from './looks';
+import {lowResource, navigationStyle, RAIL_MIN_WIDTH} from './looks';
 import {EASE} from './motion';
 
 export type Rect = {x: number; y: number; width: number; height: number};
@@ -42,6 +42,24 @@ export function layPageArea(width: number, height: number): void {
   const now = pageArea();
   if (now.width !== width || now.height !== height)
     pageArea.set({width, height});
+}
+
+/** The window's width, as last laid out. */
+export const windowWidth = signal(RAIL_MIN_WIDTH);
+
+/** The rail at the left, or the bottom bar under the pages. */
+export function railed(): boolean {
+  return (
+    navigationStyle() === 'rail' ||
+    (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH)
+  );
+}
+
+/** What the home indicator or gesture bar covers of the end of a phone's
+ * watch page, which has no bar under it; none where the window keeps clear
+ * of it (beside the rail). */
+export function watchFoot(): number {
+  return watchesLikePhone() && !railed() ? safeArea().bottom : 0;
 }
 
 let launch: {at: number; rect: Rect} | undefined;

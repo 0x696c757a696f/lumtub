@@ -3,6 +3,7 @@
 
 import {mount, signal, View} from 'nsh';
 import type {ChatLine} from 'lumtub-native';
+import {windowWidth} from '../src/app/stage';
 import {ChatPanel} from '../src/features/chat';
 
 const line = (i: number): ChatLine => ({
@@ -19,13 +20,19 @@ const line = (i: number): ChatLine => ({
 
 function Chat() {
   return (
-    <View style={{flex: 1}}>
+    <View
+      style={{flex: 1}}
+      onLayout={e => windowWidth.set(e.bounds.size.width)}
+    >
       <ChatPanel
         video="test"
         live
         onSeek={() => {}}
         feed={{
-          messages: signal([1, 2, 3].map(line)),
+          messages: signal<ChatLine[]>([
+            {...line(0), kind: 'system', author: '', authorId: ''},
+            ...[1, 2, 3].map(line),
+          ]),
           ticker: signal([]),
           fresh: signal({serial: 0, lines: []}),
           replay: signal(false),

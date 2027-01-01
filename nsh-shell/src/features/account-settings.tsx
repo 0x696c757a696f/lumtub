@@ -36,6 +36,7 @@ import {
   Icon,
   Modal,
   space,
+  SkeletonRows,
   Spinner,
   TextField,
   Tick,
@@ -579,7 +580,7 @@ function ChannelDialog() {
       }
     >
       <If when={switching() && channels() === undefined && (load(), true)}>
-        <Spinner label={tr('Loading…')} />
+        <SkeletonRows rows={2} avatar={40} />
       </If>
       <If when={channels() === null}>
         <Text class="text-foreground" style={{fontSize: type.body}}>

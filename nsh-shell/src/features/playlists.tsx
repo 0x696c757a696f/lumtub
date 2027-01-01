@@ -76,7 +76,6 @@ import {
   Pressable,
   Prompt,
   SortMenu,
-  Spinner,
   space,
   tint,
   type,
@@ -379,17 +378,14 @@ function YouTubeAccountLists(props: {width: number}) {
             {tr('Playlists saved on YouTube')}
           </Text>
         </View>
-        <If
-          when={!youtubePlaylistsLoading()}
-          else={<Spinner label={tr('Loading…')} />}
-        >
-          <Button
-            label={tr('Refresh')}
-            icon="arrowsClockwise"
-            variant="ghost"
-            onPress={() => void loadYoutubePlaylists()}
-          />
-        </If>
+        <Button
+          label={tr('Refresh')}
+          icon="arrowsClockwise"
+          variant="ghost"
+          busy={youtubePlaylistsLoading()}
+          disabled={youtubePlaylistsLoading()}
+          onPress={() => void loadYoutubePlaylists()}
+        />
       </View>
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: GAP}}>
         <Each of={lists()} key={(l: AccountList) => l.id}>

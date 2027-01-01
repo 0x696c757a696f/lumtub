@@ -20,6 +20,7 @@ import {lineAround, linePlayer} from '../app/line-player';
 import {showLocked} from '../app/learning-buy';
 import {language, tr, trMessage} from '../app/l10n';
 import {sendToAnki} from '../app/learning-anki';
+import {EASE_OUT_CUBIC_POINTS, EXPAND} from '../app/motion';
 import {playing, type WatchTarget} from '../app/nav';
 import {say} from '../app/say';
 import {tv} from '../app/tv';
@@ -43,6 +44,7 @@ import {
   motionReduced,
   OnOff,
   Pressable,
+  expanding,
   Reveal,
   SideCard,
   Skeleton,
@@ -211,6 +213,8 @@ async function ask(fresh: boolean): Promise<void> {
     );
     if (explained() !== line) return;
     reply = json;
+    // The card grows for its translation (`AnimatedSize`).
+    expanding(EXPAND.description, EASE_OUT_CUBIC_POINTS);
     answer.set(explanationOf(json));
   } catch (error) {
     if (explained() !== line) return;

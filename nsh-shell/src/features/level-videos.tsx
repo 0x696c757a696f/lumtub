@@ -25,6 +25,7 @@ import {
 import {exploreRegion} from '../app/explore-filters';
 import {navigate} from '../app/nav';
 import {notInterested} from '../app/not-interested';
+import {EASE_OUT_CUBIC_POINTS, EXPAND} from '../app/motion';
 import {learningMode, useSwitch} from '../app/preferences';
 import {grown, isPhone} from '../app/form';
 import {tv} from '../app/tv';
@@ -33,6 +34,7 @@ import {
   Chips,
   FittingSegments,
   Choice,
+  expanding,
   Icon,
   type IconName,
   Notice,
@@ -214,7 +216,10 @@ export function LevelVideosPage(props: {
     found.set(undefined);
   };
   const keepLooking = () => rounds.set(rounds() + 1);
-  const pickKind = (k: Kind) => set(() => kind.set(k));
+  const pickKind = (k: Kind) => {
+    expanding(EXPAND.review, EASE_OUT_CUBIC_POINTS);
+    set(() => kind.set(k));
+  };
   const kindName = (k: Kind) =>
     tr(
       {graded: 'Graded listening', native: 'Native videos', lessons: 'Lessons'}[

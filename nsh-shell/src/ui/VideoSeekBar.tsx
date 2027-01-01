@@ -245,7 +245,7 @@ export function VideoSeekBar(props: {
         }}
         style={{height: tall()}}
         trackClass={`${fingers() ? 'h-10' : 'h-5'} justify-center px-1.75`}
-        indicatorClass={`h-[3.5px] rounded-full bg-on-video/20 group-hover:h-[5px] ${moving('transition-all')}`}
+        indicatorClass="h-[3.5px] rounded-full bg-on-video/20 group-hover:h-[5px]"
         rangeClass="rounded-full bg-progress"
         thumbClass={`w-3.5 h-3.5 rounded-full bg-progress scale-80 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-on-video ${moving('transition-transform')}`}
       />
@@ -253,7 +253,7 @@ export function VideoSeekBar(props: {
         {image => (
           <View
             accessible={false}
-            class={`h-[3.5px] group-hover:h-[5px] ${moving('transition-all')}`}
+            class="h-[3.5px] group-hover:h-[5px]"
             style={{
               position: 'absolute',
               left: INSET,
@@ -276,7 +276,7 @@ export function VideoSeekBar(props: {
       <If when={segments().length > 0}>
         <View
           accessible={false}
-          class={`h-[3.5px] group-hover:h-[5px] rounded-full ${moving('transition-all')}`}
+          class="h-[3.5px] group-hover:h-[5px] rounded-full"
           style={{
             position: 'absolute',
             left: INSET,

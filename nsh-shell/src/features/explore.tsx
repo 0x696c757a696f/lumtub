@@ -69,6 +69,7 @@ import {
   HeadingLine,
   Icon,
   Modal,
+  moving,
   Notice,
   OnOff,
   PageHeading,
@@ -203,7 +204,7 @@ function RailItem(props: {
       }}
     >
       <View
-        class="bg-primary"
+        class={`bg-primary ${moving('transition-transform duration-200')}`}
         style={{
           position: 'absolute',
           start: 0,
@@ -211,7 +212,7 @@ function RailItem(props: {
           width: 3,
           height: 20,
           borderRadius: 2,
-          opacity: props.selected ? 1 : 0,
+          transform: [{scaleY: props.selected ? 1 : 0}],
         }}
       />
       <Icon

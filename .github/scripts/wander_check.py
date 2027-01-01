@@ -15,6 +15,8 @@ vet FILE       for each channel FILE suggests: finds its id, and passes it
                followed already, and its newest videos carry no AI label.
                Prints a table and one JSON line per channel that passes.
 
+Each ends at once, with exit code 1, when YouTube stops answering.
+
 /next and oEmbed answer without the bot check the player page now puts in
 front of GitHub's runners; the player is never asked.
 
@@ -45,7 +47,29 @@ FLAT = {
     'extractor_retries': 2,
     'socket_timeout': 30,
 }
+# YouTube stops answering a runner after some dozens of requests. This many
+# requests in a row without an answer, each tried three times, end the run
+# instead of waiting for its time limit.
+SILENT = 4
 DATE = re.compile(r'([A-Z][a-z]{2} \d{1,2}, \d{4})')
+
+
+class SilentError(Exception):
+    """YouTube no longer answers this machine."""
+
+
+class Silence:
+    """Counts the requests in a row that got no answer."""
+
+    requests = 0
+
+    def heard(self, got):
+        self.requests = 0 if got else self.requests + 1
+        if self.requests >= SILENT:
+            raise SilentError
+
+
+answered = Silence().heard
 
 
 def post_json(url, body):
@@ -57,9 +81,12 @@ def post_json(url, body):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=30) as reply:
-                return json.load(reply)
+                answer = json.load(reply)
+            answered(True)
+            return answer
         except Exception:  # noqa: BLE001, retried, then None.
             time.sleep(4 * (attempt + 1))
+    answered(False)
     return None
 
 
@@ -163,15 +190,17 @@ def exists(video_id):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(url, timeout=30):
-                return True
+                pass
+            answered(True)
+            return True
         except urllib.error.HTTPError as error:
-            if error.code == 401:
-                return True
-            if error.code in (400, 403, 404):
-                return False
+            if error.code in (400, 401, 403, 404):
+                answered(True)
+                return error.code == 401
         except Exception:  # noqa: BLE001, retried.
             pass
         time.sleep(4 * (attempt + 1))
+    answered(False)
     return None
 
 
@@ -231,14 +260,17 @@ def feed_videos(channel_id):
         try:
             with urllib.request.urlopen(request, timeout=30) as reply:
                 text = reply.read(2 * 1024 * 1024).decode('utf-8', 'replace')
+            answered(True)
             shorts = set(FEED_SHORT.findall(text))
             return [v for v in FEED_ID.findall(text) if v not in shorts]
         except urllib.error.HTTPError as e:
             if e.code == 404:
+                answered(True)
                 return None
         except Exception:  # noqa: BLE001, retried, then empty.
             pass
         time.sleep(4 * (attempt + 1))
+    answered(False)
     return []
 
 
@@ -451,12 +483,12 @@ def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ('check', 'harvest', 'vet'):
         print(__doc__)
         sys.exit(2)
-    if sys.argv[1] == 'check':
-        sys.exit(check(sys.argv[2]))
-    if sys.argv[1] == 'vet':
-        vet(sys.argv[2])
-        return
-    harvest(sys.argv[2])
+    run = {'check': check, 'vet': vet, 'harvest': harvest}[sys.argv[1]]
+    try:
+        sys.exit(run(sys.argv[2]))
+    except SilentError:
+        print('::warning::YouTube stopped answering this runner; the rest was not checked.')
+        sys.exit(1)
 
 
 if __name__ == '__main__':

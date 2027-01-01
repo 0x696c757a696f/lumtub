@@ -56,7 +56,7 @@ import {
   RubyLine,
   SearchField,
   space,
-  Spinner,
+  SkeletonRows,
   StateChip,
   tint,
   tip,
@@ -397,10 +397,8 @@ export function SubtitleLines(props: {
         <If
           when={!lines.loading() || all().length > 0}
           else={
-            <View
-              style={{flex: 1, alignItems: 'center', justifyContent: 'center'}}
-            >
-              <Spinner label={tr('Loading…')} />
+            <View style={{flex: 1, paddingHorizontal: space.lg}}>
+              <SkeletonRows rows={6} />
             </View>
           }
         >

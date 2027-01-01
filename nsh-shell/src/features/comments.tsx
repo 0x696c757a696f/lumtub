@@ -41,7 +41,7 @@ import {
   rests,
   SearchField,
   space,
-  Spinner,
+  SkeletonRows,
   TextInput,
   tip,
   type,
@@ -383,7 +383,7 @@ export function Comments(props: {
   const footer = () => (
     <View style={{padding: space.lg, alignItems: 'center', gap: space.sm}}>
       <If when={first.loading() || loadingMore()}>
-        <Spinner label={tr('Loading…')} />
+        <SkeletonRows rows={first.loading() ? 5 : 2} avatar={AVATAR} />
       </If>
       <If when={!first.loading() && first.error()}>
         <ErrorBanner
@@ -805,7 +805,7 @@ function CommentView(props: {
                 )}
               </Each>
               <If when={loading()}>
-                <Spinner label={tr('Loading…')} />
+                <SkeletonRows rows={2} avatar={REPLY_AVATAR} />
               </If>
               <If when={!loading() && failed() !== undefined}>
                 <ErrorBanner

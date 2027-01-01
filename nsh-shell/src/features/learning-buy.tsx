@@ -39,7 +39,7 @@ import {
   PitchDemo,
   PriceTag,
   space,
-  Spinner,
+  SkeletonRows,
   TextField,
   Tick,
   TrialBar,
@@ -938,7 +938,7 @@ function DevicesDialog(props: {code: string}) {
                 s().maxDevices,
               )}
         </Text>
-        <If when={!reached.loading()} else={<Spinner label={tr('Loading…')} />}>
+        <If when={!reached.loading()} else={<SkeletonRows rows={2} />}>
           <If
             when={reached()}
             else={

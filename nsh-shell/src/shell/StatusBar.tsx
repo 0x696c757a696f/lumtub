@@ -10,8 +10,10 @@ export function StatusBar() {
   const doing = () => {
     const now = componentStatus();
     const told = componentsSaid();
-    if (now.checking && told) return told;
-    if (told && !now.ytDlp) return tr('Initialization failed');
+    // With no yt-dlp yet (offline on the first start) the check's own
+    // sentence stays, as after lib/tool_manager.dart `checkUpdates`: the app
+    // works, and yt-dlp comes once the network is back.
+    if (told && (now.checking || !now.ytDlp)) return told;
     return tr('Ready · Decoding method will be verified during playback');
   };
   return (

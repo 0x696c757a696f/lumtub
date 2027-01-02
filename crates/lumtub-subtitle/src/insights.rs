@@ -618,6 +618,7 @@ mod tests {
             start,
             end,
             text: text.into(),
+            words: Vec::new(),
         }
     }
 

@@ -18,8 +18,9 @@ import {OutlinedText, tint} from '../ui';
 const BARS = 92;
 /** The most characters of a line drawn. */
 const MAX_TEXT = 600;
-/** The widest a line gets, of the picture (`lineWidthFactor`). */
-export const LINE_WIDTH = '88%';
+
+/** The widest a line gets, in percent of the player. */
+export type LineWidth = `${number}%`;
 
 /** The sizes of the lines the app draws in a picture [height] tall or a
  * [small] window's, in points, as the Flutter subtitle view's (Rust): the
@@ -51,12 +52,13 @@ export function SubtitleText(props: {
   language: string;
   size: number;
   outline: number;
+  widest: LineWidth;
 }) {
   const look = () => subtitleLook();
   return (
     <View
       style={{
-        maxWidth: LINE_WIDTH,
+        maxWidth: props.widest,
         opacity: props.second ? secondOpacity() : look().opacity,
         paddingHorizontal: look().background
           ? Math.max(8, props.size * 0.36)
@@ -98,6 +100,7 @@ export function UiSubtitle(props: {
   language: string;
   secondLanguage: string;
   height: number;
+  widest: LineWidth;
   small: boolean;
   bars: boolean;
 }) {
@@ -122,6 +125,7 @@ export function UiSubtitle(props: {
           language={props.secondLanguage}
           size={sizes().second}
           outline={sizes().outline}
+          widest={props.widest}
         />
       </If>
       <If when={props.text}>
@@ -130,6 +134,7 @@ export function UiSubtitle(props: {
           language={props.language}
           size={sizes().size}
           outline={sizes().outline}
+          widest={props.widest}
         />
       </If>
     </View>

@@ -4,6 +4,8 @@
 //! lib/android_subtitle_fonts.dart). Every function is linear in the text,
 //! but [wrap], which tries ten widths to balance its lines.
 
+use crate::caption_lines::hangul;
+use crate::line_breaks::place;
 use crate::subtitle_fonts::{Fonts, Stretch};
 
 /// mpv lays text subtitles out on a canvas this many units tall.
@@ -108,6 +110,10 @@ fn breaks(before: char, after: char) -> bool {
     if NOT_LAST.contains(before) || NOT_FIRST.contains(after) || combining(after) {
         return false;
     }
+    // Korean has spaces between its words.
+    if hangul(before) && hangul(after) {
+        return false;
+    }
     if wide(before) || wide(after) {
         return true;
     }
@@ -141,7 +147,8 @@ fn pieces(paragraph: &str) -> Vec<&str> {
 
 /// [text]'s lines broken where they fit [room] ems, as libass cannot break
 /// text written without spaces; balanced, so the lines come out about as
-/// long as each other (`LibassLayout.wrap`). Lines that fit with room to
+/// long as each other (`LibassLayout.wrap`), two of them broken between
+/// phrases. Lines that fit with room to
 /// spare are left as they are.
 pub fn wrap(text: &str, room: f64) -> String {
     let text = cut(text);
@@ -181,6 +188,12 @@ pub fn wrap(text: &str, room: f64) -> String {
     if lines.len() < 2 {
         return lines.join("\n");
     }
+    if let [paragraph] = &paragraphs[..]
+        && lines.len() == 2
+        && let Some((first, second)) = halves(text, paragraph, width)
+    {
+        return format!("{first}\n{second}");
+    }
     let (mut narrow, mut enough) = (width / lines.len() as f64, width);
     for _ in 0..10 {
         let middle = (narrow + enough) / 2.0;
@@ -191,6 +204,40 @@ pub fn wrap(text: &str, room: f64) -> String {
         }
     }
     lines_at(enough).join("\n")
+}
+
+/// [text], one paragraph in [pieces] with their widths, in two lines of at
+/// most [width] ems: about as long as each other, and broken where a reader
+/// pauses ([place]), which makes up for a third more on one of them.
+fn halves<'a>(
+    text: &'a str,
+    pieces: &[(&str, f64, f64)],
+    width: f64,
+) -> Option<(&'a str, &'a str)> {
+    let whole: f64 = pieces.iter().map(|piece| piece.1).sum();
+    let (mut at, mut used) = (0, 0.0);
+    let mut best = None;
+    let mut most = f64::NEG_INFINITY;
+    for &(piece, full, trimmed) in &pieces[..pieces.len().saturating_sub(1)] {
+        let line = used + trimmed;
+        at += piece.len();
+        used += full;
+        if line > width {
+            break;
+        }
+        if whole - used > width {
+            continue;
+        }
+        let (before, after) = text.split_at(at);
+        let last = before.trim_end();
+        let word = last.rsplit(' ').next().unwrap_or(last);
+        let next = after.split(' ').next().unwrap_or(after);
+        let good = place(word, next, last.len() < at) - 6.0 * (whole - 2.0 * used).abs() / whole;
+        if good > most {
+            (best, most) = (Some((last, after)), good);
+        }
+    }
+    best
 }
 
 /// [cues] (start and end in ms, text) as an SRT file with the lines broken
@@ -444,6 +491,26 @@ fn family_of(file: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_lines_break_between_phrases() {
+        for lines in [
+            "qui vivait dans un petit village\net qui un jour a commis une erreur très grave",
+            "che viveva in un piccolo paese\ne che un giorno ha commesso un errore grave",
+            "今天我给大家讲一个很小的村子的故事\n但是有一天村子里的人犯了一个很严重的错误",
+            "그는 어느 날 아주 큰 실수를 저질렀고\n아무도 그것을 잊지 못했습니다",
+            "اليوم سأحكي لكم قصة رجل كان يعيش في قرية صغيرة\nوفي يوم من الأيام ارتكب خطأ كبيرا",
+        ] {
+            let joined = if lines.contains("今天") { "" } else { " " };
+            assert_eq!(wrap(&lines.replace('\n', joined), 31.0), lines);
+        }
+        // Each still fits, whatever the phrases are.
+        let long =
+            "a comma, then one very long rest of the line with no place to stop at all in it";
+        for line in wrap(long, 24.0).split('\n') {
+            assert!(ems(line) <= 24.0 * 0.92, "{line}");
+        }
+    }
 
     #[test]
     fn text_without_spaces_is_broken_into_balanced_lines() {

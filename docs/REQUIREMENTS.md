@@ -155,7 +155,14 @@ The player is the product, so it has its own rules.
   right-to-left text and font fallback work; positions follow the user's
   settings. Each of the two has the size set for it, whether mpv or the app
   draws it; a small window's readable size is the least of each, never a
-  base the setting multiplies again.
+  base the setting multiplies again. A line is never wider than the picture,
+  whatever bars are beside it (beside a portrait picture, than a 4:3 one):
+  libass's copies, its own margins and the lines the app draws follow the
+  same rule (`Canvas::lines` in `sub_style.rs`). A long sentence of automatic
+  captions ends its lines at a stop, a comma or before the word that begins
+  a phrase, never after an article, a preposition or an auxiliary, and so
+  does a line broken in two (`line_breaks.rs`, with the words of about 30
+  languages; a new language adds its own there, with a line in the tests).
 - **SHOULD — display changes.** Moving to another monitor, a DPI or refresh
   rate change, full screen, mini player and picture in picture keep
   playing without a black frame that lasts.

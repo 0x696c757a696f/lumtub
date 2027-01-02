@@ -618,6 +618,7 @@ async fn subtitles_for(
                         .filter(|t| !t.is_empty())
                         .collect::<Vec<_>>()
                         .join("\n"),
+                    words: Vec::new(),
                 })
                 .collect();
             let path = file_for(&format!("{}+{}", top.0.language, bottom.0.language));
@@ -715,6 +716,7 @@ fn shift_side_subtitles(stem: &str, moved: &HashSet<String>, cut: &[(i64, i64)])
                     start: start as u64,
                     end: end as u64,
                     text: c.text,
+                    words: Vec::new(),
                 })
             })
             .collect();
@@ -907,6 +909,7 @@ mod tests {
             start,
             end,
             text: text.to_owned(),
+            words: Vec::new(),
         }
     }
 

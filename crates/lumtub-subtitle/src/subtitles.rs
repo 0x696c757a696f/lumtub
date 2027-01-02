@@ -8,11 +8,14 @@ use std::sync::LazyLock;
 use lumtub_ffi::{give, text};
 
 /// One line of a track: start and end in milliseconds, and its text.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Default, PartialEq)]
 pub struct Cue {
     pub start: u64,
     pub end: u64,
     pub text: String,
+    /// When the words are said, where the track tells (automatic captions):
+    /// from this byte of the text on, from this time on.
+    pub words: Vec<(usize, u64)>,
 }
 
 /// `HH:MM:SS.mmm`, `MM:SS.mmm` or SRT's `HH:MM:SS,mmm`, in milliseconds.
@@ -55,17 +58,17 @@ fn timing(line: &str) -> Option<(u64, u64)> {
 }
 
 /// [line] without tags (`<c>`, `<00:00:01.000>`, `{\an8}`) and with the
-/// common entities decoded.
-fn clean(line: &str) -> String {
+/// common entities decoded, and the times its tags give ([Cue::words]).
+fn clean(line: &str) -> (String, Vec<(usize, u64)>) {
     let mut out = String::with_capacity(line.len());
+    let mut words = Vec::new();
     let mut chars = line.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
             '<' => {
-                for d in chars.by_ref() {
-                    if d == '>' {
-                        break;
-                    }
+                let tag: String = chars.by_ref().take_while(|d| *d != '>').collect();
+                if let Some(at) = time(&tag) {
+                    words.push((out.len(), at));
                 }
             }
             '{' if chars.peek() == Some(&'\\') => {
@@ -78,12 +81,20 @@ fn clean(line: &str) -> String {
             _ => out.push(c),
         }
     }
-    out.replace("&nbsp;", " ")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&amp;", "&")
-        .trim()
-        .to_string()
+    if out.contains('&') {
+        // The places move with the entities; the times are estimated then.
+        words.clear();
+        out = out
+            .replace("&nbsp;", " ")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&");
+    }
+    let lead = out.len() - out.trim_start().len();
+    for (at, _) in &mut words {
+        *at = at.saturating_sub(lead);
+    }
+    (out.trim().to_owned(), words)
 }
 
 /// The cues of a WebVTT or SRT file in time order, each on one line.
@@ -132,15 +143,15 @@ fn read(source: &str, keep_lines: bool) -> Read {
         else {
             continue;
         };
-        let mut body: Vec<String> = lines[at + 1..]
+        let mut body: Vec<(String, Vec<(usize, u64)>)> = lines[at + 1..]
             .iter()
             .map(|l| clean(l))
-            .filter(|l| !l.is_empty())
+            .filter(|(l, _)| !l.is_empty())
             .collect();
         if !body.is_empty() {
             blocks += 1;
         }
-        if !keep_lines && previous.is_some() && body.first() == previous.as_ref() {
+        if !keep_lines && previous.is_some() && body.first().map(|(l, _)| l) == previous.as_ref() {
             repeats += 1;
             body.remove(0);
             // Roll-up captions scroll the last line up on its own for a
@@ -151,13 +162,25 @@ fn read(source: &str, keep_lines: bool) -> Read {
                 continue;
             }
         }
-        let Some(last) = body.last() else { continue };
+        let Some((last, _)) = body.last() else {
+            continue;
+        };
         previous = Some(last.clone());
-        out.push(Cue {
+        let mut cue = Cue {
             start,
             end,
-            text: body.join(if keep_lines { "\n" } else { " " }),
-        });
+            ..Cue::default()
+        };
+        for (line, words) in body {
+            if !cue.text.is_empty() {
+                cue.text.push(if keep_lines { '\n' } else { ' ' });
+            }
+            let from = cue.text.len();
+            cue.words
+                .extend(words.into_iter().map(|(at, time)| (from + at, time)));
+            cue.text.push_str(&line);
+        }
+        out.push(cue);
     }
     out.sort_by_key(|c| c.start);
     Read {
@@ -473,12 +496,14 @@ mod tests {
                 Cue {
                     start: 1000,
                     end: 2500,
-                    text: "Hello & hi".into()
+                    text: "Hello & hi".into(),
+                    words: Vec::new(),
                 },
                 Cue {
                     start: 2500,
                     end: 4000,
-                    text: "world".into()
+                    text: "world".into(),
+                    words: Vec::new(),
                 }
             ]
         );
@@ -488,7 +513,8 @@ mod tests {
             vec![Cue {
                 start: 3_723_040,
                 end: 3_724_500,
-                text: "Line one Line two".into()
+                text: "Line one Line two".into(),
+                words: Vec::new(),
             }]
         );
         assert!(cues("[Script Info]\nDialogue: 0,0:00:01.00").is_empty());

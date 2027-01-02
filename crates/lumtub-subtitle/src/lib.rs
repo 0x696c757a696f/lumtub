@@ -9,6 +9,7 @@ pub mod font_packs;
 pub mod insights;
 pub mod language_names;
 pub mod libass_layout;
+mod line_breaks;
 pub mod sentence_explanation;
 pub mod subtitle_fonts;
 pub mod subtitle_offer;

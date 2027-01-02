@@ -108,6 +108,14 @@ impl Prefetch {
         let costs = OPENED_COSTS.load(std::sync::atomic::Ordering::Relaxed);
         starts_itself(autoplay, unmetered_only, costs)
     }
+
+    /// The height a video opens at, 0 for Auto: Settings' [quality], on a
+    /// connection that costs the user no more than [on_metered] (0: the
+    /// same). `costs` is what the page knows of the connection: a call made
+    /// while a page is built cannot read it itself.
+    pub fn opening_height(quality: f64, on_metered: f64, costs: bool) -> f64 {
+        opening_height(quality, on_metered, costs || metered())
+    }
 }
 
 /// Whether the video opened last plays over a connection that costs the
@@ -123,6 +131,14 @@ pub(crate) fn note_opening(from_file: bool) {
         !from_file && metered(),
         std::sync::atomic::Ordering::Relaxed,
     );
+}
+
+fn opening_height(quality: f64, on_metered: f64, metered: bool) -> f64 {
+    match (metered && on_metered > 0.0, quality > 0.0) {
+        (true, true) => quality.min(on_metered),
+        (true, false) => on_metered,
+        (false, _) => quality,
+    }
 }
 
 fn starts_itself(autoplay: bool, unmetered_only: bool, metered: bool) -> bool {
@@ -171,7 +187,7 @@ mod tests {
 
     use std::sync::atomic::Ordering::Relaxed;
 
-    use super::{METERED, OPENED_COSTS, costs, note_opening, starts_itself};
+    use super::{METERED, OPENED_COSTS, costs, note_opening, opening_height, starts_itself};
 
     #[test]
     fn a_video_from_a_file_costs_nothing_on_any_connection() {
@@ -183,6 +199,15 @@ mod tests {
         METERED.store(false, Relaxed);
         note_opening(false);
         assert!(!OPENED_COSTS.load(Relaxed));
+    }
+
+    #[test]
+    fn mobile_data_opens_a_video_smaller_never_larger() {
+        assert_eq!(opening_height(1080.0, 480.0, true), 480.0);
+        assert_eq!(opening_height(1080.0, 480.0, false), 1080.0);
+        assert_eq!(opening_height(0.0, 480.0, true), 480.0);
+        assert_eq!(opening_height(360.0, 720.0, true), 360.0);
+        assert_eq!(opening_height(720.0, 0.0, true), 720.0);
     }
 
     #[test]

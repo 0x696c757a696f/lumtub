@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "შეტყობინება, რომელიც გადაფრენისას ხელახლა ითქმება, პირველზე ითვლება, მაგალითად „მაგარია ×3“",
   "Width of the side column": "გვერდითი სვეტის სიგანე",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ჩინური, ინგლისური, იაპონური, კორეული, ესპანური, ფრანგული, გერმანული, იტალიური, რუსული, პორტუგალიური და პოლონური. ერთი გადახდა, მაქსიმუმ 5 მოწყობილობა, ანგარიშის გარეშე, გამოწერის გარეშე. თქვენი შენაძენი Lumtub-ს სიცოცხლეს უგრძელებს.",
-  "Fairly close": "საკმაოდ ახლოსაა"
+  "Fairly close": "საკმაოდ ახლოსაა",
+  "Pause all": "ყველას დაპაუზება",
+  "Resume all": "ყველას გაგრძელება",
+  "Quality on mobile data": "ხარისხი მობილური ინტერნეტით",
+  "Same as on Wi-Fi": "იგივე, რაც Wi-Fi-ზე",
+  "Double tap the left or right of the video": "ორჯერ შეეხეთ ვიდეოს მარცხნივ ან მარჯვნივ"
 }

@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "一条弹幕飞过时又有人发同样的话，就记在第一条上，例如“好听 ×3”",
   "Width of the side column": "侧栏宽度",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "支持中文、英语、日语、韩语、西班牙语、法语、德语、意大利语、俄语、葡萄牙语和波兰语。一次付费，最多 5 台设备，不用注册，不按月收费。你的购买让 Lumtub 能一直做下去。",
-  "Fairly close": "比较像"
+  "Fairly close": "比较像",
+  "Pause all": "全部暂停",
+  "Resume all": "全部继续",
+  "Quality on mobile data": "用流量时的画质",
+  "Same as on Wi-Fi": "与 Wi-Fi 相同",
+  "Double tap the left or right of the video": "双击画面左侧或右侧"
 }

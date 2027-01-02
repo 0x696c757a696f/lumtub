@@ -23,6 +23,16 @@ const SWIPE_SPEED: f64 = 400.0;
 /// opens the watch page or closes the video.
 const MINI_SWIPE_SPEED: f64 = 200.0;
 
+/// What another app shared to Lumtub.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct SharedText {
+    /// The YouTube video it links to, and where that starts, in seconds.
+    pub video: Option<String>,
+    pub seconds: f64,
+    /// Else the words, to search for.
+    pub words: String,
+}
+
 /// A finger on the video.
 #[module]
 pub struct Phone;
@@ -149,6 +159,54 @@ impl Phone {
         cx.set_status_bar(StatusBarSetting::default().hidden(hidden).animated(true));
         #[cfg(target_os = "android")]
         drop(cx.run_on_main_thread(move || crate::android_phone::hide_navigation(hidden)));
+    }
+
+    /// What another app shared since the last call (Android).
+    pub fn take_shared() -> Option<SharedText> {
+        #[cfg(target_os = "android")]
+        return crate::android_phone::shared_text().and_then(|text| shared(&text));
+        #[cfg(not(target_os = "android"))]
+        None
+    }
+
+    /// Reads the screen's brightness, as a finger comes down on the video:
+    /// [Phone::step_brightness] goes on from there.
+    pub fn read_brightness(cx: &mut ModuleCx) {
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        drop(cx.run_on_main_thread(crate::screen_light::look));
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let _ = cx;
+    }
+
+    /// Asks for the screen [steps] percent brighter while the video is
+    /// there (`crate::screen_light`), for [Phone::show_brightness] to set;
+    /// the brightness then, in percent, or none where the app cannot set it.
+    pub fn step_brightness(steps: f64) -> Option<f64> {
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        return Some(crate::screen_light::step(steps));
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        {
+            let _ = steps;
+            None
+        }
+    }
+
+    /// Gives the screen the brightness asked for.
+    pub fn show_brightness(cx: &mut ModuleCx) {
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        drop(cx.run_on_main_thread(crate::screen_light::apply));
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let _ = cx;
+    }
+
+    /// Gives the screen its own brightness back.
+    pub fn restore_brightness(cx: &mut ModuleCx) {
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        if crate::screen_light::taken() {
+            drop(cx.run_on_main_thread(crate::screen_light::give_back));
+        }
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let _ = cx;
     }
 
     /// Shows the app at the screen's highest refresh rate, or with [on]
@@ -280,9 +338,44 @@ fn background() -> bool {
     started.is_ok()
 }
 
+/// The longest words searched for, in characters.
+#[cfg(any(target_os = "android", test))]
+const WORDS_MAX: usize = 200;
+
+/// What to do with the [text] another app shared; none for an empty one.
+#[cfg(any(target_os = "android", test))]
+fn shared(text: &str) -> Option<SharedText> {
+    if let Some(video) = lumtub_extractor::shared_link::video(text) {
+        return Some(SharedText {
+            video: Some(video.id),
+            seconds: f64::from(video.seconds),
+            words: String::new(),
+        });
+    }
+    let words: Vec<_> = text.split_whitespace().collect();
+    let words: String = words.join(" ").chars().take(WORDS_MAX).collect();
+    (!words.is_empty()).then(|| SharedText {
+        words,
+        ..SharedText::default()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_link_opens_and_shared_words_are_searched_for() {
+        let link = shared("Title https://youtu.be/abcdefghijk?t=5").unwrap();
+        assert_eq!(
+            (link.video.as_deref(), link.seconds),
+            (Some("abcdefghijk"), 5.0)
+        );
+        let words = shared(&format!(" two\n words {}", "x".repeat(500))).unwrap();
+        assert!(words.video.is_none() && words.words.starts_with("two words x"));
+        assert_eq!(words.words.chars().count(), WORDS_MAX);
+        assert!(shared(" \n").is_none());
+    }
 
     #[test]
     fn a_swipe_across_seeks_three_minutes_at_most() {

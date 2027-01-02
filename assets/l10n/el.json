@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ένα μήνυμα που στέλνεται ξανά ενώ διασχίζει την οθόνη μετριέται στο πρώτο, π.χ. «ωραίο ×3»",
   "Width of the side column": "Πλάτος της πλευρικής στήλης",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Κινεζικά, αγγλικά, ιαπωνικά, κορεατικά, ισπανικά, γαλλικά, γερμανικά, ιταλικά, ρωσικά, πορτογαλικά και πολωνικά. Μία πληρωμή, έως 5 συσκευές, χωρίς λογαριασμό, χωρίς συνδρομή. Η αγορά κρατά το Lumtub ζωντανό.",
-  "Fairly close": "Αρκετά κοντά"
+  "Fairly close": "Αρκετά κοντά",
+  "Pause all": "Παύση όλων",
+  "Resume all": "Συνέχεια όλων",
+  "Quality on mobile data": "Ποιότητα με δεδομένα κινητής",
+  "Same as on Wi-Fi": "Όπως σε Wi-Fi",
+  "Double tap the left or right of the video": "Διπλό πάτημα αριστερά ή δεξιά στο βίντεο"
 }

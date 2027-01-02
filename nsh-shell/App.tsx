@@ -147,6 +147,7 @@ import {DownloadDialogHost} from './src/features/download-dialog';
 import {SaveToYouTubeDialogs} from './src/features/youtube-actions';
 import {ExplorePage} from './src/features/explore';
 import {openVideo} from './src/app/queue';
+import {openShared} from './src/app/shared-link';
 import {notePress} from './src/app/tap-origin';
 import {VideoMenuItems} from './src/features/video-menu';
 import {
@@ -420,6 +421,12 @@ function App() {
   if (platform.os === 'android')
     effect(() => {
       if (lifecycle() === 'active') Phone.smoothScreen(!lowResource() && !tv());
+    });
+
+  // What another app shared brings the app forward.
+  if (platform.os === 'android')
+    effect(() => {
+      if (lifecycle() === 'active') untracked(() => void openShared());
     });
 
   keymap.bind({

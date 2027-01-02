@@ -62,7 +62,15 @@ export function keyHelp(): HelpRow[] {
     ],
     [pair('volumeUp', 'volumeDown'), tr('Volume up/down {0}%', volumeStep())],
     [pair('slower', 'faster'), tr('Slow down or speed up playback')],
-    [tr('Hold on the video'), tr('Hold for 2x speed')],
+    [
+      [
+        tr('Hold on the video'),
+        keysOf('seekForward').includes('right') && keymap.label('right'),
+      ]
+        .filter(way => way)
+        .join(' / '),
+      tr('Hold for 2x speed'),
+    ],
     [keyNames(tr('Ctrl + wheel')), tr('Slow down or speed up playback')],
     one('mute', tr('Mute')),
     one('fullscreen', tr('Fullscreen')),
@@ -110,6 +118,8 @@ export function keyHelp(): HelpRow[] {
       tr('Larger or smaller subtitles'),
     ],
     one('miniPlayer', tr('Mini player')),
+    one('pip', tr('Picture in picture')),
+    one('audioOnly', tr('Audio only')),
     one('danmaku', tr('Bullet chat on or off')),
     [pair('chapterBack', 'chapterNext'), tr('Previous or next chapter')],
     [
@@ -130,6 +140,16 @@ export function keyHelp(): HelpRow[] {
   ];
   return rows.filter(([keys]) => keys);
 }
+
+/** A double tap: its sides step back or forward, its middle plays or
+ * pauses. */
+const doubleTap = (): HelpRow[] => [
+  [tr('Double tap the video'), tr('Play or pause')],
+  [
+    tr('Double tap the left or right of the video'),
+    tr('Seek back or forward {0} seconds', seekSeconds()),
+  ],
+];
 
 /** What the mouse does over the video on a computer (`playerMouseHelp`). */
 export function showMouseHelp(): void {
@@ -152,7 +172,7 @@ export function showMouseHelp(): void {
       title: tr('On a touch screen'),
       rows: [
         [tr('Tap the video'), tr('Show or hide the controls')],
-        [tr('Double tap the video'), tr('Play or pause')],
+        ...doubleTap(),
         [tr('Hold on the video'), tr('Hold for 2x speed')],
         [
           tr('Swipe left or right'),
@@ -175,7 +195,7 @@ export function showGestureHelp(): void {
     title: tr('Touch gestures on the video'),
     rows: [
       [tr('Tap the video'), tr('Show or hide the controls')],
-      [tr('Double tap the video'), tr('Play or pause')],
+      ...doubleTap(),
       [tr('Hold on the video'), tr('Hold for 2x speed')],
       [
         tr('Swipe left or right'),

@@ -245,6 +245,8 @@ impl Network {
             _ => return false,
         };
         proxy::carry_pictures();
+        #[cfg(any(windows, target_os = "linux"))]
+        crate::memory_pressure::watch();
         proxy::choose(choice);
         true
     }

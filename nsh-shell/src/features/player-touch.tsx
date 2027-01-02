@@ -14,6 +14,8 @@ const SLOP = 18;
  * `kDoubleTapTimeout`). */
 const HOLD_AFTER = 500;
 const DOUBLE_TAP_WITHIN = 300;
+/** How soon another tap goes further after a double tap at a side. */
+const STEPS_WITHIN = 600;
 
 /** What the gestures read and change of the player. */
 export interface TouchPlayer {
@@ -22,7 +24,8 @@ export interface TouchPlayer {
   length: () => number;
   playing: () => boolean;
   volume: () => number;
-  /** The picture's brightness, -50 to 50. */
+  /** The picture's brightness, -50 to 50, where the screen's own cannot be
+   * set. */
   brightness: () => number;
   speed: () => number;
   fit: () => string;
@@ -33,6 +36,9 @@ export interface TouchPlayer {
   /** Plays or pauses; true when it plays now. */
   toggle: () => boolean;
   seek: (seconds: number) => void;
+  /** How far a double tap at a side goes, in seconds, and going there. */
+  step: () => number;
+  seekBy: (seconds: number) => void;
   setVolume: (value: number) => void;
   setBrightness: (value: number) => void;
   /** Plays at [rate] for as long as the finger holds, without keeping it. */
@@ -46,11 +52,12 @@ export interface TouchPlayer {
 
 /** The picture under a finger, as the Flutter app's player controls
  * (lib/ui/player_controls.dart `_surface`): a tap shows or hides the
- * controls, a double tap plays or pauses, holding plays at 2x, a swipe
- * sideways seeks, up or down changes brightness on the left half and
- * volume on the right (or, as Settings says outside fullscreen on a
- * phone, goes full screen or leaves the video), and a pinch fills the
- * screen or shows the whole picture. */
+ * controls, holding plays at 2x, a swipe sideways seeks, up or down changes
+ * the volume on the right half and the screen's brightness on the left (or,
+ * as Settings says outside fullscreen on a phone, goes full screen or
+ * leaves the video), and a pinch fills the screen or shows the whole
+ * picture. Unlike there, a double tap plays or pauses in the middle only:
+ * at a side it goes back or on, and each tap right after goes further. */
 export function TouchSurface(props: {player: TouchPlayer}) {
   const p = props.player;
   const box = {width: 0, height: 0};
@@ -58,6 +65,13 @@ export function TouchSurface(props: {player: TouchPlayer}) {
   let tapTimer: ReturnType<typeof setTimeout> | undefined;
   let axis: 'sideways' | 'upDown' | '' = '';
   let left = false;
+  /** The third of the picture the finger came down on, and the one the tap
+   * before did: -1 left, 0 middle, 1 right. */
+  let side = 0;
+  let tappedSide = 0;
+  /** How far the double taps in a row went, until [stepsEnd]. */
+  let stepped = 0;
+  let stepsEnd: ReturnType<typeof setTimeout> | undefined;
   let from = 0;
   let to: number | undefined;
   let carry = 0;
@@ -80,21 +94,36 @@ export function TouchSurface(props: {player: TouchPlayer}) {
   cleanup(() => {
     stopTimers();
     if (tapTimer) clearTimeout(tapTimer);
+    clearTimeout(stepsEnd);
   });
   const release = () => {
     if (held === undefined) return;
     p.holdSpeed(held);
     held = undefined;
   };
+  const stepSide = () => {
+    clearTimeout(stepsEnd);
+    stepsEnd = setTimeout(() => (stepped = 0), STEPS_WITHIN);
+    tick();
+    stepped += p.step();
+    p.seekBy(side * p.step());
+    if (side < 0) p.did('rewindFill', tr('Back {0} s', stepped));
+    else p.did('fastForward', tr('Forward {0} s', stepped), true);
+  };
   const tap = () => {
-    if (tapTimer) {
+    if (side !== tappedSide) stepped = 0;
+    if (stepped > 0) return stepSide();
+    if (tapTimer && side === tappedSide) {
       clearTimeout(tapTimer);
       tapTimer = undefined;
+      if (side !== 0 && p.length() > 0) return stepSide();
       tick();
       if (p.toggle()) p.did('pauseFill', tr('Pause'));
       else p.did('playFill', tr('Play'));
       return;
     }
+    tappedSide = side;
+    clearTimeout(tapTimer);
     tapTimer = setTimeout(() => {
       tapTimer = undefined;
       p.toggleBars();
@@ -106,6 +135,14 @@ export function TouchSurface(props: {player: TouchPlayer}) {
     carry = rest;
     if (whole === 0) return;
     if (left) {
+      const light = Phone.stepBrightness(whole);
+      if (light != null) {
+        Phone.showBrightness();
+        return p.did(
+          light < 50 ? 'sunDim' : 'sun',
+          tr('Brightness {0}', `${Math.round(light)}%`),
+        );
+      }
       const value = Math.max(-50, Math.min(50, p.brightness() + whole));
       p.setBrightness(value);
       p.did(
@@ -131,6 +168,8 @@ export function TouchSurface(props: {player: TouchPlayer}) {
       carry = 0;
       lastDy = 0;
       left = e.locationX < box.width / 2;
+      side = Math.sign(Math.round((e.locationX / box.width) * 3 - 1.5));
+      if (left) Phone.readBrightness();
       pinched = spread = distance(e.touches);
       stopTimers();
       holdTimer = setTimeout(() => {

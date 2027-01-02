@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Mesaj ekrandan keçərkən yenidən yazılarsa, birincinin üzərində sayılır, məsələn “əla ×3”",
   "Width of the side column": "Yan sütunun eni",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Çin, ingilis, yapon, koreya, ispan, fransız, alman, italyan, rus, portuqal və polyak dilləri. Bir ödəniş, ən çox 5 cihaz, hesab yoxdur, abunə yoxdur. Alışınız Lumtub-u yaşadır.",
-  "Fairly close": "Kifayət qədər yaxın"
+  "Fairly close": "Kifayət qədər yaxın",
+  "Pause all": "Hamısını dayandır",
+  "Resume all": "Hamısını davam et",
+  "Quality on mobile data": "Mobil internetdə keyfiyyət",
+  "Same as on Wi-Fi": "Wi-Fi-dakı kimi",
+  "Double tap the left or right of the video": "Videonun soluna və ya sağına iki dəfə toxunun"
 }

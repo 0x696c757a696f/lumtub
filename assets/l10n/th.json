@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ข้อความที่ถูกพูดซ้ำขณะที่ยังลอยผ่านอยู่จะนับรวมที่ข้อความแรก เช่น “เยี่ยม ×3”",
   "Width of the side column": "ความกว้างของคอลัมน์ด้านข้าง",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "จีน อังกฤษ ญี่ปุ่น เกาหลี สเปน ฝรั่งเศส เยอรมัน อิตาลี รัสเซีย โปรตุเกส และโปแลนด์ จ่ายครั้งเดียว ใช้ได้สูงสุด 5 อุปกรณ์ ไม่ต้องมีบัญชี ไม่มีค่าสมาชิก การซื้อช่วยให้ Lumtub อยู่ต่อไปได้",
-  "Fairly close": "ค่อนข้างใกล้"
+  "Fairly close": "ค่อนข้างใกล้",
+  "Pause all": "หยุดทั้งหมดชั่วคราว",
+  "Resume all": "ดำเนินการต่อทั้งหมด",
+  "Quality on mobile data": "คุณภาพเมื่อใช้เน็ตมือถือ",
+  "Same as on Wi-Fi": "เหมือนกับเมื่อใช้ Wi-Fi",
+  "Double tap the left or right of the video": "แตะสองครั้งที่ด้านซ้ายหรือขวาของวิดีโอ"
 }

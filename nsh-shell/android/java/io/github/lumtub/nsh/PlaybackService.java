@@ -28,7 +28,10 @@ import java.util.List;
  * ext/lumtub-native/src/android_media.rs hears.
  */
 public final class PlaybackService extends Service {
-    /** The broadcast of a button: extra {@code button} (play, pause, stop, next, previous) or {@code seek} (ms). */
+    /**
+     * The broadcast of a button: extra {@code button} (play, pause, stop, next, previous, or what {@link SoundFocus}
+     * tells: taken, interrupted, over, unplugged) or {@code seek} (ms).
+     */
     public static final String BUTTON = "io.github.lumtub.nsh.BUTTON";
 
     private static final String CHANNEL = "playback";
@@ -44,6 +47,7 @@ public final class PlaybackService extends Service {
         boolean previous;
         long position;
         long duration;
+        float speed = 1f;
 
         State copy() {
             State s = new State();
@@ -54,6 +58,7 @@ public final class PlaybackService extends Service {
             s.previous = previous;
             s.position = position;
             s.duration = duration;
+            s.speed = speed;
             return s;
         }
     }
@@ -70,7 +75,7 @@ public final class PlaybackService extends Service {
 
     /**
      * Shows the video playing: {@code status} is playing, paused or stopped (the player is gone); {@code position} and
-     * {@code duration} in ms. Any thread.
+     * {@code duration} in ms, {@code speed} the one chosen. Any thread.
      */
     public static void update(
             Context context,
@@ -80,7 +85,8 @@ public final class PlaybackService extends Service {
             boolean next,
             boolean previous,
             long position,
-            long duration) {
+            long duration,
+            float speed) {
         Context app = context.getApplicationContext();
         main.post(() -> {
             State before = state;
@@ -92,6 +98,7 @@ public final class PlaybackService extends Service {
             now.previous = previous;
             now.position = position;
             now.duration = duration;
+            now.speed = speed;
             apply(app, before, now);
         });
     }
@@ -109,6 +116,7 @@ public final class PlaybackService extends Service {
 
     private static void apply(Context app, State before, State now) {
         state = now;
+        SoundFocus.follow(app, before.status, now.status);
         MediaSession session = sessionFor(app);
         if (now.status.equals("stopped")) {
             session.setActive(false);
@@ -149,12 +157,12 @@ public final class PlaybackService extends Service {
     }
 
     @SuppressWarnings("deprecation")
-    private static void stopForegroundLegacy(Service service) {
+    static void stopForegroundLegacy(Service service) {
         service.stopForeground(true);
     }
 
     /** Tells the player of {@code button}, or of a seek to {@code seek} ms when it is null, as a broadcast to the app alone. */
-    private static void tell(Context context, String button, long seek) {
+    static void tell(Context context, String button, long seek) {
         Intent intent = new Intent(BUTTON).setPackage(context.getPackageName());
         if (button != null) intent.putExtra("button", button);
         else intent.putExtra("seek", Math.max(0, seek));
@@ -211,7 +219,7 @@ public final class PlaybackService extends Service {
     }
 
     /** Brings the app's task forward, as its launcher icon does. */
-    private static PendingIntent openApp(Context context) {
+    static PendingIntent openApp(Context context) {
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (open == null) open = new Intent().setPackage(context.getPackageName());
         open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -234,7 +242,7 @@ public final class PlaybackService extends Service {
                 .setState(
                         playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                         state.position,
-                        playing ? 1f : 0f)
+                        playing ? state.speed : 0f)
                 .build();
     }
 

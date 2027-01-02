@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "सन्देश पार हुँदै गर्दा फेरि भनियो भने त्यो पहिलोमै गनिन्छ, जस्तै “राम्रो ×3”",
   "Width of the side column": "छेउको स्तम्भको चौडाइ",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "चिनियाँ, अङ्ग्रेजी, जापानी, कोरियाली, स्पेनिस, फ्रेन्च, जर्मन, इटालियन, रुसी, पोर्चुगिज र पोलिस। एक पटकको भुक्तानी, अधिकतम 5 डिभाइस, खाता छैन, सदस्यता छैन। यो किन्दा Lumtub जीवित रहन्छ।",
-  "Fairly close": "केही नजिक"
+  "Fairly close": "केही नजिक",
+  "Pause all": "सबै पज गर्नुहोस्",
+  "Resume all": "सबै पुनः सुरु गर्नुहोस्",
+  "Quality on mobile data": "मोबाइल डेटामा गुणस्तर",
+  "Same as on Wi-Fi": "Wi-Fi मा जस्तै",
+  "Double tap the left or right of the video": "भिडियोको बायाँ वा दायाँ दुई पटक ट्याप गर्नुहोस्"
 }

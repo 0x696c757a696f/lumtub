@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Հաղորդագրությունը, որը կրկնվում է, մինչ այն դեռ անցնում է, հաշվվում է առաջինի վրա, օրինակ՝ «լավն է ×3»",
   "Width of the side column": "Կողային սյունակի լայնությունը",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Չինարեն, անգլերեն, ճապոներեն, կորեերեն, իսպաներեն, ֆրանսերեն, գերմաներեն, իտալերեն, ռուսերեն, պորտուգալերեն և լեհերեն։ Մեկ վճարում, առավելագույնը 5 սարք, առանց հաշվի, առանց բաժանորդագրության։ Ձեր գնումը պահում է Lumtub-ը կենդանի։",
-  "Fairly close": "Բավականին մոտ"
+  "Fairly close": "Բավականին մոտ",
+  "Pause all": "Դադարեցնել բոլորը",
+  "Resume all": "Շարունակել բոլորը",
+  "Quality on mobile data": "Որակը բջջային ինտերնետով",
+  "Same as on Wi-Fi": "Նույնը, ինչ Wi-Fi-ով",
+  "Double tap the left or right of the video": "Կրկնակի հպեք տեսանյութի ձախ կամ աջ կողմին"
 }

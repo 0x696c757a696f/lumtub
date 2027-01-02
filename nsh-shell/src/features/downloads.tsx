@@ -159,6 +159,17 @@ export function DownloadsPage(props: {onOpen: (video: VideoSummary) => void}) {
     watchDownloads();
     list.set(Downloads.list());
   };
+  // A recording is left alone: a pause would end it.
+  const moving = () =>
+    list().items.filter(
+      i => !i.live && (i.status === 'queued' || i.status === 'downloading'),
+    ).length;
+  const resting = () => list().items.filter(i => i.status === 'paused').length;
+  const actAll = (pause: boolean) => {
+    Downloads.pauseAll(pause);
+    watchDownloads();
+    list.set(Downloads.list());
+  };
   const drop = async (item: DownloadItem) => {
     const answer = await AlertDialog.show({
       title: tr('Delete this download?'),
@@ -193,6 +204,22 @@ export function DownloadsPage(props: {onOpen: (video: VideoSummary) => void}) {
             list().concurrent,
           )}
         />
+        <If when={moving() > 1}>
+          <Button
+            label={tr('Pause all')}
+            icon="pauseFill"
+            variant="secondary"
+            onPress={() => actAll(true)}
+          />
+        </If>
+        <If when={moving() === 0 && resting() > 1}>
+          <Button
+            label={tr('Resume all')}
+            icon="playFill"
+            variant="secondary"
+            onPress={() => actAll(false)}
+          />
+        </If>
         <If when={!touchFirst}>
           <Button
             label={tr('Change location')}

@@ -26,6 +26,7 @@ pub mod pot;
 #[cfg(unix)]
 pub mod python;
 pub mod quick;
+pub mod shared_link;
 pub mod stream_config;
 pub mod subscription_import;
 pub mod subtitle_language;

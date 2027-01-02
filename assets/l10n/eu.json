@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Mezu bat pantaila zeharkatzen ari den bitartean berriro esaten bada, lehenengoan zenbatzen da, adibidez «ederra ×3»",
   "Width of the side column": "Alboko zutabearen zabalera",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Txinera, ingelesa, japoniera, koreera, gaztelania, frantsesa, alemana, italiera, errusiera, portugesa eta poloniera. Ordainketa bakarra, 5 gailutan gehienez, konturik gabe, harpidetzarik gabe. Erosteak Lumtub bizirik mantentzen du.",
-  "Fairly close": "Nahiko gertu"
+  "Fairly close": "Nahiko gertu",
+  "Pause all": "Pausatu guztiak",
+  "Resume all": "Jarraitu guztiak",
+  "Quality on mobile data": "Kalitatea datu mugikorrekin",
+  "Same as on Wi-Fi": "Wi-Fiarekin bezala",
+  "Double tap the left or right of the video": "Ukitu bi aldiz bideoaren ezkerra edo eskuina"
 }

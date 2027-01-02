@@ -1,18 +1,14 @@
 import {VideoWindow} from 'lumtub-native';
+import {cleanup, computed, effect, type Size, Text, untracked, View} from 'nsh';
 import {
-  type Bounds,
-  cleanup,
-  computed,
-  effect,
-  type Size,
-  Text,
-  untracked,
-  View,
-} from 'nsh';
-import {displays, type WindowPlacement, type WindowRef} from 'nsh/desktop';
+  Application,
+  displays,
+  type WindowPlacement,
+  type WindowRef,
+} from 'nsh/desktop';
 import {keepAboveOnKde} from '../app/keep-above';
 import {tr} from '../app/l10n';
-import {longSeekSeconds} from '../app/preferences';
+import {keptPipPlace, longSeekSeconds, usePipPlace} from '../app/preferences';
 import {Button, moving, space, tint, type, VideoSeekBar} from '../ui';
 
 /** The picture's short side in picture in picture, and how far from the
@@ -29,9 +25,6 @@ const WINDOW_MIN_SIZE = {width: 480, height: 360};
 const RESIZE_CORNER = 18;
 /** The buttons' backing, 70 % black. */
 const BACKING = () => tint('video', 0.7);
-
-/** Where picture in picture was last left, so it opens there next time. */
-let lastPip: Bounds | undefined;
 
 /** The window's ratio for a video [aspect] (width over height): 16:9 when
  * unknown, and never extreme (`pipAspectOf`). */
@@ -73,6 +66,7 @@ export function usePipWindow(
       const state = win.state();
       if (state && state.mode !== 'normal') win.setMode('normal');
       const a = pipAspectOf(aspect());
+      const lastPip = keptPipPlace();
       const size = lastPip
         ? {width: lastPip.size.width, height: lastPip.size.width / a}
         : sizeFor(a, PIP_SIDE);
@@ -103,8 +97,14 @@ export function usePipWindow(
         : {x: right - PIP_MARGIN, y: bottom - PIP_MARGIN};
       win.setBounds({origin, size});
     });
+    // Kept as it closes, so it opens there next time, after a restart too.
+    const remember = () => {
+      const left = untracked(win.state)?.bounds;
+      return left && usePipPlace(left);
+    };
+    cleanup(Application.on('quit', remember));
     cleanup(() => {
-      lastPip = win.state()?.bounds ?? lastPip;
+      void remember();
       keepAboveOnKde(untracked(pinned));
       win.set({
         level: untracked(pinned) ? 'floating' : 'normal',

@@ -14,13 +14,16 @@ pub const HWDEC_CODECS: &str = "h264,vc1,hevc,vp8,vp9,av1,prores,ffv1";
 /// How far ahead libmpv reads and how much of what was played it keeps, for
 /// the chosen [seconds] and [mib]. [light] is low resource use first; [background] a
 /// phone or tablet with the app away. Without `demuxer-donate-buffer=no`
-/// libmpv lends the back cache whatever the forward one leaves unused.
+/// libmpv lends the back cache whatever the forward one leaves unused. With
+/// a full cache it reads on only once half of [seconds] is left
+/// (`demuxer-hysteresis-secs`): in between the network, its radio and the
+/// thread that reads rest, where they would work all the time for a little.
 pub fn cache_options(
     seconds: u32,
     mib: u32,
     light: bool,
     background: bool,
-) -> [(&'static str, String); 4] {
+) -> [(&'static str, String); 5] {
     let seconds = if light || background {
         seconds.min(30)
     } else {
@@ -45,6 +48,7 @@ pub fn cache_options(
         ("demuxer-max-bytes", format!("{ahead}MiB")),
         ("demuxer-max-back-bytes", format!("{back}MiB")),
         ("demuxer-donate-buffer", "no".to_owned()),
+        ("demuxer-hysteresis-secs", (seconds / 2).to_string()),
     ]
 }
 
@@ -85,6 +89,15 @@ pub fn hwdec_codecs(software: &[&str]) -> String {
         .filter(|codec| !software.contains(codec))
         .collect::<Vec<_>>()
         .join(",")
+}
+
+/// How many frames FFmpeg decodes at once on the graphics card, for the
+/// decoders [hwdec] names; none keeps libmpv's 4. Each holds a picture of
+/// its own, 12 MB at 4K and 25 MB in 10 bit, and gains nothing where only
+/// one may work at a time ([apart]: Direct3D 11, VideoToolbox; FFmpeg's
+/// `HWACCEL_CAP_ASYNC_SAFE` names the others, VA-API and Vulkan).
+pub fn hwdec_threads(hwdec: &str, apart: bool) -> Option<&'static str> {
+    (apart && !hwdec.starts_with("vulkan")).then_some("1")
 }
 
 /// Where the PipeWire server's socket would be, from the environment
@@ -162,19 +175,19 @@ mod tests {
     fn the_cache_shrinks_for_low_resource_use_and_the_background() {
         assert_eq!(
             values(cache_options(60, 100, false, false)),
-            ["60", "100MiB", "25MiB", "no"]
+            ["60", "100MiB", "25MiB", "no", "30"]
         );
         assert_eq!(
             values(cache_options(60, 400, false, false)),
-            ["60", "400MiB", "50MiB", "no"]
+            ["60", "400MiB", "50MiB", "no", "30"]
         );
         assert_eq!(
             values(cache_options(60, 100, true, false)),
-            ["30", "64MiB", "16MiB", "no"]
+            ["30", "64MiB", "16MiB", "no", "15"]
         );
         assert_eq!(
             values(cache_options(60, 100, false, true)),
-            ["30", "24MiB", "4MiB", "no"]
+            ["30", "24MiB", "4MiB", "no", "15"]
         );
     }
 
@@ -195,6 +208,9 @@ mod tests {
         assert_eq!(film_grain(true, false, true), "auto");
         assert_eq!(hwdec_codecs(&["av1"]), "h264,vc1,hevc,vp8,vp9,prores,ffv1");
         assert_eq!(hwdec_codecs(&[]), HWDEC_CODECS);
+        assert_eq!(hwdec_threads("auto-safe", true), Some("1"));
+        assert_eq!(hwdec_threads("vulkan-copy", true), None);
+        assert_eq!(hwdec_threads("auto-safe", false), None);
     }
 
     #[test]

@@ -90,6 +90,10 @@ git -C "$src" apply --ignore-whitespace "$here/ci/nsh-android-legacy-storage.pat
 # Android's own loaders hand the download to it
 # (ci/nsh-picture-transport.patch).
 git -C "$src" apply --ignore-whitespace "$here/ci/nsh-picture-transport.patch"
+# Android: the pictures of a page that stays covered by another are let go,
+# so their memory goes to those in sight; they come back with the page
+# (ci/nsh-android-covered-images.patch).
+git -C "$src" apply --ignore-whitespace "$here/ci/nsh-android-covered-images.patch"
 # Android: a TV remote's channel keys reach the app as "PageUp" and
 # "PageDown" (ci/nsh-android-channel-keys.patch), and a macOS menu can
 # hold "Bring All to Front" (ci/nsh-macos-bring-to-front.patch); NSH puts

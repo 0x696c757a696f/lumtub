@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Wird eine Nachricht erneut gesendet, während sie noch vorbeizieht, wird sie bei der ersten mitgezählt, z. B. „toll ×3“",
   "Width of the side column": "Breite der Seitenspalte",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chinesisch, Englisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, Russisch, Portugiesisch und Polnisch. Eine Zahlung, bis zu 5 Geräte, kein Konto, kein Abo. Mit deinem Kauf lebt Lumtub weiter.",
-  "Fairly close": "Ziemlich nah"
+  "Fairly close": "Ziemlich nah",
+  "Pause all": "Alle pausieren",
+  "Resume all": "Alle fortsetzen",
+  "Quality on mobile data": "Qualität bei mobilen Daten",
+  "Same as on Wi-Fi": "Wie im WLAN",
+  "Double tap the left or right of the video": "Links oder rechts doppelt auf das Video tippen"
 }

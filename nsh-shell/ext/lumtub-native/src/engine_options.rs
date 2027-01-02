@@ -25,6 +25,10 @@ pub(crate) fn options(chosen: &Settings) -> Vec<(String, String)> {
         let software = crate::formats::software_codecs();
         out.push(("hwdec-codecs", engine::hwdec_codecs(&software)));
     }
+    let apart = cfg!(any(windows, target_os = "macos", target_os = "ios"));
+    if let Some(threads) = engine::hwdec_threads(chosen.hwdec, apart) {
+        out.push(("hwdec-threads", threads.into()));
+    }
     #[cfg(target_os = "linux")]
     {
         let var = |name: &str| std::env::var(name).ok();
@@ -49,7 +53,7 @@ pub(crate) fn options(chosen: &Settings) -> Vec<(String, String)> {
 
 /// lumtub-player's cache sizes; a device with little memory keeps only a
 /// quarter of its smaller cache of what was played.
-fn cache(chosen: &Settings, light: bool, away: bool) -> [(&'static str, String); 4] {
+fn cache(chosen: &Settings, light: bool, away: bool) -> [(&'static str, String); 5] {
     let mut out = engine::cache_options(chosen.cache_seconds, chosen.cache_mib, light, away);
     if lumtub_platform::memory::low() && !light && !away {
         let back = (chosen.cache_mib / 4).clamp(8, 50);

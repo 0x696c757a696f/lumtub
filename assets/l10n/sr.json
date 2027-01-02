@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Порука послата поново док још прелази преко екрана броји се уз прву, нпр. „супер ×3“",
   "Width of the side column": "Ширина бочне колоне",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Кинески, енглески, јапански, корејски, шпански, француски, немачки, италијански, руски, португалски и пољски. Једно плаћање, до 5 уређаја, без налога, без претплате. Куповина одржава Lumtub у животу.",
-  "Fairly close": "Прилично блиско"
+  "Fairly close": "Прилично блиско",
+  "Pause all": "Паузирај све",
+  "Resume all": "Настави све",
+  "Quality on mobile data": "Квалитет на мобилним подацима",
+  "Same as on Wi-Fi": "Исто као на Wi-Fi-ју",
+  "Double tap the left or right of the video": "Двапут додирни леву или десну страну видеа"
 }

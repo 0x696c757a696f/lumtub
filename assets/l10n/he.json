@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "הודעה שנשלחת שוב בזמן שהיא חוצה את המסך נספרת על הראשונה, למשל ״יפה ×3״",
   "Width of the side column": "רוחב עמודת הצד",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "סינית, אנגלית, יפנית, קוריאנית, ספרדית, צרפתית, גרמנית, איטלקית, רוסית, פורטוגזית ופולנית. תשלום אחד, עד 5 מכשירים, בלי חשבון, בלי מנוי. הרכישה שומרת על Lumtub בחיים.",
-  "Fairly close": "די קרוב"
+  "Fairly close": "די קרוב",
+  "Pause all": "השהיית הכול",
+  "Resume all": "המשך הכול",
+  "Quality on mobile data": "איכות בנתונים סלולריים",
+  "Same as on Wi-Fi": "כמו ב-Wi-Fi",
+  "Double tap the left or right of the video": "הקשה כפולה בצד שמאל או ימין של הסרטון"
 }

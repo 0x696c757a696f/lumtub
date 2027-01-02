@@ -24,6 +24,9 @@ enum Step {
 pub(crate) struct Parking {
     since: Option<Instant>,
     parked: bool,
+    /// The small cache is kept for a computer short of memory.
+    #[cfg(any(windows, target_os = "linux"))]
+    short: bool,
 }
 
 impl Parking {
@@ -34,6 +37,17 @@ impl Parking {
             Step::Stay => {}
             Step::Park => park(mpv),
             Step::Return => crate::engine_options::background(mpv, false),
+        }
+        #[cfg(any(windows, target_os = "linux"))]
+        if !self.parked {
+            let short = crate::memory_pressure::short();
+            if short != self.short {
+                self.short = short;
+                crate::engine_options::background(mpv, short);
+            }
+        } else {
+            // Its return brings the full cache: looked at anew then.
+            self.short = false;
         }
     }
 

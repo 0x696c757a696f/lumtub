@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "En besked, der skrives igen, mens den flyver forbi, tælles med på den første, f.eks. »fedt ×3«",
   "Width of the side column": "Bredde på sidekolonnen",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kinesisk, engelsk, japansk, koreansk, spansk, fransk, tysk, italiensk, russisk, portugisisk og polsk. Én betaling, op til 5 enheder, ingen konto, intet abonnement. Dit køb holder Lumtub i live.",
-  "Fairly close": "Ret tæt på"
+  "Fairly close": "Ret tæt på",
+  "Pause all": "Sæt alle på pause",
+  "Resume all": "Fortsæt alle",
+  "Quality on mobile data": "Kvalitet på mobildata",
+  "Same as on Wi-Fi": "Samme som på Wi-Fi",
+  "Double tap the left or right of the video": "Tryk to gange til venstre eller højre på videoen"
 }

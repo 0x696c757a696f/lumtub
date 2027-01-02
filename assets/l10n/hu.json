@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ha egy üzenet átúszás közben újra elhangzik, az elsőnél számolódik, például „szuper ×3”",
   "Width of the side column": "Az oldalsó hasáb szélessége",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kínai, angol, japán, koreai, spanyol, francia, német, olasz, orosz, portugál és lengyel. Egyszeri fizetés, legfeljebb 5 eszköz, fiók és előfizetés nélkül. A megvásárlásával életben tartod a Lumtubot.",
-  "Fairly close": "Elég hasonló"
+  "Fairly close": "Elég hasonló",
+  "Pause all": "Összes szüneteltetése",
+  "Resume all": "Összes folytatása",
+  "Quality on mobile data": "Minőség mobiladat-kapcsolaton",
+  "Same as on Wi-Fi": "Ugyanaz, mint Wi-Fin",
+  "Double tap the left or right of the video": "Koppints duplán a videó bal vagy jobb oldalára"
 }

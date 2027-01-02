@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Sõnum, mida öeldakse uuesti selle ülelennu ajal, loetakse esimese juurde, näiteks „äge ×3“",
   "Width of the side column": "Külgveeru laius",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Hiina, inglise, jaapani, korea, hispaania, prantsuse, saksa, itaalia, vene, portugali ja poola keel. Üks makse, kuni 5 seadet, ilma konto ja tellimuseta. Ostmine hoiab Lumtubi elus.",
-  "Fairly close": "Üsna lähedal"
+  "Fairly close": "Üsna lähedal",
+  "Pause all": "Peata kõik",
+  "Resume all": "Jätka kõiki",
+  "Quality on mobile data": "Kvaliteet mobiilse andmeside korral",
+  "Same as on Wi-Fi": "Sama mis Wi-Fi korral",
+  "Double tap the left or right of the video": "Topeltpuuduta videot vasakult või paremalt"
 }

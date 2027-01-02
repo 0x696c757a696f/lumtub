@@ -240,6 +240,23 @@ pub(crate) fn audio_session() {
     });
 }
 
+/// Takes the sound again after a call, which switched the session off:
+/// libmpv only switches it on as it opens its output.
+#[cfg(target_os = "ios")]
+pub(crate) fn take_sound() {
+    let Some(cls) = class(c"AVAudioSession") else {
+        return;
+    };
+    // SAFETY: AVAudioSession's documented API; no error is asked for.
+    let ok: Bool = unsafe {
+        let session: Retained<AnyObject> = msg_send![cls, sharedInstance];
+        msg_send![&session, setActive: true, error: std::ptr::null_mut::<*mut AnyObject>()]
+    };
+    if !ok.as_bool() {
+        crate::app_info!("media controls: the sound could not be taken again");
+    }
+}
+
 /// Before a recording (`on`), asks for the microphone and moves the audio
 /// session to one that records; after, back to the one videos play in.
 /// Whether recording may start.
@@ -386,6 +403,8 @@ struct Now {
     stopped: bool,
     position: f64,
     duration: f64,
+    /// The speed chosen, which the system counts on with.
+    rate: f64,
 }
 
 /// Now Playing, its buttons and the layer's clock, for one player.
@@ -404,6 +423,7 @@ impl MediaControls {
         let controls = MediaControls {
             now: Arc::new(Mutex::new(Now {
                 stopped: true,
+                rate: 1.0,
                 ..Now::default()
             })),
             artwork: Arc::new(Mutex::new(None)),
@@ -571,7 +591,7 @@ fn publish(now: &Now, artwork: &Mutex<Option<MainObject>>) {
     {
         put(c"MPMediaItemPropertyPlaybackDuration", &duration);
     }
-    if let Some(rate) = number(if now.playing { 1.0 } else { 0.0 }) {
+    if let Some(rate) = number(if now.playing { now.rate } else { 0.0 }) {
         put(c"MPNowPlayingInfoPropertyPlaybackRate", &rate);
     }
     // MPNowPlayingInfoMediaType.video is 2.
@@ -709,10 +729,11 @@ impl Controls for MediaControls {
         });
     }
 
-    fn timeline(&self, position: f64, duration: f64) {
+    fn timeline(&self, position: f64, duration: f64, rate: f64) {
         self.change(|now| {
             now.position = position;
             now.duration = duration;
+            now.rate = rate;
         });
         self.clock.set(Some(position), Some(duration), None);
         invalidate(&self.clock);

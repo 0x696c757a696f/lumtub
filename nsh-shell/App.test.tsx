@@ -3356,6 +3356,87 @@ test('a finished download plays when pressed, a waiting one does not', async () 
   await app.waitFor('id:picture');
 });
 
+for (const [status, label, pause] of [
+  ['queued', 'Pause all', true],
+  ['paused', 'Resume all', false],
+] as const) {
+  test(`several downloads that are ${status} have a button for all of them`, async () => {
+    const asked: unknown[] = [];
+    const items = ['One', 'Two'].map((title, at) => ({
+      ...DOWNLOAD,
+      id: `aqz-KE-bpK${at}`,
+      title,
+      status,
+    }));
+    const app = await open('./App.tsx', {
+      ...desktop,
+      modules: {
+        'lumtub-native': {
+          'Downloads.list': {directory: '/videos', concurrent: 2, items},
+          'Downloads.pauseAll': (on: unknown) => {
+            asked.push(on);
+            return true;
+          },
+        },
+      },
+    });
+    await app.press('role:tab[Downloads]');
+    await app.press(`role:button[${label}]`);
+    await app.waitUntil(() => asked.length === 1);
+    expect(asked).toEqual([pause]);
+  });
+}
+
+test('a video opened where it stopped offers its start', async () => {
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([{video: keptVideo, at: Date.now()}]),
+      looks: JSON.stringify({layout: 'text'}),
+      preferences: JSON.stringify(HOME_ROWS),
+      progress: JSON.stringify([[keptVideo.id, [300, 1000]]]),
+    },
+    modules: {
+      'lumtub-native': {'YouTube.resolve': async () => ({...SAVED, source: 1})},
+    },
+  });
+  await app.press('role:tab[History]');
+  await app.press('text:Kept video >> nth=0');
+  const player = 'label:Kept video >> nth=0';
+  await app.waitFor('id:picture');
+  await app.nativeEvent(player, 'state', {state: 'playing'});
+  await app.waitFor('text:Resume from 5:00');
+  await app.press('role:button[From the start]');
+  await app.waitUntil(() => !app.shows('text:Resume from 5:00'));
+});
+
+test('on a phone mobile data has a quality of its own', async () => {
+  const app = await open('./App.tsx', {
+    platform: 'android',
+    width: 393,
+    height: 852,
+  });
+  await app.press('label:Settings');
+  await app.press('text:Quality & decoding');
+  await app.waitFor('text:Same as on Wi-Fi');
+  await choose(app, 'Quality on mobile data', '480P');
+  await app.waitFor('text:Current: 480P');
+  expect(JSON.parse(app.storage().preferences ?? '{}').meteredQuality).toBe(
+    480,
+  );
+});
+
+test('words another app shares are searched for', async () => {
+  const shared = {video: '', seconds: 0, words: 'baroque organ'};
+  const app = await open('./App.tsx', {
+    platform: 'android',
+    width: 393,
+    height: 852,
+    modules: {'lumtub-native': {'Phone.takeShared': shared}},
+  });
+  await app.waitUntil(() => app.texts().some(t => t.includes('baroque organ')));
+});
+
 test('a running download is read again without building its buttons anew', async () => {
   const app = await downloadsPage(
     [{...DOWNLOAD, status: 'downloading', downloaded: 1, total: 2}],

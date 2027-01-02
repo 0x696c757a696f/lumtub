@@ -2,4 +2,6 @@
 <resources>
     <string name="lumtub_playback_channel">再生</string>
     <string name="lumtub_sign_in_waiting">Google ログインを待っています</string>
+    <string name="lumtub_downloads_channel">ダウンロード</string>
+    <string name="lumtub_downloading">ダウンロード中…</string>
 </resources>

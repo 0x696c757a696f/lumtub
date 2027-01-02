@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::os::raw::c_char;
 
+use crate::ago::{ago, was_streamed};
 use crate::innertube::{at, days_from_civil, members_only, month_named, seconds};
 use lumtub_ffi::{give_json, outside};
 
@@ -29,37 +30,6 @@ fn get_text(node: Option<&Value>) -> Option<String> {
 /// The first of [keys] of [node] that has text.
 fn text_of(node: &Value, keys: &[&str]) -> Option<String> {
     keys.iter().find_map(|key| get_text(node.get(*key)))
-}
-
-/// How long ago YouTube's English time text says, in seconds: "3 days
-/// ago", "Streamed 2 weeks ago", "1.2M views • 15 years ago", and the
-/// short form beside a video's related ones, "5mo ago", "2y ago".
-pub fn ago(text: &str) -> Option<u64> {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    let at = words.iter().position(|w| w.eq_ignore_ascii_case("ago"))?;
-    let last = words.get(at.checked_sub(1)?)?;
-    let digits = last.bytes().take_while(u8::is_ascii_digit).count();
-    let (number, unit) = if digits == 0 {
-        (*words.get(at.checked_sub(2)?)?, *last)
-    } else {
-        last.split_at(digits)
-    };
-    let n: u64 = number.parse().ok()?;
-    let unit = unit.to_ascii_lowercase();
-    let unit = unit.trim_end_matches('.');
-    let seconds = unit == "s";
-    let unit = match unit.trim_end_matches('s') {
-        _ if seconds => 1,
-        "second" | "sec" => 1,
-        "minute" | "min" | "m" => 60,
-        "hour" | "hr" | "h" => 3_600,
-        "day" | "d" => 86_400,
-        "week" | "wk" | "w" => 7 * 86_400,
-        "month" | "mo" => 30 * 86_400,
-        "year" | "yr" | "y" => 365 * 86_400,
-        _ => return None,
-    };
-    n.checked_mul(unit)
 }
 
 /// How many days before [today] (days since 1970) the English day [label] of
@@ -292,7 +262,7 @@ fn video(renderer: &Value) -> Option<Value> {
     });
     let live_status = if scheduled.is_some() {
         Some("is_upcoming")
-    } else if time_text.to_lowercase().contains("streamed") {
+    } else if was_streamed(&time_text) {
         Some("was_live")
     } else if overlay_style == Some("LIVE") || badges.contains(&"BADGE_STYLE_TYPE_LIVE_NOW") {
         Some("is_live")
@@ -315,8 +285,7 @@ fn video(renderer: &Value) -> Option<Value> {
     } else {
         ago(&time_text).and_then(|seconds| now.checked_sub(seconds))
     };
-    // How long ago in the words of another language than English, which
-    // are not read: kept as written (not yt-dlp's).
+    // An age no language here reads is kept as written (not yt-dlp's).
     let age = text_of(renderer, &["publishedTimeText"])
         .map(|text| text.trim().to_owned())
         .filter(|text| !live && published.is_none() && !text.is_empty());
@@ -1418,42 +1387,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_age_in_another_language_s_words_is_kept_as_written() {
-        let renderer = |age: &str| {
-            json!({
+    fn an_age_is_read_in_any_language_and_else_kept_as_written() {
+        let read = |age: &str| {
+            video(&json!({
                 "videoId": "aaaaaaaaaaa",
                 "title": {"runs": [{"text": "A video"}]},
                 "publishedTimeText": {"simpleText": age}
-            })
+            }))
+            .unwrap()
         };
-        let chinese = video(&renderer("2年前")).unwrap();
-        assert_eq!(chinese["age"], "2年前");
-        assert!(chinese.get("timestamp").is_none());
-        let english = video(&renderer("2 years ago")).unwrap();
-        assert!(english.get("age").is_none());
-        assert!(english["timestamp"].is_number());
-    }
-
-    #[test]
-    fn reads_how_long_ago() {
-        assert_eq!(ago("3 days ago"), Some(3 * 86_400));
-        assert_eq!(ago("Streamed 2 weeks ago"), Some(14 * 86_400));
-        assert_eq!(ago("1.7B views • 15 years ago"), Some(15 * 365 * 86_400));
-        assert_eq!(ago("1 hour ago"), Some(3_600));
-        assert_eq!(ago("Premiered Jan 3, 2020"), None);
-        assert_eq!(ago("ago"), None);
-        // The short form of a video's related ones.
-        assert_eq!(ago("5mo ago"), Some(5 * 30 * 86_400));
-        assert_eq!(ago("2y ago"), Some(2 * 365 * 86_400));
-        assert_eq!(ago("Streamed 3h ago"), Some(3 * 3_600));
-        assert_eq!(ago("6d ago"), Some(6 * 86_400));
-        assert_eq!(ago("2w ago"), Some(14 * 86_400));
-        assert_eq!(ago("10min ago"), Some(600));
-        assert_eq!(ago("30s ago"), Some(30));
-        assert_eq!(ago("3 hr. ago"), Some(3 * 3_600));
-        assert_eq!(ago("5x ago"), None);
-        assert_eq!(ago("mo ago"), None);
-        assert_eq!(ago("5 ago"), None);
+        for age in ["2 years ago", "2年前", "il y a 2 ans"] {
+            let video = read(age);
+            assert!(video.get("age").is_none(), "{age}");
+            assert!(video["timestamp"].is_number(), "{age}");
+            assert!(video.get("live_status").is_none(), "{age}");
+        }
+        assert_eq!(read("Diffusé il y a 2 ans")["live_status"], "was_live");
+        let unread = read("once upon a time");
+        assert_eq!(unread["age"], "once upon a time");
+        assert!(unread.get("timestamp").is_none());
     }
 
     #[test]

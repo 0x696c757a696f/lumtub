@@ -26,6 +26,13 @@ const SOON: Duration = Duration::from_millis(500);
 /// (`exploreBudget`, `exploreEmptyBudget`).
 pub(crate) const BUDGET: Duration = Duration::from_secs(15);
 pub(crate) const EMPTY_BUDGET: Duration = Duration::from_secs(40);
+/// The videos let in by their texts alone that show together behind those
+/// heard, and how long they wait where none is heard (`heldUpTo`).
+const HELD_MOST: usize = 12;
+const HELD_FOR: Duration = Duration::from_secs(2);
+/// A round that ran out of time with at least this many found goes on when
+/// scrolled; with fewer, only Keep looking does.
+pub(crate) const GOES_ON: usize = 3;
 /// The most lists whose untold videos are kept, the oldest out first.
 const LISTS_MOST: usize = 4;
 /// What a continuation that names a list kept here starts with.
@@ -110,12 +117,19 @@ pub(crate) struct Listening {
     /// Asked about now, by place.
     asked: BTreeMap<usize, VideoSummary>,
     running: JoinSet<(usize, Checked)>,
+    /// Let in by their texts, waiting behind those heard.
+    held: BTreeMap<usize, VideoSummary>,
     places: usize,
     seen: HashSet<String>,
     few: Option<FewPerChannel>,
     /// The stage of the load its videos are from.
     pub stage: usize,
     pub heard: Heard,
+    /// How many videos each answer told, for the log: "captions fr" 12. At
+    /// most one entry for a language and source.
+    pub told: BTreeMap<String, usize>,
+    /// Videos asked about since a page last said how many.
+    pub checked: usize,
     /// How long the check `heard` counts took.
     pub took: Duration,
     /// What the round found so far, and how long it took.
@@ -134,7 +148,7 @@ impl Listening {
 
     /// Whether every video was told.
     pub(crate) fn done(&self) -> bool {
-        self.waiting.is_empty() && self.asked.is_empty()
+        self.waiting.is_empty() && self.asked.is_empty() && self.held.is_empty()
     }
 
     /// Adds what a search of `stage` found, to be told in this order,
@@ -143,6 +157,7 @@ impl Listening {
         if stage != self.stage {
             self.stage = stage;
             self.heard = Heard::default();
+            self.told.clear();
             self.took = Duration::ZERO;
         }
         for video in videos {
@@ -205,9 +220,12 @@ impl Listening {
 
     /// The next videos told to be kept, in their order: what `ask` told by
     /// the time the first of them waited [SOON], as many as the round still
-    /// takes. None when the videos or the time ran out or another list was
-    /// opened. `listed` decides on a video that is not answered. One `ask`
-    /// a video, [PARALLEL] at once; a slow one holds back no other.
+    /// takes. Those told by their texts alone come behind, once
+    /// [HELD_MOST] are together, the videos or the time end or none was
+    /// heard for [HELD_FOR]. None when the videos or the time ran out or
+    /// another list was opened. `listed` decides on a video that is not
+    /// answered. One `ask` a video, [PARALLEL] at once; a slow one holds
+    /// back no other.
     pub(crate) async fn hear<F>(
         &mut self,
         turn: Turn,
@@ -221,7 +239,7 @@ impl Listening {
         let end = started + self.left();
         let wanted = ROUND.saturating_sub(self.found).max(1);
         let mut kept: BTreeMap<usize, VideoSummary> = BTreeMap::new();
-        while kept.len() < wanted && !turn.over() {
+        while kept.len() < wanted && self.held.len() < HELD_MOST && !turn.over() {
             while self.asked.len() < PARALLEL
                 && let Some((at, video)) = self.waiting.pop_front()
             {
@@ -232,10 +250,10 @@ impl Listening {
                 self.running.spawn(async move { (at, answer.await) });
                 self.asked.insert(at, video);
             }
-            let until = if kept.is_empty() {
-                end
-            } else {
-                end.min(started + SOON)
+            let until = match (kept.is_empty(), self.held.is_empty()) {
+                (true, true) => end,
+                (true, false) => end.min(started + HELD_FOR),
+                (false, _) => end.min(started + SOON),
             };
             let told = tokio::time::timeout_at(until.into(), self.running.join_next()).await;
             match told {
@@ -243,8 +261,14 @@ impl Listening {
                     let Some(video) = self.asked.remove(&at) else {
                         continue;
                     };
-                    if self.tally(checked, || listed(&video)) {
+                    let heard = checked.heard || video.kind != "video";
+                    if !self.tally(checked, || listed(&video)) {
+                        continue;
+                    }
+                    if heard {
                         kept.insert(at, video);
+                    } else {
+                        self.held.insert(at, video);
                     }
                 }
                 // A check that panicked leaves its video out.
@@ -257,7 +281,14 @@ impl Listening {
             }
         }
         self.spend(started.elapsed());
-        kept.into_values().collect()
+        let all_told = self.waiting.is_empty() && self.asked.is_empty();
+        let due = kept.is_empty() || all_told || self.late() || self.held.len() >= HELD_MOST;
+        let held = if due {
+            std::mem::take(&mut self.held)
+        } else {
+            BTreeMap::new()
+        };
+        kept.into_values().chain(held.into_values()).collect()
     }
 
     /// Counts an answer and says whether its video is kept.
@@ -267,6 +298,10 @@ impl Listening {
         } else {
             checked.kept
         };
+        if !checked.by.is_empty() {
+            *self.told.entry(checked.by).or_default() += 1;
+        }
+        self.checked += 1;
         self.heard.asked += 1;
         self.heard.kept += usize::from(kept);
         self.heard.heard += usize::from(checked.heard);
@@ -413,5 +448,61 @@ mod tests {
             .collect();
         assert!(take(on[0]).is_none());
         assert!(on[1..].iter().all(|name| take(*name).is_some()));
+    }
+
+    #[tokio::test]
+    async fn videos_told_by_their_texts_come_behind_those_heard() {
+        let _alone = ALONE.lock().await;
+        let turn = Turn::of(true);
+        // Every fourth is heard, the rest told by their texts.
+        let ask = |v: VideoSummary| async move {
+            let id: usize = v.id[1..].parse().expect("a number");
+            tokio::time::sleep(Duration::from_millis(2)).await;
+            Checked {
+                kept: true,
+                heard: id.is_multiple_of(4),
+                by: if id.is_multiple_of(4) {
+                    "audio fr"
+                } else {
+                    "text fr"
+                }
+                .into(),
+                ..Checked::default()
+            }
+        };
+        let text_told = |v: &VideoSummary| {
+            let id: usize = v.id[1..].parse().expect("a number");
+            !id.is_multiple_of(4)
+        };
+        let mut list = list(40);
+        let first = list.hear(turn, ask, |_| false).await;
+        assert!(first.len() >= HELD_MOST && !list.done());
+        assert!(first.is_sorted_by_key(text_told));
+        let mut all = first.len();
+        while !list.done() {
+            all += list.hear(turn, ask, |_| false).await.len();
+        }
+        assert_eq!(all, 40);
+        assert_eq!(list.checked, 40);
+        assert_eq!(list.told["audio fr"], 10);
+        assert_eq!(list.told["text fr"], 30);
+    }
+
+    #[tokio::test]
+    async fn texts_alone_do_not_wait_for_a_slow_answer() {
+        let _alone = ALONE.lock().await;
+        let turn = Turn::of(true);
+        let mut list = list(2);
+        let ask = |v: VideoSummary| async move {
+            let wait = if v.id == "v1" { 60_000 } else { 2 };
+            tokio::time::sleep(Duration::from_millis(wait)).await;
+            Checked {
+                kept: true,
+                ..Checked::default()
+            }
+        };
+        let started = Instant::now();
+        assert_eq!(ids(&list.hear(turn, ask, |_| false).await), ["v0"]);
+        assert!(started.elapsed() < HELD_FOR * 2);
     }
 }

@@ -2,9 +2,10 @@
 
 What the Language filter on the Explore page promises, and how it keeps
 that promise. Code: `nsh-shell/ext/lumtub-native/src/learning_level_language.rs`,
-`explore.rs` beside it, `crates/lumtub-discover/src/list_lookups.rs`,
+`explore.rs` and `explore_listening.rs` beside it, `player_for_list` in
+`youtube.rs`, `crates/lumtub-discover/src/list_lookups.rs`,
 `spoken_language` in `crates/lumtub-extractor/src/innertube.rs`. Tests: the
-`#[test]`s in `innertube.rs`, `list_lookups.rs` and `explore.rs`.
+`#[test]`s in those files.
 
 ## Promise
 
@@ -51,7 +52,8 @@ put into English. This is less sure than an answer, so such videos wait
 behind those confirmed.
 
 Videos confirmed by 1 or 2 are shown as they come; videos let in by 3
-wait behind them and are shown 12 at a time, or when the search ends.
+wait behind them and are shown 12 at a time, when the search or its time
+ends, or when none was heard for 2 s.
 
 Text is read by `title_language` in the Rust core: the script, then small
 words (`LATIN_WORDS`, which leave out words two languages share, such as
@@ -143,8 +145,12 @@ the same connection, `cristianismo` brought 1 Spanish video in 18 with
 `hl=en` and 16 with `hl=es`; `Christentum` 3 German in 6 with `hl=en`,
 14 in 16 with `hl=de`. `gl` changed little. Such a listing writes views
 and dates its own way: views are read with any thousands separator, and
-the exact count and publishing date of each kept video are taken from
-its `/player` answer (the date is kept with heard answers). If the
+"il y a 3 ans" or "3 päivää sitten" as the English would be
+(`crates/lumtub-extractor/src/ago.rs`, a table of every language this asks
+in, tested against what YouTube writes), so that the page shows its dates
+in the interface language. The exact count and publishing date of each
+kept video are taken from its `/player` answer where it has them (the
+date is kept with heard answers; only the website gives one). If the
 website listing fails, yt-dlp searches in English.
 
 It is also asked from the language's home country (`gl`) when no region
@@ -168,6 +174,31 @@ search is "local news" and YouTube goes by where the reader is. Local
 news is searched from that country (`gl`). The list of sub-categories
 does not change while Lumtub runs, as the interface language applies
 after a restart, so a chosen sub-category keeps its place.
+
+### Which are asked first
+
+Few videos can be asked about before the page's time is up, and even a
+search put into a language brings mostly others. So the likely ones are
+asked first (`likely_first`, `doubt` in `search_words.rs`): those of
+channels heard in the language, then those whose listed title and
+channel name both read as it, then the title alone, then titles that do
+not tell, then titles in other languages, and last those of channels
+heard in others. This only orders them: YouTube lists English videos
+with their titles put into the language asked in, and such a video is
+still left out by its audio. Where a mode goes by views, the searches'
+own order stands within each group; the most watched of all searches are
+mostly in other languages. Videos truly in the language among the first
+20 and 40 asked, by the titles their uploaders gave (2027-01-02, searches
+of six zones at once):
+
+| Language | most watched first | the searches' order | likely first |
+| --- | --- | --- | --- |
+| French | 1, 5 | 4, 12 | 11, 23 |
+| French | 0, 4 | 8, 16 | 13, 22 |
+| Italian | 1, 13 | 6, 15 | 12, 25 |
+| German | 7, 13 | 5, 11 | 16, 23 |
+
+What is shown stays in the order of the mode.
 
 ## Asking YouTube
 
@@ -209,8 +240,9 @@ after a restart, so a chosen sub-category keeps its place.
   YouTube answers most videos with `LOGIN_REQUIRED` "Sign in to confirm
   you're not a bot" (seen on 2026-11-14 for every app, on a home
   connection in Germany; with any visitor data every answer was `OK`).
-- Answers are cut down with `X-Goog-FieldMask`; if the mask loses the
-  video, whole answers are asked for.
+- Answers are cut down with `X-Goog-FieldMask` to a few kilobytes of a few
+  hundred; if the mask loses the video or is refused, whole answers are
+  asked for.
 - Explore's listing is already in the language picked, so its titles
   are shown as they are and `/player` is asked in English, for rule 3
   to compare. A caller whose listing is in English asks `/player` in the
@@ -238,7 +270,7 @@ each of its videos still has to be heard.
 
 Answers told by audio or captions are kept in memory and in
 `cache/heard_languages_2.json` (up to 20 000). Answers told by the video's
-texts are kept in `cache/text_languages.json` for the language they were
+texts are kept in `cache/heard_languages_text.json` for the language they were
 asked in, for a week, then asked again, as YouTube may have made captions
 by then. Answers that told nothing are kept in memory only, until Lumtub
 is closed (up to 5 000 unheard answers in all). Guesses from titles kept
@@ -253,7 +285,8 @@ by earlier versions in `heard_languages.json` are not read back.
 - After 240 videos with none kept (more after Keep looking), it stops
   and offers to look further.
 - Every check writes one log line:
-  `Language <name>: kept K of N videos in S s (V a second, first shown after F s), H told by audio or captions; <source language count>…`.
+  `Language <name>: kept K of N videos in S s, H told by audio or captions,
+  …; <source and language> <count>, …` (`captions fr 12, text en 3`).
   That line is the first thing to read when the filter misbehaves.
 
 ## Time limits
@@ -265,10 +298,20 @@ video in dozens, and each video read costs a lookup.
   not once a page of 20 is together.
 - One load looks for 15 s once it has found something, and for 40 s
   while it has found nothing. Then it stops: the videos found stay, the
-  check of further videos stops (no lookups go on unseen), and the page
-  says how few were found and how many were checked.
-- Scrolling does not go on from there; **Keep looking** does, from where
+  check of further videos stops (no lookups go on unseen).
+- With 3 or more found, scrolling down goes on from there, as on any
+  list. With fewer, the page says how many videos it asked about (not how
+  many the searches listed) and only **Keep looking** goes on, from where
   it stopped. Beside it, one chip per filter that is set takes that
   filter off, the narrowest first (quality, viewpoint, type, duration,
   period, sub-category, region) and the language last.
 - The log says `<list> stopped looking after its time with N found`.
+
+## News
+
+News is recent: until a time is picked, a search for news keeps to the
+last week, and news documentaries and investigations to the last year
+(`news_period` in `search_words.rs`, read from the zone's own words). The
+Upload date filter shows that period, and **Without This week** takes it
+off as it does any filter. In the mix of "All" each news search keeps to
+it by itself. Latest and live streams go by periods of their own.

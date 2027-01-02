@@ -636,7 +636,7 @@ pub(crate) fn month_named(word: &str) -> Option<u32> {
 /// as seconds since 1970; relative ones ("Streamed live 5 hours ago") as
 /// that long before [now].
 fn english_date(text: &str, now: u64) -> Option<u64> {
-    if let Some(ago) = crate::listing::ago(text) {
+    if let Some(ago) = crate::ago::ago(text) {
         return now.checked_sub(ago);
     }
     let words: Vec<&str> = text

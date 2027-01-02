@@ -21,7 +21,7 @@ use tokio::sync::Semaphore;
 use crate::learning_store::{read_object, write_atomic};
 use crate::search::{self, VideoSummary};
 use crate::subtitles::{Kind, Track, from_player};
-use crate::youtube::App;
+use crate::youtube::{App, Unanswered, player_for_list};
 
 /// Lookups running at once: phones, on mobile networks and shared
 /// addresses, ask half as many.
@@ -141,6 +141,8 @@ struct Cache {
     loaded: bool,
     /// Below zero: how often the other apps were asked and told nothing.
     others_told: i32,
+    /// The app asked first: the one that last told where another did not.
+    first: App,
     known: HashMap<String, Spoken>,
     order: VecDeque<String>,
     published: HashMap<String, i64>,
@@ -469,46 +471,51 @@ async fn spoken(id: &str, channel: &str) -> Option<Spoken> {
         }
     }
     let _turn = LOOKUPS.acquire().await.ok()?;
-    let player = crate::youtube::player_for_list(id).await;
-    // Not asked: the rest began while this lookup waited for its turn.
-    if player.is_none() && crate::list_lookups::resting() {
-        return None;
-    }
-    let mut read = player.as_ref().and_then(spoken_language);
-    let mut others = Vec::new();
-    // The other apps, when this one does not tell by captions or audio:
-    // YouTube gives them to one app and leaves them out for another.
-    if player.is_some() && !read.as_ref().is_some_and(told) && ask_others(&read) {
-        for app in [App::Tv, App::Web] {
-            let Some(answer) = crate::youtube::player_for_list_as(id, app).await else {
-                continue;
-            };
-            let next = spoken_language(&answer);
-            others.push(answer);
-            if next.as_ref().is_some_and(told) {
-                read = next;
-                cache().others_told = 0;
-                break;
+    let first = cache().first;
+    let mut read: Option<Read> = None;
+    let mut answers = Vec::new();
+    // Each app until one tells by captions or audio: YouTube gives them to
+    // one and leaves them out for another, and which one changes.
+    for app in App::from_first(first) {
+        if !answers.is_empty() && !ask_others(&read) {
+            break;
+        }
+        let answer = match player_for_list(id, app).await {
+            Ok(answer) => answer,
+            Err(Unanswered::Failed) => continue,
+            // What an app told before stands.
+            Err(Unanswered::Refused) if read.is_some() => break,
+            Err(Unanswered::Refused) => return None,
+        };
+        let next = spoken_language(&answer);
+        answers.push(answer);
+        if next.as_ref().is_some_and(told) {
+            read = next;
+            if app != first {
+                crate::app_info!(
+                    "Video languages: the {app:?} app tells by captions or audio where the {first:?} app does not; asking it first"
+                );
+                let mut cache = cache();
+                cache.first = app;
+                cache.others_told = 0;
             }
-            if read.is_some() && next.is_some() {
-                cache().others_told -= 1;
-            }
-            if next.as_ref().map(rank) > read.as_ref().map(rank) {
-                read = next;
-            }
+            break;
+        }
+        if read.is_some() && next.is_some() {
+            cache().others_told -= 1;
+        }
+        if next.as_ref().map(rank) > read.as_ref().map(rank) {
+            read = next;
         }
     }
     let mut cache = cache();
     answered(&mut cache, read.is_some());
-    let (player, read) = (player?, read?);
-    for answer in others.iter().chain([&player]) {
+    let read = read?;
+    for answer in answers.iter().rev() {
         cache.facts_of(id, answer);
     }
     // An app that lists none may only hold them back.
-    let tracks = std::iter::once(&player)
-        .chain(&others)
-        .map(own_tracks)
-        .find(|t| !t.is_empty());
+    let tracks = answers.iter().map(own_tracks).find(|t| !t.is_empty());
     keep_tracks(&mut cache, id, tracks.unwrap_or_default());
     let found = Spoken {
         language: match read.language {
@@ -564,6 +571,29 @@ pub(crate) struct Checked {
     pub by_channel: bool,
     /// Not told, as YouTube refuses and no video is asked about for now.
     pub unanswered: bool,
+    /// What told, and which language, for the log: "captions fr".
+    pub by: String,
+}
+
+/// The language at explore's `index` as the log names it.
+fn code_at(index: i64) -> String {
+    let language = u32::try_from(index)
+        .ok()
+        .and_then(lumtub_extractor::filter::language_at)
+        .filter(|l| *l != Language::Any);
+    language.map_or_else(|| "?".to_owned(), |l| format!("{l:?}").to_ascii_lowercase())
+}
+
+/// Whether the videos heard of `channel` were all in the language at
+/// `target`, or none was; none when they differ or none was heard.
+pub(crate) fn channel_heard_in(channel: &str, target: i64) -> Option<bool> {
+    let cache = cache();
+    let counts = cache.channels.get(channel)?;
+    match (counts.contains_key(&target), counts.len()) {
+        (true, 1) => Some(true),
+        (false, 1..) => Some(false),
+        _ => None,
+    }
 }
 
 /// Whether `video`, listed in the language wanted, is spoken in the one at
@@ -577,20 +607,29 @@ pub(crate) async fn check(video: &VideoSummary, target: i64) -> Checked {
     {
         return Checked {
             by_channel: true,
+            by: format!("channel {}", code_at(other)),
             ..Checked::default()
         };
     }
     let Some(found) = spoken(&video.id, channel).await else {
+        let unanswered = resting(&cache());
         return Checked {
-            unanswered: resting(&cache()),
+            unanswered,
+            by: if unanswered { "listing" } else { "no answer" }.to_owned(),
             ..Checked::default()
         };
     };
     let by_channel =
         !found.heard() && !channel.is_empty() && cache().channel_speaks(channel) == Some(target);
+    let passes = found.passes(target, &video.title);
     Checked {
-        kept: found.passes(target, &video.title) || by_channel,
+        kept: passes || by_channel,
         heard: found.heard(),
+        by: if by_channel && !passes {
+            "channel kept".to_owned()
+        } else {
+            format!("{} {}", found.source, code_at(found.language))
+        },
         title: found.title,
         ..Checked::default()
     }
@@ -672,5 +711,13 @@ mod tests {
         let mut cache = Cache::default();
         cache.load_texts(saved.as_object().unwrap(), TEXT_KEPT_FOR + 1);
         assert_eq!(cache.unheard.keys().collect::<Vec<_>>(), ["new"]);
+    }
+
+    #[test]
+    fn the_log_names_languages_by_their_code() {
+        let fr = index_of("fr").expect("French");
+        assert_eq!(code_at(fr), "fr");
+        assert_eq!(code_at(0), "?");
+        assert_eq!(code_at(-1), "?");
     }
 }

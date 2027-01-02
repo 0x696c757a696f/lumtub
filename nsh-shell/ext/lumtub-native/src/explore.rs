@@ -160,7 +160,8 @@ pub struct ExplorePage {
     pub videos: Vec<VideoSummary>,
     pub continuation: Option<String>,
     pub stopped: bool,
-    /// How many videos the load looked at, shown or not.
+    /// How many videos the load looked at, shown or not; with a language
+    /// picked, how many were asked what they are spoken in.
     pub read: f64,
     /// A language is picked and YouTube refuses to be asked for now, so
     /// the listings decide.
@@ -392,13 +393,18 @@ impl Plan {
             return;
         };
         crate::app_info!(
-            "Language {spoken}: kept {} of {} videos in {:.1} s, {} told by audio or captions, {} left out by their channel, {} read by their listing while YouTube refuses",
+            "Language {spoken}: kept {} of {} videos in {:.1} s, {} told by audio or captions, {} left out by their channel, {} read by their listing while YouTube refuses; {}",
             heard.kept,
             heard.asked,
             list.took.as_secs_f64(),
             heard.heard,
             heard.by_channel,
-            heard.unanswered
+            heard.unanswered,
+            list.told
+                .iter()
+                .map(|(by, count)| format!("{by} {count}"))
+                .collect::<Vec<_>>()
+                .join(", ")
         );
     }
 
@@ -425,6 +431,27 @@ impl Plan {
         };
         let listed = |v: &VideoSummary| search_words::listed_in(&v.title, &v.channel, self.spoken);
         list.hear(turn, ask, listed).await
+    }
+
+    /// Puts the `videos` likely to be spoken in the language picked first,
+    /// to be asked about while the load has time: those of channels heard in
+    /// it, then by their listing ([search_words::doubt]), last those of
+    /// channels heard in others. Within each, the order of the mode, or
+    /// where it goes by views that of the searches, taken in turn: over all
+    /// searches, the most watched videos are mostly in other languages.
+    /// n log n in the videos of one load.
+    pub(crate) fn likely_first(&self, videos: &mut [VideoSummary]) {
+        if !matches!(self.mode, Mode::Popular | Mode::Long | Mode::LiveViewers) {
+            self.rank(videos);
+        }
+        let target = self.spoken as i64;
+        videos.sort_by_cached_key(
+            |v| match languages::channel_heard_in(&v.channel_id, target) {
+                Some(true) => 0,
+                Some(false) => 5,
+                None => 1 + search_words::doubt(&v.title, &v.channel, self.spoken),
+            },
+        );
     }
 
     /// Whether each video is asked what it is spoken in.
@@ -1144,6 +1171,14 @@ impl Explore {
         words(views_of(faith), &label).to_owned()
     }
 
+    /// The period a search for news keeps to where none is picked ("week",
+    /// "year"); "any" for other searches.
+    pub fn news_period(query: String) -> String {
+        search_words::news_period(&query)
+            .unwrap_or("any")
+            .to_owned()
+    }
+
     /// `queries` with the words of the type and viewpoint picked.
     pub fn queries(queries: Vec<String>, faith: bool, format: String, view: String) -> Vec<String> {
         let added = [
@@ -1408,6 +1443,38 @@ mod tests {
         assert!(!plan(Mode::Gems).admits(&none, &video(900.0, 100.0)));
         assert!(plan(Mode::Fresh).admits(&none, &video(900.0, 100.0)));
         assert!(!plan(Mode::Fresh).admits(&none, &video(9_000.0, 100.0)));
+    }
+
+    #[test]
+    fn a_language_is_looked_for_where_it_is_likely_before_what_is_most_watched() {
+        let french = |mode| {
+            let options = ExploreOptions {
+                spoken: f64::from(Language::Fr as u32),
+                ..ExploreOptions::default()
+            };
+            Plan::new(mode, &options)
+        };
+        let video = |title: &str, views: f64, published: f64| VideoSummary {
+            title: title.into(),
+            views: Some(views),
+            published: Some(published),
+            ..VideoSummary::default()
+        };
+        let found = || {
+            vec![
+                video("The history of the world and its people", 9e9, 9.0),
+                video("Les plus beaux villages de la France", 10.0, 1.0),
+                video("Comment faire du pain à la maison", 20.0, 5.0),
+            ]
+        };
+        let order = |mode| {
+            let mut videos = found();
+            french(mode).likely_first(&mut videos);
+            videos.iter().map(|v| v.views).collect::<Vec<_>>()
+        };
+        // By views, the searches' order stands; by date, the newest first.
+        assert_eq!(order(Mode::Popular), [Some(10.0), Some(20.0), Some(9e9)]);
+        assert_eq!(order(Mode::Latest), [Some(20.0), Some(10.0), Some(9e9)]);
     }
 
     #[test]

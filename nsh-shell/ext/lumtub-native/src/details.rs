@@ -171,11 +171,11 @@ fn summary(video: &Video, language: &str, now: u64) -> Option<VideoSummary> {
     let views = video.view_count.map(|v| v as f64);
     let age = video.age.as_deref().filter(|_| !video.live);
     let published = age
-        .and_then(lumtub_extractor::listing::ago)
+        .and_then(lumtub_extractor::ago::ago)
         .and_then(|ago| now.checked_sub(ago))
         .map(|at| at as f64);
     Some(VideoSummary {
-        // Only English says how long ago in words that are read.
+        // Words that are not read are shown as written.
         age: age
             .filter(|_| published.is_none())
             .map(|age| cut(age.trim(), MAX_DATE))
@@ -354,7 +354,7 @@ mod tests {
     }
 
     #[test]
-    fn a_day_and_an_age_in_another_language_s_words_are_kept_as_written() {
+    fn a_day_in_another_language_s_words_is_kept_as_written_and_an_age_is_read() {
         let related = json!({"lockupViewModel": {
             "contentId": "BBBBBBBBBBB",
             "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
@@ -386,8 +386,8 @@ mod tests {
         );
         assert_eq!(chinese.published, None);
         assert_eq!(chinese.date.as_deref(), Some("2009年10月24日"));
-        assert_eq!(chinese.related[0].published, None);
-        assert_eq!(chinese.related[0].age.as_deref(), Some("2年前"));
+        assert_eq!(chinese.related[0].published, Some(1_736_928_000.0));
+        assert_eq!(chinese.related[0].age, None);
         // What is read as a day is shown in the app's own words.
         let english = read(&answer("Oct 24, 2009"), "AAAAAAAAAAA", "en", 1_800_000_000);
         assert_eq!(english.published, Some(1_256_342_400.0));

@@ -72,6 +72,12 @@ case $target in
       title="New version: Lumtub.Lumtub version $version"
     else
       title="New package: Lumtub.Lumtub version $version"
+      # A new package waits days for a moderator; a pull request for every
+      # release left none open long enough. While one is open, releases wait.
+      if open_pull_request "$repo" "New package: Lumtub.Lumtub"; then
+        echo "A new-package pull request for Lumtub is already open; $version is not sent."
+        exit 0
+      fi
     fi
     if open_pull_request "$repo" "Lumtub.Lumtub version $version"; then
       echo "A pull request for Lumtub $version is already open."

@@ -1,0 +1,102 @@
+diff --git a/crates/nsh-platform-android/java/com/longbridge/nsh/ImageBox.java b/crates/nsh-platform-android/java/com/longbridge/nsh/ImageBox.java
+index 0e875a6f9..4c588eebc 100644
+--- a/crates/nsh-platform-android/java/com/longbridge/nsh/ImageBox.java
++++ b/crates/nsh-platform-android/java/com/longbridge/nsh/ImageBox.java
+@@ -134,7 +134,10 @@ final class ImageBox extends View implements Node {
+         super.onVisibilityAggregated(isVisible);
+         hidden = !isVisible;
+         if (hidden) expireHiddenFade();
+-        if (mounter != null) mounter.keyframeVisibility(id, isVisible);
++        if (mounter != null) {
++            mounter.keyframeVisibility(id, isVisible);
++            mounter.imageVisibility(this, isVisible);
++        }
+     }
+ 
+     @Override
+@@ -300,6 +303,13 @@ final class ImageBox extends View implements Node {
+         invalidate();
+     }
+ 
++    /** Let go while out of sight ({@link Mounter#imageVisibility}): it is asked for again once it is seen. */
++    boolean parked;
++
++    boolean isHidden() {
++        return hidden;
++    }
++
+     /** What is shown (an image or its placeholder), or null. */
+     Images.Image shown() {
+         return current;
+diff --git a/crates/nsh-platform-android/java/com/longbridge/nsh/Mounter.java b/crates/nsh-platform-android/java/com/longbridge/nsh/Mounter.java
+index 28954fb1e..8c0c3d469 100644
+--- a/crates/nsh-platform-android/java/com/longbridge/nsh/Mounter.java
++++ b/crates/nsh-platform-android/java/com/longbridge/nsh/Mounter.java
+@@ -3897,6 +3897,7 @@ final class Mounter {
+         // next one in would show nothing at a frame rate faster than the fade.
+         boolean nextFrame = uri != null && pixelSource && image.pixelSource && image.imageShown;
+         cancelImage(image);
++        image.parked = false;
+         if (!nextFrame) {
+             image.setImage(null, 0, false);
+             image.imageShown = false;
+@@ -4052,6 +4053,10 @@ final class Mounter {
+      */
+     private void imageChanged(ImageBox image, String uri) {
+         if (views.get(image.id) != image || !image.imageShown || image.requestedPx != 0 || !uri.equals(image.uri)) return;
++        loadAgain(image);
++    }
++
++    private void loadAgain(ImageBox image) {
+         int maxPx = longestSide(image);
+         if (image.resizeMode == 3) maxPx = Images.NATURAL;
+         else if (maxPx <= 0) maxPx = Images.UNSIZED;
+@@ -4064,6 +4069,40 @@ final class Mounter {
+                 cover ? f.bottom - f.top : 0);
+     }
+ 
++    /** How long the images of a covered page stay held: a short look elsewhere comes back to them at once. */
++    private static final long HIDDEN_HELD_MS = 3000;
++    /** The images hidden since {@link #parkHiddenImages} was last asked for. */
++    private final java.util.LinkedHashSet<ImageBox> hiddenImages = new java.util.LinkedHashSet<>();
++
++    /**
++     * {@code image} went out of sight or came back. The images of a page that stays covered by another are let go, so
++     * the shared budget may drop them for those in sight; while it does not, they are back at once.
++     */
++    void imageVisibility(ImageBox image, boolean visible) {
++        if (visible) {
++            if (!image.parked) return;
++            image.parked = false;
++            if (views.get(image.id) == image && image.imageShown && image.requestedPx == 0) loadAgain(image);
++        } else if (!image.parked && !image.pixelSource) {
++            if (hiddenImages.isEmpty()) host.postDelayed(this::parkHiddenImages, HIDDEN_HELD_MS);
++            hiddenImages.add(image);
++        }
++    }
++
++    private void parkHiddenImages() {
++        // The app itself is away: it comes back to its images as they were, unless the system asks for the memory.
++        if (host.getWindowVisibility() == View.VISIBLE) {
++            for (ImageBox image : hiddenImages) {
++                Images.Image shown = image.shown();
++                if (views.get(image.id) != image || !image.isHidden() || image.requestedPx != 0) continue;
++                if (!image.imageShown || shown == null || !(shown.content instanceof android.graphics.Bitmap)) continue;
++                image.setImage(null, 0, false);
++                image.parked = true;
++            }
++        }
++        hiddenImages.clear();
++    }
++
+     /**
+      * The shown image decoded again. One still smaller than asked for is all the decoder's budgets allow (a long
+      * SVG): it is not asked for again, and the very one shown is left alone, with its fade.
+@@ -4130,6 +4169,7 @@ final class Mounter {
+         if (views.get(id) != image) return;
+         if (sharpened) {
+             if (result != null) sharpened(image, result);
++            else if (image.shown() == null) image.parked = true;
+         } else if (result != null) {
+             // React Native fades in images on Android (300 ms by default); the next frame of a pixel buffer stream,
+             // which keeps the one shown until it arrives (`image`), replaces it without one.

@@ -10,6 +10,7 @@ import {
   type MouseEvent,
   nativeComponent,
   type NativeComponentRef,
+  network,
   PanResponder,
   platform,
   resource,
@@ -40,6 +41,7 @@ import {
   Playback,
   Prefetch,
   Screenshots,
+  RightArrow,
   Scrobble,
   Shadow,
   SubtitleList,
@@ -105,6 +107,7 @@ import {
   exitFullscreenOnEnd,
   controlsHide,
   defaultQuality,
+  meteredQuality,
   defaultSpeed,
   defaultVolume,
   keyboardControls,
@@ -469,7 +472,13 @@ export function WatchPage(props: {
 }) {
   /** The height the quality menu chose, Settings' default quality at
    * first; 0 is Auto, the screen's cap. */
-  const maxHeight = signal(defaultQuality() || droppedCap());
+  const maxHeight = signal(
+    Prefetch.openingHeight(
+      defaultQuality(),
+      meteredQuality(),
+      untracked(() => network().expensive || network().constrained),
+    ) || droppedCap(),
+  );
   /** Where to go on once a new quality opens, in seconds. */
   const resume = signal(0);
   // Growing out of where the video showed last (app/stage.ts): the picture
@@ -693,8 +702,12 @@ export function WatchPage(props: {
       resume.set(moment ?? saved);
     });
   });
-  const resumed = () => {
-    if (fromProgress > 0) say(tr('Resume from {0}', clock(fromProgress)));
+  const resumed = (startOver: () => void) => {
+    if (fromProgress > 0)
+      say(tr('Resume from {0}', clock(fromProgress)), {
+        label: tr('From the start'),
+        run: startOver,
+      });
     fromProgress = 0;
     resume.set(0);
   };
@@ -1530,7 +1543,8 @@ function Playing(props: {
   maxHeight: number;
   /** Where to seek once playing, after a quality change; 0 for nowhere. */
   resume: number;
-  onResumed: () => void;
+  /** It plays from where it was left; the call given goes to its start. */
+  onResumed: (startOver: () => void) => void;
   /** Retry after a failure: resolve the video again and go on from `at`. */
   onRetry: (at: number) => void;
   /** The player lost the video: resolve it again. */
@@ -2776,11 +2790,23 @@ function Playing(props: {
         : tr('Pause after each line off'),
     );
   }
+  /** The seek forward key: a press steps, and the Right arrow held plays
+   * faster until let go, as a held mouse button does. */
+  function stepOrHurry(key?: {keystroke: string}) {
+    const step = () => seekBy(seekSeconds());
+    if (touchFirst || key?.keystroke !== 'right' || !playing() || props.mini)
+      return step();
+    void RightArrow.held().then(held => {
+      if (!held) return step();
+      hurry();
+      void RightArrow.letGo().then(holdEnd);
+    });
+  }
   // Settings' keys for each action (Controls & shortcuts).
-  const actions: Record<string, () => void> = {
+  const actions: Record<string, (key?: {keystroke: string}) => void> = {
     playPause: () => (toggle(), showBars()),
     seekBack: () => seekBy(-seekSeconds()),
-    seekForward: () => seekBy(seekSeconds()),
+    seekForward: stepOrHurry,
     longSeekBack: () => seekBy(-longSeekSeconds()),
     longSeekForward: () => seekBy(longSeekSeconds()),
     volumeUp: () => stepVolume(true),
@@ -2821,6 +2847,7 @@ function Playing(props: {
     danmaku: toggleDanmaku,
     cast,
   };
+  RightArrow.follow();
   const binding = {when: 'notEditing', overFocused: 'pointer'} as const;
   bindShortcuts(actions, binding);
   // With the keyboard controls off the keys do nothing, while the menus
@@ -2829,7 +2856,6 @@ function Playing(props: {
     if (keyboardControls()) return;
     const resting = shortcutKeys()
       .filter(e => e.action in actions)
-      .filter(e => e.action !== 'pip' && e.action !== 'audioOnly')
       .flatMap(e => e.keys.map(k => [k, () => undefined] as const));
     cleanup(keymap.bind(Object.fromEntries(resting), binding));
   });
@@ -2883,6 +2909,8 @@ function Playing(props: {
       return now;
     },
     seek,
+    step: seekSeconds,
+    seekBy: seconds => player?.command('seekBy', {seconds}),
     setVolume: value => setVolume(Math.min(volumeMax(), value)),
     setBrightness: value => useAdjustment({index: 0, value}),
     holdSpeed: rate => player?.command('speed', {value: rate}),
@@ -2891,6 +2919,12 @@ function Playing(props: {
     leave: () => back(),
     did: feedback.show,
   };
+  // The screen is only the video's while a finger can reach the video.
+  effect(() => {
+    if (props.mini || pip() || lifecycle() === 'background')
+      Phone.restoreBrightness();
+  });
+  cleanup(() => Phone.restoreBrightness());
   /** The speed before the mouse was held on the picture; none while it is
    * not held. */
   let heldRate: number | undefined;
@@ -2900,6 +2934,9 @@ function Playing(props: {
    * let go (`_holdStart`), as a held finger does. */
   function holdStart() {
     heldNow = true;
+    hurry();
+  }
+  function hurry() {
     if (heldRate !== undefined || !playing() || props.mini) return;
     heldRate = speed();
     const rate = Phone.heldRate(heldRate);
@@ -3493,7 +3530,7 @@ function Playing(props: {
               }
               if (e.state === 'playing' && props.resume > 0) {
                 seek(props.resume);
-                props.onResumed();
+                props.onResumed(() => seek(0));
               }
               if (e.state === 'error')
                 Logs.write(

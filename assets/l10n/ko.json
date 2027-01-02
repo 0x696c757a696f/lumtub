@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "메시지가 지나가는 동안 같은 말이 또 나오면 첫 메시지에 횟수가 표시됩니다. 예: ‘좋아 ×3’",
   "Width of the side column": "측면 열 너비",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "중국어, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 러시아어, 포르투갈어, 폴란드어. 한 번 결제, 최대 5대의 기기, 계정 없음, 구독 없음. 구매해 주시는 덕분에 Lumtub을 계속 만들 수 있습니다.",
-  "Fairly close": "꽤 비슷함"
+  "Fairly close": "꽤 비슷함",
+  "Pause all": "모두 일시중지",
+  "Resume all": "모두 계속",
+  "Quality on mobile data": "모바일 데이터 화질",
+  "Same as on Wi-Fi": "Wi-Fi와 동일",
+  "Double tap the left or right of the video": "화면 왼쪽 또는 오른쪽 두 번 탭"
 }

@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "ሓደ መልእኽቲ እናሓለፈ ከሎ ከም ብሓድሽ እንተተባሂሉ ኣብ ቀዳማይ ይቑጸር፣ ንኣብነት «ጽቡቕ ×3»",
   "Width of the side column": "ስፍሓት ናይ ጎድኒ ዓምዲ",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ቻይንኛ፣ እንግሊዝኛ፣ ጃፓንኛ፣ ኮርያኛ፣ ስፓኒሽ፣ ፈረንሳይኛ፣ ጀርመንኛ፣ ጣልያንኛ፣ ሩስያኛ፣ ፖርቱጋልኛ ከምኡውን ፖላንድኛ። ሓደ ክፍሊት፣ ክሳብ 5 መሳርሕታት፣ ኣካውንት የለን፣ ምዝገባ የለን። ምግዛእ Lumtub ህያው የቐምጦ።",
-  "Fairly close": "ብመጠኑ ቀረባ"
+  "Fairly close": "ብመጠኑ ቀረባ",
+  "Pause all": "ኩሉ ደው ኣብል",
+  "Resume all": "ኩሉ ቀጽል",
+  "Quality on mobile data": "ጽሬት ብሞባይል ዳታ",
+  "Same as on Wi-Fi": "ከምቲ ብWi-Fi",
+  "Double tap the left or right of the video": "ኣብ ጸጋም ወይ የማን ናይቲ ቪድዮ ክልተ ግዜ ጠውቑ"
 }

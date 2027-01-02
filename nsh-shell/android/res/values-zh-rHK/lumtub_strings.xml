@@ -2,4 +2,6 @@
 <resources>
     <string name="lumtub_playback_channel">播放</string>
     <string name="lumtub_sign_in_waiting">正在等待 Google 登入</string>
+    <string name="lumtub_downloads_channel">下載</string>
+    <string name="lumtub_downloading">正在下載…</string>
 </resources>

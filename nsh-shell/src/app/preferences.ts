@@ -2,7 +2,7 @@
 // keeps them (lib/player_settings.dart): the default speed and quality, the
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
-import {platform, type Signal, signal, Storage} from 'nsh';
+import {type Bounds, platform, type Signal, signal, Storage} from 'nsh';
 import {
   loadShortcuts,
   resetShortcut,
@@ -311,6 +311,8 @@ export const subtitleLook = kept<SubtitleLook>('subtitleLook');
 
 export const defaultSpeed = kept<number>('defaultSpeed');
 export const defaultQuality = kept<number>('defaultQuality');
+/** The largest height on mobile data; 0: as [defaultQuality]. */
+export const meteredQuality = kept<number>('meteredQuality');
 /** When subtitles turn on by themselves (`SubtitleMode`): never, when the
  * video has human-made ones, always (auto-generated too), or unless the video
  * is in a language the user understands. */
@@ -654,6 +656,9 @@ export const focusHome = kept<boolean>('focusHideHome');
 /** The watch page shows what plays next and the comments. */
 /** How wide the column beside the video is, in points. */
 export const sidePanelWidth = kept<number>('sidePanelWidth');
+/** Where the picture-in-picture window was last left: its left and top
+ * edge and its width, in points; empty at first. */
+const pipPlace = kept<string>('pipPlace');
 export const showRelated = kept<boolean>('showRelated');
 export const showComments = kept<boolean>('showComments');
 /** A video starts playing as soon as it opens. */
@@ -865,7 +870,12 @@ function current(): string {
 }
 
 function save(): void {
-  keep(KEY, Preferences.stored(current())).catch(() =>
+  void saved();
+}
+
+/** Writes the settings, settled once they are kept. */
+function saved(): Promise<void> {
+  return keep(KEY, Preferences.stored(current())).catch(() =>
     say(tr("Couldn't save settings. They still apply for this session.")),
   );
 }
@@ -1498,6 +1508,17 @@ export function useFeedRefreshMinutes(minutes: number): void {
   save();
 }
 
+export function keptPipPlace(): Bounds | undefined {
+  const [x, y, width, height] = pipPlace().split(' ').map(Number);
+  if (![x, y, width, height].every(Number.isFinite)) return undefined;
+  return {origin: {x, y}, size: {width, height}};
+}
+
+export function usePipPlace({origin, size}: Bounds): Promise<void> {
+  pipPlace.set([origin.x, origin.y, size.width, size.height].join(' '));
+  return saved();
+}
+
 /** Lights-off darkness [percent], 50 to 98. */
 export function useLightsOffDim(percent: number): void {
   if (!Preferences.accepts('lightsOffDim', percent)) return;
@@ -1513,6 +1534,11 @@ export function useDefaultSpeed(value: number): void {
 
 export function useDefaultQuality(height: number): void {
   defaultQuality.set(height);
+  save();
+}
+
+export function useMeteredQuality(height: number): void {
+  meteredQuality.set(height);
   save();
 }
 

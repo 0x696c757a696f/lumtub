@@ -729,8 +729,8 @@ impl Controls for MacControls {
         self.keep_awake(on);
     }
 
-    fn timeline(&self, position: f64, duration: f64) {
-        self.media.timeline(position, duration);
+    fn timeline(&self, position: f64, duration: f64, rate: f64) {
+        self.media.timeline(position, duration, rate);
     }
 }
 

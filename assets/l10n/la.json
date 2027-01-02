@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Nuntius iterum dictus, dum praetervolat, primo adnumeratur, velut «bene ×3»",
   "Width of the side column": "Latitudo columnae lateralis",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Sinice, Anglice, Iaponice, Coreanice, Hispanice, Francogallice, Germanice, Italice, Russice, Lusitanice et Polonice. Una solutio, usque ad 5 instrumenta, sine ratione, sine subscriptione. Eum emere Lumtub vivum servat.",
-  "Fairly close": "Satis simile"
+  "Fairly close": "Satis simile",
+  "Pause all": "Omnia intermittere",
+  "Resume all": "Omnia resumere",
+  "Quality on mobile data": "Qualitas per data mobilia",
+  "Same as on Wi-Fi": "Eadem ac per Wi-Fi",
+  "Double tap the left or right of the video": "Bis tange sinistram vel dextram partem pelliculae"
 }

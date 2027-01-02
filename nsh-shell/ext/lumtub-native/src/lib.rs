@@ -87,6 +87,7 @@ mod google_api;
 mod google_auth;
 mod gpu;
 mod groups;
+mod held_key;
 mod home;
 mod home_feed;
 // On Linux its tests alone use it.
@@ -139,6 +140,8 @@ mod local_video;
 mod looks;
 #[cfg(any(windows, target_os = "linux"))]
 mod media_art;
+#[cfg(any(windows, target_os = "linux"))]
+mod memory_pressure;
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod memory_trim;
 mod mini_player;
@@ -154,6 +157,8 @@ mod mpris;
 mod mpv;
 mod network;
 mod notes;
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+mod output_watch;
 mod packs;
 mod parking;
 mod phone;
@@ -207,6 +212,7 @@ mod review_text;
 mod schedule;
 mod screen_awake;
 mod screen_hdr;
+mod screen_light;
 mod screenshots;
 mod scrobble;
 mod search;
@@ -223,6 +229,7 @@ mod skin_theme;
 mod skins;
 #[cfg(windows)]
 mod smtc;
+mod sound_notice;
 mod speech;
 mod speech_service;
 mod stats;
@@ -373,6 +380,7 @@ pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
 pub use crate::gpu::GraphicsCard;
 pub use crate::groups::{Group, Groups};
+pub use crate::held_key::RightArrow;
 pub use crate::home_feed::{FeedStep, HomeFeed, SavedFeed};
 pub use crate::kwin_keep_above::KeepAbove;
 pub use crate::languages::{LanguageName, Languages};
@@ -407,7 +415,7 @@ pub use crate::mini_player::{MiniBox, MiniPlayer};
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
 pub use crate::packs::{PackInfo, PackList, Packs};
-pub use crate::phone::Phone;
+pub use crate::phone::{Phone, SharedText};
 pub use crate::picture_health::PictureHealth;
 pub use crate::playback::Playback;
 pub use crate::playback_test::{PlaybackSample, PlaybackStart, PlaybackStep};
@@ -527,6 +535,7 @@ fn native(registry: &mut Registry) {
         .module::<Shortcuts>()
         .module::<MiniPlayer>()
         .module::<Phone>()
+        .module::<RightArrow>()
         .module::<PictureHealth>()
         .module::<SystemSettings>()
         .module::<Tv>()

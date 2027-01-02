@@ -19,6 +19,8 @@ const INSTALLER: &str = "io.github.lumtub.nsh.ApkInstaller";
 const BOT_GUARD: &str = "io.github.lumtub.nsh.BotGuardPage";
 const DOWNLOADS: &str = "io.github.lumtub.nsh.SharedDownloads";
 const SIGN_IN_WAIT: &str = "io.github.lumtub.nsh.SignInService";
+const OPEN: &str = "io.github.lumtub.nsh.OpenActivity";
+const DOWNLOAD_SERVICE: &str = "io.github.lumtub.nsh.DownloadService";
 const FRAME_RATE: &str = "io.github.lumtub.nsh.FrameRate";
 const HOME_ICON: &str = "io.github.lumtub.nsh.HomeIcon";
 const DEVICE_SEARCH: &str = "io.github.lumtub.nsh.DeviceSearch";
@@ -69,6 +71,31 @@ impl SignInHold {
 impl Drop for SignInHold {
     fn drop(&mut self) {
         sign_in_wait("stop");
+    }
+}
+
+/// Keeps the app awake while `count` downloads run, the one that runs alone
+/// being [title], [percent] of them done (-1: unknown); 0: none is left.
+pub(crate) fn downloading(count: i32, title: &str, percent: i32) {
+    let told = nsh_android::with_env(|env| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        let service = class(env, DOWNLOAD_SERVICE)?;
+        let title = env.new_string(title)?;
+        env.call_static_method(
+            &service,
+            "update",
+            "(Landroid/content/Context;ILjava/lang/String;I)V",
+            &[
+                JValue::Object(&context),
+                JValue::Int(count),
+                JValue::Object(&title),
+                JValue::Int(percent),
+            ],
+        )
+        .map(|_| ())
+    });
+    if let Err(err) = told {
+        crate::app_warn!("The download service was not told: {err}");
     }
 }
 
@@ -314,6 +341,70 @@ pub(crate) fn smooth_screen(on: bool) {
     if let Err(err) = asked {
         crate::app_warn!("The screen's refresh rate was not asked for: {err}");
     }
+}
+
+/// The screen's brightness, 0 to 1, for `crate::screen_light`
+/// (ScreenLight.java). UI thread.
+pub(crate) mod screen_light {
+    use super::{Error, JValue, class};
+
+    const SCREEN_LIGHT: &str = "io.github.lumtub.nsh.ScreenLight";
+
+    pub(crate) fn now() -> Option<f64> {
+        nsh_android::with_env(|env| {
+            let activity =
+                nsh_android::presenting_activity(env)?.ok_or(Error::NullPtr("activity"))?;
+            let light = class(env, SCREEN_LIGHT)?;
+            env.call_static_method(
+                &light,
+                "now",
+                "(Landroid/app/Activity;)F",
+                &[JValue::Object(activity.as_obj())],
+            )?
+            .f()
+        })
+        .map(f64::from)
+        .ok()
+    }
+
+    /// None: the phone's own setting.
+    pub(crate) fn set(light: Option<f64>) {
+        let set = nsh_android::with_env(|env| {
+            let Some(activity) = nsh_android::presenting_activity(env)? else {
+                return Ok(());
+            };
+            let class = class(env, SCREEN_LIGHT)?;
+            env.call_static_method(
+                &class,
+                "set",
+                "(Landroid/app/Activity;F)V",
+                &[
+                    JValue::Object(activity.as_obj()),
+                    JValue::Float(light.unwrap_or(-1.0) as f32),
+                ],
+            )
+            .map(|_| ())
+        });
+        if let Err(err) = set {
+            crate::app_warn!("The screen's brightness was not set: {err}");
+        }
+    }
+}
+
+/// What another app shared and nobody asked for yet (OpenActivity.java).
+pub(crate) fn shared_text() -> Option<String> {
+    nsh_android::with_env(|env| {
+        let open = class(env, OPEN)?;
+        let text = env
+            .call_static_method(&open, "take", "()Ljava/lang/String;", &[])?
+            .l()?;
+        if text.is_null() {
+            return Ok(None);
+        }
+        Ok(Some(env.get_string(&JString::from(text))?.into()))
+    })
+    .ok()
+    .flatten()
 }
 
 /// Hides the navigation bar, a swipe from the edge showing it for a moment,

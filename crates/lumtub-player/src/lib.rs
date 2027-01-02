@@ -21,6 +21,7 @@ pub mod relay_video;
 pub mod resolve_order;
 pub mod resolved;
 pub mod scrobble;
+pub mod sound_held;
 pub mod stats_fit;
 pub mod stream_pick;
 pub mod window_shape;

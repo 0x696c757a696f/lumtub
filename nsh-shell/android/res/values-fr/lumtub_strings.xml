@@ -2,4 +2,6 @@
 <resources>
     <string name="lumtub_playback_channel">Lecture</string>
     <string name="lumtub_sign_in_waiting">En attente de la connexion Google</string>
+    <string name="lumtub_downloads_channel">Téléchargements</string>
+    <string name="lumtub_downloading">Téléchargement en cours…</string>
 </resources>

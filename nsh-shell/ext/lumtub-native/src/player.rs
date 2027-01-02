@@ -268,8 +268,9 @@ pub(crate) trait Controls: Send + Sync {
     fn show(&self, shown: &Shown);
     /// The player's state changed to [state].
     fn state(&self, state: &str);
-    /// The video is at [position] of [duration] seconds.
-    fn timeline(&self, position: f64, duration: f64);
+    /// The video is at [position] of [duration] seconds and plays at speed
+    /// [rate].
+    fn timeline(&self, position: f64, duration: f64, rate: f64);
     /// Keeps the screen on [on], on the systems that ask through the
     /// controls (`screen_awake`).
     fn awake(&self, _on: bool) {}
@@ -376,6 +377,9 @@ pub(crate) struct Running {
     unseen: Arc<AtomicBool>,
     /// Danmaku over the picture.
     bullets: crate::danmaku::Bullets,
+    /// Pauses when the headphones are pulled out.
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    _output: crate::output_watch::OutputWatch,
 }
 
 /// How long before a line's end playback pauses at normal speed: libmpv
@@ -599,6 +603,8 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     let bullets = crate::danmaku::Bullets::start(Arc::clone(&mpv), Arc::clone(&stop));
     Some(Running {
         bullets,
+        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+        _output: crate::output_watch::OutputWatch::new(Arc::downgrade(&mpv)),
         mpv,
         stop,
         thread,
@@ -2140,7 +2146,7 @@ fn events(
             && let Some(controls) = controls()
         {
             seen.last_timeline = Some(Instant::now());
-            controls.timeline(seen.position, seen.duration);
+            controls.timeline(seen.position, seen.duration, seen.rate);
         }
         if due && seen.loaded {
             seen.last_progress = Some(Instant::now());

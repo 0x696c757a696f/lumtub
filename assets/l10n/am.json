@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "አንድ መልዕክት እያለፈ ሳለ ዳግም ከተባለ በመጀመሪያው ላይ ይቆጠራል፣ ለምሳሌ «አሪፍ ×3»",
   "Width of the side column": "የጎን አምድ ስፋት",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ቻይንኛ፣ እንግሊዝኛ፣ ጃፓንኛ፣ ኮሪያኛ፣ ስፓኒሽ፣ ፈረንሳይኛ፣ ጀርመንኛ፣ ጣሊያንኛ፣ ራሺያኛ፣ ፖርቹጋልኛ እና ፖላንድኛ። አንድ ክፍያ፣ እስከ 5 መሣሪያዎች፣ መለያ የለም፣ ምዝገባ የለም። መግዛት Lumtub ን በሕይወት ያቆየዋል።",
-  "Fairly close": "በመጠኑ ቅርብ"
+  "Fairly close": "በመጠኑ ቅርብ",
+  "Pause all": "ሁሉንም ባለበት አቁም",
+  "Resume all": "ሁሉንም ቀጥል",
+  "Quality on mobile data": "በሞባይል ዳታ ላይ ያለ ጥራት",
+  "Same as on Wi-Fi": "በWi-Fi ላይ ካለው ጋር ተመሳሳይ",
+  "Double tap the left or right of the video": "የቪዲዮውን ግራ ወይም ቀኝ ሁለት ጊዜ መታ ያድርጉ"
 }

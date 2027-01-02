@@ -14,6 +14,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use lumtub_player::sound_held::{SoundHeld, SoundNotice};
 use nsh_android::jni::JNIEnv;
 use nsh_android::jni::objects::{GlobalRef, JObject, JString, JValue};
 use nsh_android::receiver::{self, Receiver};
@@ -43,6 +44,8 @@ struct Now {
     /// In ms.
     position: i64,
     duration: i64,
+    /// The speed chosen, which the lock screen counts on with.
+    rate: f64,
 }
 
 /// The media notification and session for one player.
@@ -57,8 +60,13 @@ impl MediaControls {
     /// Hears the session's and the notification's buttons, which act on
     /// [mpv] or reach the page through [emit].
     pub(crate) fn new(env: &mut JNIEnv<'_>, mpv: Arc<Mpv>, emit: Emit) -> MediaControls {
+        let held = Mutex::new(SoundHeld::default());
         let buttons = receiver::register(env, BUTTON, move |env, intent| {
             let button = string_extra(env, intent, "button")?;
+            if let Some(notice) = button.as_deref().and_then(sound_notice) {
+                crate::sound_notice::hear(&mpv, &held, notice);
+                return Ok(());
+            }
             match button.as_deref() {
                 Some("play") => {
                     mpv.set_property("pause", "no");
@@ -92,6 +100,7 @@ impl MediaControls {
         MediaControls {
             now: Arc::new(Mutex::new(Now {
                 status: "paused",
+                rate: 1.0,
                 ..Now::default()
             })),
             _buttons: buttons.ok(),
@@ -118,6 +127,17 @@ impl MediaControls {
     }
 }
 
+/// What `SoundFocus` tells with [button], if it is not a button.
+fn sound_notice(button: &str) -> Option<SoundNotice> {
+    Some(match button {
+        "taken" => SoundNotice::Taken,
+        "interrupted" => SoundNotice::Interrupted,
+        "over" => SoundNotice::Over { resume: true },
+        "unplugged" => SoundNotice::Unplugged,
+        _ => return None,
+    })
+}
+
 /// Hands [now] to the service. Any thread.
 fn update(now: &Now) {
     let done = nsh_android::with_env(|env| {
@@ -131,7 +151,7 @@ fn update(now: &Now) {
         env.call_static_method(
             &service,
             "update",
-            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZJJ)V",
+            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZJJF)V",
             &[
                 JValue::Object(&context),
                 JValue::Object(&title),
@@ -141,6 +161,7 @@ fn update(now: &Now) {
                 JValue::Bool(now.shown.previous.into()),
                 JValue::Long(now.position),
                 JValue::Long(now.duration),
+                JValue::Float(now.rate as f32),
             ],
         )?;
         Ok(())
@@ -272,11 +293,12 @@ impl Controls for MediaControls {
         }
     }
 
-    fn timeline(&self, position: f64, duration: f64) {
+    fn timeline(&self, position: f64, duration: f64, rate: f64) {
         let ms = |seconds: f64| (seconds.max(0.0) * 1000.0) as i64;
         self.change(|now| {
             now.position = ms(position);
             now.duration = ms(duration);
+            now.rate = rate;
         });
     }
 }

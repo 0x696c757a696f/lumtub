@@ -72,6 +72,8 @@ function shortcutNames(): {action: string; title: string; page: boolean}[] {
     captionsBigger: tr('Larger subtitles'),
     captionsSmaller: tr('Smaller subtitles'),
     miniPlayer: tr('Mini player'),
+    pip: tr('Picture in picture'),
+    audioOnly: tr('Audio only'),
     danmaku: tr('Bullet chat on or off'),
     chapterBack: tr('Previous chapter'),
     chapterNext: tr('Next chapter'),

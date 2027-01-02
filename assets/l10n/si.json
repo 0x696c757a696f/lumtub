@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "පණිවිඩයක් තිරය හරහා යන අතරතුර නැවත කීවොත් එය පළමු එක මත ගණන් ගැනේ, උදා: “නියමයි ×3”",
   "Width of the side column": "පැති තීරුවේ පළල",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "චීන, ඉංග්‍රීසි, ජපන්, කොරියානු, ස්පාඤ්ඤ, ප්‍රංශ, ජර්මන්, ඉතාලි, රුසියානු, පෘතුගීසි සහ පෝලන්ත. එක් ගෙවීමක්, උපරිම උපාංග 5ක්, ගිණුමක් නැත, දායකත්වයක් නැත. එය මිලදී ගැනීමෙන් Lumtub ජීවත් වේ.",
-  "Fairly close": "තරමක් ආසන්නයි"
+  "Fairly close": "තරමක් ආසන්නයි",
+  "Pause all": "සියල්ල විරාම කරන්න",
+  "Resume all": "සියල්ල නැවත ආරම්භ කරන්න",
+  "Quality on mobile data": "ජංගම දත්තවලදී ගුණත්වය",
+  "Same as on Wi-Fi": "Wi-Fi හි මෙන්ම",
+  "Double tap the left or right of the video": "වීඩියෝවේ වමට හෝ දකුණට දෙවරක් තට්ටු කරන්න"
 }

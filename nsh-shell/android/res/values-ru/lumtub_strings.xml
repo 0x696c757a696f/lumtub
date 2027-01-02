@@ -2,4 +2,6 @@
 <resources>
     <string name="lumtub_playback_channel">Воспроизведение</string>
     <string name="lumtub_sign_in_waiting">Ожидание входа в Google</string>
+    <string name="lumtub_downloads_channel">Загрузки</string>
+    <string name="lumtub_downloading">Загрузка…</string>
 </resources>

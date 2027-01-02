@@ -151,7 +151,8 @@ Combined with two subtitles at once and Explore by spoken language, this turns a
 
 - Hardware decoding matched to your GPU; live streams at their best quality, starting at the live edge.
 - Theater mode, mini player, borderless picture-in-picture, lights off, A-B loop, storyboard previews and the "most replayed" heatmap. Subtitles in picture-in-picture and the mini player can be turned off.
-- Speed and volume remembered per channel; background playback with media keys and a tray icon.
+- Speed and volume remembered per channel; background playback with media keys and a tray icon. Pulling out the headphones pauses, and so does a call on a phone.
+- On a phone, double tap the left or right of the video to step back or forward and swipe up the left side for a brighter screen; on a computer, hold the Right arrow to play faster. Mobile data can have its own quality, and on Android YouTube links shared from other apps open in Lumtub.
 - **Volume balance** (off by default) evens out loudness between videos and within one, using the loudness YouTube measured.
 - The mouse wheel over the video can change the volume or brightness if you want it to (Settings › Controls & shortcuts); otherwise it just scrolls the page. Ctrl + wheel changes the speed.
 - **Cast** to Chromecast and DLNA TVs, and to AirPlay receivers (preview); the sound alone to AirPlay 2 speakers, several at once in sync (multi-room).

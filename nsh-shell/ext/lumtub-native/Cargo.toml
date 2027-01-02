@@ -109,12 +109,17 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_Dxgi",
   "Win32_Graphics_Dxgi_Common",
   "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
   "Win32_System_LibraryLoader",
   "Win32_System_WinRT",
   "Win32_UI_HiDpi",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# What `windows::core::implement` writes names it.
+windows-core = "0.62"
 nsh-platform-windows = { path = "../../.nsh-src/crates/nsh-platform-windows" }
 windows-sys = { version = "0.101", features = [
   "Win32_Foundation",

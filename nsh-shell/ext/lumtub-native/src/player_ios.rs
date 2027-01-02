@@ -50,6 +50,7 @@ use crate::apple_media::{
     PipWindow, on_main,
 };
 use lumtub_player::pip_return::{self, PipReturn};
+use lumtub_player::sound_held::{SoundHeld, SoundNotice};
 
 use crate::mpv::Mpv;
 use crate::pip_compose::Composer;
@@ -1060,6 +1061,7 @@ fn observe(mpv: Weak<Mpv>, away: Arc<Away>, window: Option<PipWindow>) -> Vec<Re
         };
         observers.extend(observer);
     }
+    let sound = Weak::clone(&mpv);
     // Short of memory: the smaller cache at once (`onMemoryPressure`).
     if let Some(name) = apple_media::constant(c"UIApplicationDidReceiveMemoryWarningNotification") {
         let block = block2::RcBlock::new(move |_: std::ptr::NonNull<AnyObject>| {
@@ -1081,6 +1083,7 @@ fn observe(mpv: Weak<Mpv>, away: Arc<Away>, window: Option<PipWindow>) -> Vec<Re
         };
         observers.extend(observer);
     }
+    observers.extend(hear_sound(&center, main.as_deref(), sound));
     // Back from the background the video belongs in the app again: the
     // floating window closes (`lumtub_player::pip_return`). The app's own
     // notices and its scene's, since their order differs between systems.
@@ -1134,6 +1137,84 @@ fn observe(mpv: Weak<Mpv>, away: Arc<Away>, window: Option<PipWindow>) -> Vec<Re
         }
     }
     observers
+}
+
+/// Pauses the video while a call has the sound and when the headphones are
+/// pulled out (`sound_notice`); the observers, to remove.
+fn hear_sound(
+    center: &AnyObject,
+    main: Option<&AnyObject>,
+    mpv: Weak<Mpv>,
+) -> Vec<Retained<AnyObject>> {
+    let held = Arc::<Mutex<SoundHeld>>::default();
+    let mut observers = Vec::new();
+    for (name, read) in [
+        (
+            c"AVAudioSessionInterruptionNotification",
+            interruption as fn(&AnyObject) -> Option<SoundNotice>,
+        ),
+        (c"AVAudioSessionRouteChangeNotification", unplugged),
+    ] {
+        let Some(name) = apple_media::constant(name) else {
+            continue;
+        };
+        let (mpv, held) = (Weak::clone(&mpv), Arc::clone(&held));
+        let block = block2::RcBlock::new(move |told: std::ptr::NonNull<AnyObject>| {
+            // SAFETY: the centre hands over a live notification.
+            if let Some(notice) = read(unsafe { told.as_ref() })
+                && let Some(mpv) = mpv.upgrade()
+            {
+                if matches!(notice, SoundNotice::Over { .. }) {
+                    apple_media::take_sound();
+                }
+                crate::sound_notice::hear(&mpv, &held, notice);
+            }
+        });
+        // SAFETY: NSNotificationCenter's documented API; the observer it
+        // gives back is removed when the player goes.
+        let observer: Option<Retained<AnyObject>> = unsafe {
+            msg_send![
+                center,
+                addObserverForName: &*name,
+                object: std::ptr::null::<AnyObject>(),
+                queue: main,
+                usingBlock: &*block
+            ]
+        };
+        observers.extend(observer);
+    }
+    observers
+}
+
+/// The number [key] of notification [told], if it has one.
+fn told_number(told: &AnyObject, key: &std::ffi::CStr) -> Option<usize> {
+    let key = apple_media::constant(key)?;
+    // SAFETY: NSNotification's and NSDictionary's documented API.
+    let info: Option<Retained<AnyObject>> = unsafe { msg_send![told, userInfo] };
+    // SAFETY: as above; the audio session's values are NSNumbers.
+    let number: Option<Retained<AnyObject>> = unsafe { msg_send![&*info?, objectForKey: &*key] };
+    // SAFETY: NSNumber's documented API.
+    Some(unsafe { msg_send![&*number?, unsignedIntegerValue] })
+}
+
+/// A call or the like begins (1) or ends (0); `resume` is the option
+/// `shouldResume` (1).
+fn interruption(told: &AnyObject) -> Option<SoundNotice> {
+    Some(
+        match told_number(told, c"AVAudioSessionInterruptionTypeKey")? {
+            1 => SoundNotice::Interrupted,
+            _ => SoundNotice::Over {
+                resume: told_number(told, c"AVAudioSessionInterruptionOptionKey")
+                    .is_some_and(|options| options & 1 != 0),
+            },
+        },
+    )
+}
+
+/// The device that played is gone: the reason `oldDeviceUnavailable` (2).
+fn unplugged(told: &AnyObject) -> Option<SoundNotice> {
+    (told_number(told, c"AVAudioSessionRouteChangeReasonKey")? == 2)
+        .then_some(SoundNotice::Unplugged)
 }
 
 /// What the system says of the app's way to the background and back.

@@ -40,13 +40,13 @@ export function keysOf(action: string): string[] {
 /** Binds the keys of each action in [handlers], following Settings'
  * changes, for as long as the calling component lives. */
 export function bindShortcuts(
-  handlers: Record<string, () => void>,
+  handlers: Record<string, (key?: {keystroke: string}) => void>,
   options?: KeyBindingOptions,
 ): void {
   let unbind: (() => void) | undefined;
   bound.set({...untracked(bound), ...handlers});
   effect(() => {
-    const table: Record<string, () => void> = {};
+    const table: typeof handlers = {};
     for (const entry of shortcutKeys()) {
       const handler = handlers[entry.action];
       if (!handler) continue;

@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Ang mensaheng inulit habang tumatawid pa ito ay binibilang sa una, gaya ng “ganda ×3”",
   "Width of the side column": "Lapad ng side column",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese, at Polish. Isang bayad, hanggang 5 device, walang account, walang subscription. Ang pagbili nito ang nagpapanatiling buhay sa Lumtub.",
-  "Fairly close": "Medyo kapareho"
+  "Fairly close": "Medyo kapareho",
+  "Pause all": "I-pause lahat",
+  "Resume all": "Ituloy lahat",
+  "Quality on mobile data": "Kalidad sa mobile data",
+  "Same as on Wi-Fi": "Kapareho ng sa Wi-Fi",
+  "Double tap the left or right of the video": "I-double tap ang kaliwa o kanan ng video"
 }

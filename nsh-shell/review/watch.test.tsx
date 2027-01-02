@@ -558,6 +558,26 @@ test('picture in picture makes the window a small picture and Escape puts it bac
   expect(app.window('main').state()!.bounds.size).toEqual(before.size);
 });
 
+test('the key P opens picture in picture where it was left the time before', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Play (Space)');
+  await app.keyboard.press('p');
+  await app.waitFor('label:Leave picture in picture');
+  await app.keyboard.press('p');
+  await app.waitFor('role:tab[Home]');
+  const kept = () =>
+    JSON.parse(app.storage().preferences ?? '{}').pipPlace as string;
+  await app.waitUntil(() => /^[\d.-]+( [\d.-]+){3}$/.test(kept()));
+  const again = await open('../App.tsx', {
+    ...desktop,
+    storage: {preferences: JSON.stringify({pipPlace: '40 50 640 360'})},
+  });
+  await again.waitFor('label:Play (Space)');
+  await again.keyboard.press('p');
+  await again.waitFor('label:Leave picture in picture');
+  expect(Math.round(again.window('main').state()!.bounds.size.width)).toBe(640);
+});
+
 test('a window its video fills takes the shape of the video, then its own again', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Play (Space)');
@@ -704,13 +724,37 @@ test('on a phone the video lies across the top, a finger drives it and back leav
   const picture = app.layout('id:picture');
   expect(picture?.y).toBeGreaterThanOrEqual(24);
   expect(picture?.width).toBe(360);
-  // A double tap pauses or plays, as the Flutter app's does.
+  // A double tap in the middle pauses or plays.
   const tap = {type: 'down', target: 'id:touch-surface'} as const;
   await app.touch([{id: 1, actions: [tap, {type: 'up'}]}]);
   await app.touch([{id: 1, actions: [tap, {type: 'up'}]}]);
   await app.waitUntil(() =>
     app.texts().some(t => t === 'Pause' || t === 'Play'),
   );
+  // At a side it steps, and a tap right after goes further.
+  await app.nativeEvent('label:Test video >> nth=0', 'progress', {
+    position: 30,
+    duration: 600,
+    buffered: 40,
+  });
+  await app.wait(700);
+  const side = (x: number) =>
+    app.touch([
+      {
+        id: 1,
+        actions: [{...tap, position: {x, y: 100}}, {type: 'up'}],
+      },
+    ]);
+  await side(330);
+  await side(330);
+  await app.waitFor('text:Forward 5 s');
+  await side(330);
+  await app.waitFor('text:Forward 10 s');
+  await app.wait(700);
+  await side(20);
+  await side(20);
+  await app.waitFor('text:Back 5 s');
+  await app.wait(700);
   // A sideways swipe seeks, naming where to.
   await app.wait(400);
   await app.touch([

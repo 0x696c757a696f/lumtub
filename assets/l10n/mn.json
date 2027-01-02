@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Мессежийг нисэн өнгөрч байхад нь дахин бичвэл эхнийх дээр нь тоологдоно, жишээ нь «гоё ×3»",
   "Width of the side column": "Хажуугийн баганын өргөн",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Хятад, англи, япон, солонгос, испани, франц, герман, итали, орос, португал, польш хэл. Нэг удаагийн төлбөр, дээд тал нь 5 төхөөрөмж, бүртгэлгүй, захиалгагүй. Таны худалдан авалт Lumtub-ийг амьд байлгана.",
-  "Fairly close": "Нэлээд ойр"
+  "Fairly close": "Нэлээд ойр",
+  "Pause all": "Бүгдийг түр зогсоох",
+  "Resume all": "Бүгдийг үргэлжлүүлэх",
+  "Quality on mobile data": "Мобайл дата дээрх чанар",
+  "Same as on Wi-Fi": "Wi-Fi дээрхтэй ижил",
+  "Double tap the left or right of the video": "Видеоны зүүн эсвэл баруун талд хоёр товшино уу"
 }

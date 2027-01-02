@@ -72,6 +72,8 @@ struct Data {
     status: &'static str,
     position: f64,
     duration: f64,
+    /// The speed chosen; 0 until the video plays.
+    rate: f64,
     /// Counts the videos shown, for the track id.
     track: u64,
 }
@@ -109,6 +111,7 @@ impl Data {
         let active = self.status != "Stopped";
         Some(match name {
             "PlaybackStatus" => self.status.to_variant(),
+            "Rate" | "MinimumRate" | "MaximumRate" if self.rate > 0.0 => self.rate.to_variant(),
             "Rate" | "Volume" | "MinimumRate" | "MaximumRate" => 1.0f64.to_variant(),
             "Metadata" => self.metadata(),
             "Position" => ((self.position * MICROS) as i64).to_variant(),
@@ -356,7 +359,7 @@ impl Controls for MediaControls {
 
     /// Where the video is; the length is sent when it becomes known or
     /// changes, the position only when asked, as MPRIS has it.
-    fn timeline(&self, position: f64, duration: f64) {
+    fn timeline(&self, position: f64, duration: f64, rate: f64) {
         let mut data = self.data.lock().expect("lock poisoned by a panic");
         let jumped = jumped(data.position, position.max(0.0));
         data.position = position.max(0.0);
@@ -365,6 +368,10 @@ impl Controls for MediaControls {
             if let Err(err) = bus.emit_signal(None, PATH, PLAYER, "Seeked", Some(&at)) {
                 crate::app_debug!("media controls: {err}");
             }
+        }
+        if data.rate != rate {
+            data.rate = rate;
+            data.changed(&["Rate", "MinimumRate", "MaximumRate"]);
         }
         if (data.duration - duration).abs() >= 0.5 {
             data.duration = duration.max(0.0);

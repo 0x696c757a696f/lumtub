@@ -164,6 +164,7 @@ import {
   controlsHide,
   deband,
   defaultQuality,
+  meteredQuality,
   focusHome,
   defaultSpeed,
   defaultVolume,
@@ -244,6 +245,7 @@ import {
   miniPlayerSubtitles,
   useSmallSubtitles,
   useDefaultQuality,
+  useMeteredQuality,
   useControlsHide,
   useDefaultVolume,
   useKeyboardControls,
@@ -4799,6 +4801,34 @@ function groupEntries(id: string): Entry[] {
             />
           ),
         },
+        ...(touchFirst
+          ? [
+              {
+                title: tr('Quality on mobile data'),
+                words: tr('Quality resolution'),
+                row: () => (
+                  <SettingRow
+                    icon="deviceMobile"
+                    title={tr('Quality on mobile data')}
+                    subtitle={
+                      meteredQuality() === 0
+                        ? tr('Same as on Wi-Fi')
+                        : tr('Current: {0}', qualityLabel(meteredQuality()))
+                    }
+                    pick={{
+                      items: QUALITY_HEIGHTS.map(h => ({
+                        value: String(h),
+                        title:
+                          h === 0 ? tr('Same as on Wi-Fi') : qualityLabel(h),
+                      })),
+                      value: String(meteredQuality()),
+                      onChange: v => useMeteredQuality(Number(v)),
+                    }}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           title: tr('Playback strategy'),
           words: tr(

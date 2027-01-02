@@ -36,6 +36,8 @@ pub(crate) struct MediaControls {
     controls: SystemMediaTransportControls,
     tokens: (i64, i64),
     shown: Mutex<Shown>,
+    /// The speed last told.
+    rate: Mutex<f64>,
 }
 
 /// The largest visible window of this thread without an owner: the app's.
@@ -139,6 +141,7 @@ impl MediaControls {
             controls,
             tokens: (pressed, seek),
             shown: Mutex::new(Shown::default()),
+            rate: Mutex::new(1.0),
         })
     }
 }
@@ -201,7 +204,14 @@ impl Controls for MediaControls {
     }
 
     /// Where the video is, for the flyout's timeline.
-    fn timeline(&self, position: f64, duration: f64) {
+    fn timeline(&self, position: f64, duration: f64, rate: f64) {
+        let before = std::mem::replace(
+            &mut *self.rate.lock().expect("lock poisoned by a panic"),
+            rate,
+        );
+        if before != rate {
+            let _ = self.controls.SetPlaybackRate(rate);
+        }
         let update = || -> windows::core::Result<()> {
             let timeline = SystemMediaTransportControlsTimelineProperties::new()?;
             timeline.SetStartTime(span(0.0))?;

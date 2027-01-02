@@ -461,6 +461,11 @@ and goes when NSH has what it adds.
   encrypted DNS and certificate rules: macOS's `NSURLSession` transport
   only stands in while the app set none, and iOS's and Android's own
   loaders hand the download to it.
+- `ci/nsh-android-covered-images.patch`: on Android a picture on a page
+  that another page has covered for 3 seconds is let go and loaded again,
+  from the decoded pictures or the disk, when the page shows, as iOS and
+  the computers already do; before, each page below kept its pictures for
+  as long as it stayed built.
 - `ci/nsh-android-channel-keys.patch`: a TV remote's channel keys reach the
   app as `PageUp` and `PageDown`, so they page lists through the same
   shortcuts.
@@ -579,6 +584,13 @@ app keeps; the audit is in the project files
 - **Quote and tier bars**: a wander pick's note and a Super Chat keep a
   bar at their start edge (`border-s-3`), as the Flutter app and YouTube
   draw them; it marks a quotation, not a selection.
+- **A finger on the video**: a double tap plays or pauses in the middle
+  third only; at a side it steps back or forward by the arrow keys' step,
+  and each tap right after goes further. A swipe on the left half sets the
+  screen's own brightness on phones and tablets, given back when the video
+  leaves the screen; Flutter changed the picture's, which washed it out.
+- **The Right arrow held** plays faster until let go, as a held mouse
+  button does; Flutter steps once.
 - **The watch page's player stays** while what is under it scrolls, also
   beside the side panel and in theater mode; in the Flutter app's wide
   layouts the player scrolls away with the page.

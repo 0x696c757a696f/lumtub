@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Съобщение, изпратено отново, докато прелита, се брои към първото, например „супер ×3“",
   "Width of the side column": "Ширина на страничната колона",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Китайски, английски, японски, корейски, испански, френски, немски, италиански, руски, португалски и полски. Едно плащане, до 5 устройства, без акаунт, без абонамент. Покупката поддържа Lumtub жив.",
-  "Fairly close": "Доста близо"
+  "Fairly close": "Доста близо",
+  "Pause all": "Пауза на всички",
+  "Resume all": "Продължаване на всички",
+  "Quality on mobile data": "Качество при мобилни данни",
+  "Same as on Wi-Fi": "Както при Wi-Fi",
+  "Double tap the left or right of the video": "Двойно докосване отляво или отдясно на видеото"
 }

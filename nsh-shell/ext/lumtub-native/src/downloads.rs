@@ -225,6 +225,63 @@ struct State {
     /// The tasks whose run has not ended, and for one cancelled or deleted
     /// meanwhile the folder to clear of its files once it has.
     running: std::collections::HashMap<String, Option<PathBuf>>,
+    /// What the service that keeps the app awake shows, and since when.
+    #[cfg(target_os = "android")]
+    told: Option<(Ongoing, std::time::Instant)>,
+}
+
+/// What Android's notification says of the downloads running
+/// (DownloadService.java).
+#[cfg(any(target_os = "android", test))]
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Ongoing {
+    count: i32,
+    /// The one that runs alone.
+    title: String,
+    /// How much is done; -1: unknown, as for a recording.
+    percent: i32,
+}
+
+#[cfg(any(target_os = "android", test))]
+impl Ongoing {
+    fn of(tasks: &[Task]) -> Ongoing {
+        let mut ongoing = Ongoing::default();
+        let (mut done, mut total) = (0.0, Some(0.0));
+        for task in tasks.iter().filter(|task| task.stop.is_some()) {
+            ongoing.count += 1;
+            ongoing.title = task.item("title");
+            done += task.downloaded;
+            total = total.zip(task.total).map(|(all, one)| all + one);
+        }
+        if ongoing.count != 1 {
+            ongoing.title.clear();
+        }
+        ongoing.percent = match total {
+            Some(total) if total > 0.0 => (done * 100.0 / total).clamp(0.0, 100.0) as i32,
+            _ => -1,
+        };
+        ongoing
+    }
+}
+
+/// Keeps the app awake while downloads run, and shows how far they are: a
+/// new percentage at most once a second.
+#[cfg(target_os = "android")]
+fn keep_awake(state: &mut State) {
+    let now = Ongoing::of(&state.tasks);
+    let same = match &state.told {
+        None => now.count == 0,
+        Some((told, at)) => {
+            *told == now
+                || (told.count == now.count
+                    && told.title == now.title
+                    && at.elapsed() < std::time::Duration::from_secs(1))
+        }
+    };
+    if !same {
+        crate::android_phone::downloading(now.count, &now.title, now.percent);
+        state.told = Some((now, std::time::Instant::now()));
+    }
 }
 
 fn state() -> &'static Mutex<State> {
@@ -577,6 +634,8 @@ fn pump(state: &mut State) {
             finished(&id, result);
         });
     }
+    #[cfg(target_os = "android")]
+    keep_awake(state);
 }
 
 /// Android's downloads go to the public Download/Lumtub once the app may
@@ -715,6 +774,8 @@ fn recorded(id: &str, bytes: f64, speed: Option<f64>) {
     if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
         (task.downloaded, task.speed) = (bytes, speed);
     }
+    #[cfg(target_os = "android")]
+    keep_awake(&mut state);
 }
 
 /// The offline info beside a recording's file, which tells players it was
@@ -738,6 +799,8 @@ fn progress(id: &str, line: &str) {
     if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
         (task.downloaded, task.total, task.speed, task.eta) = parts;
     }
+    #[cfg(target_os = "android")]
+    keep_awake(&mut state);
 }
 
 type Progress = (f64, Option<f64>, Option<f64>, Option<f64>);
@@ -1051,6 +1114,24 @@ fn halt(task: &mut Task) {
     task.eta = None;
 }
 
+/// Pauses or queues again all [tasks] it concerns ([Downloads::pause_all]);
+/// whether there was one.
+fn set_all(tasks: &mut [Task], pause: bool) -> bool {
+    let mut changed = false;
+    for task in tasks.iter_mut().filter(|task| !task.live()) {
+        match task.status() {
+            "queued" | "downloading" if pause => {
+                halt(task);
+                task.set("status", Some("paused"));
+            }
+            "paused" if !pause => task.set("status", Some("queued")),
+            _ => continue,
+        }
+        changed = true;
+    }
+    changed
+}
+
 /// Downloads, shared with the Flutter app.
 #[module]
 pub struct Downloads;
@@ -1283,6 +1364,19 @@ impl Downloads {
         true
     }
 
+    /// Pauses every download, or goes on with every paused one, oldest
+    /// first. A recording goes on: pausing would end it.
+    pub fn pause_all(pause: bool) -> bool {
+        let mut state = state().lock().expect("lock poisoned by a panic");
+        load(&mut state);
+        let changed = set_all(&mut state.tasks, pause);
+        if changed {
+            pump(&mut state);
+            save(&state);
+        }
+        changed
+    }
+
     /// Takes task [id] off the list, and deletes its files with
     /// [delete_file].
     pub fn remove(id: String, delete_file: bool) -> bool {
@@ -1460,6 +1554,71 @@ mod tests {
             Some((10.0, Some(200.0), None, None))
         );
         assert_eq!(parse_progress("[download] 5%"), None);
+    }
+
+    fn task(id: &str, status: &str, live: &str) -> Task {
+        let Value::Object(saved) = json!({
+            "item": {"id": id, "title": id, "live_status": live},
+            "status": status,
+        }) else {
+            unreachable!()
+        };
+        Task {
+            saved,
+            downloaded: 0.0,
+            total: None,
+            speed: None,
+            eta: None,
+            stop: (status == "downloading").then(Arc::default),
+            size: std::sync::OnceLock::new(),
+        }
+    }
+
+    #[test]
+    fn all_downloads_pause_and_go_on_but_not_recordings() {
+        let mut tasks = [
+            task("a", "downloading", "not_live"),
+            task("b", "queued", "not_live"),
+            task("c", "failed", "not_live"),
+            task("d", "downloading", "is_live"),
+        ];
+        let statuses = |tasks: &[Task]| {
+            tasks
+                .iter()
+                .map(|task| task.status().to_owned())
+                .collect::<Vec<_>>()
+        };
+        let stop = tasks[0].stop.clone().unwrap();
+        assert!(set_all(&mut tasks, true));
+        assert_eq!(
+            statuses(&tasks),
+            ["paused", "paused", "failed", "downloading"]
+        );
+        assert!(stop.load(Ordering::SeqCst) && tasks[3].stop.is_some());
+        assert!(!set_all(&mut tasks, true));
+        assert!(set_all(&mut tasks, false));
+        assert_eq!(
+            statuses(&tasks),
+            ["queued", "queued", "failed", "downloading"]
+        );
+    }
+
+    #[test]
+    fn the_notification_says_how_far_the_downloads_are() {
+        assert_eq!(Ongoing::of(&[task("a", "queued", "")]).count, 0);
+        let mut tasks = [
+            task("a", "downloading", ""),
+            task("b", "paused", ""),
+            task("c", "downloading", ""),
+        ];
+        (tasks[0].downloaded, tasks[0].total) = (30.0, Some(100.0));
+        let alone = Ongoing::of(&tasks[..2]);
+        assert_eq!((alone.title.as_str(), alone.percent), ("a", 30));
+        // The size of one is not known yet.
+        let both = Ongoing::of(&tasks);
+        assert_eq!((both.count, both.title.as_str(), both.percent), (2, "", -1));
+        (tasks[2].downloaded, tasks[2].total) = (0.0, Some(100.0));
+        assert_eq!(Ongoing::of(&tasks).percent, 15);
     }
 
     #[test]

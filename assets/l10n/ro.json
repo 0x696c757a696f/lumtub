@@ -4853,5 +4853,10 @@
   "A message said again while it crosses is counted on the first one, such as \"nice ×3\"": "Un mesaj spus din nou cât timp traversează ecranul se numără la primul, de exemplu „fain ×3”",
   "Width of the side column": "Lățimea coloanei laterale",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, Portuguese and Polish. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chineză, engleză, japoneză, coreeană, spaniolă, franceză, germană, italiană, rusă, portugheză și poloneză. O singură plată, până la 5 dispozitive, fără cont, fără abonament. Cumpărarea ține Lumtub în viață.",
-  "Fairly close": "Destul de aproape"
+  "Fairly close": "Destul de aproape",
+  "Pause all": "Pune totul pe pauză",
+  "Resume all": "Reia tot",
+  "Quality on mobile data": "Calitate pe date mobile",
+  "Same as on Wi-Fi": "La fel ca pe Wi-Fi",
+  "Double tap the left or right of the video": "Atinge de două ori stânga sau dreapta videoclipului"
 }

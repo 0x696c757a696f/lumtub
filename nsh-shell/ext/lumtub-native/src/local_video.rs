@@ -42,8 +42,8 @@ fn refused(video: &LocalVideo, settings: &Settings) -> Option<Codec> {
 
 /// The finished download of [id] when it plays from its file.
 async fn playing(id: &str) -> Option<LocalVideo> {
-    let (width, height) = stream::screen();
-    let settings = stream::settings(width, height, 0);
+    let displays = crate::displays::sizes();
+    let settings = stream::settings(&displays, 0);
     find(id)
         .await
         .filter(|video| refused(video, &settings).is_none())
@@ -124,6 +124,7 @@ fn ready(id: &str, video: &LocalVideo, tracks: Vec<Track>) -> (Playable, Address
         sound_only: video.sound_only(),
         note: String::new(),
         software: false,
+        live: false,
     };
     let addresses = Addresses {
         id: id.to_owned(),

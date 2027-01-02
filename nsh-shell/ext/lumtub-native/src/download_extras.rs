@@ -232,7 +232,7 @@ pub(crate) fn offer(
         }
     }
     let mut find = |language: &str| -> Option<usize> {
-        let found = [Kind::Uploaded, Kind::Automatic]
+        let found = [Kind::Uploaded, Kind::Automatic, Kind::Speech]
             .iter()
             .find_map(|kind| {
                 offered
@@ -568,7 +568,7 @@ async fn subtitles_for(
     let label = |t: &Track, name: String| match t.kind {
         Kind::Automatic => o.automatic.replace("{0}", &name),
         Kind::Translated => o.translated.replace("{0}", &name),
-        Kind::Uploaded => name,
+        Kind::Uploaded | Kind::Speech => name,
     };
     let mut taken: HashSet<String> = HashSet::new();
     let mut file_for = |tag: &str| {

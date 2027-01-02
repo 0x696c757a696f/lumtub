@@ -67,7 +67,8 @@ pub(crate) fn keep_searched(video: &VideoSummary, query: &str) -> bool {
         && !crate::ai_filter::hides(video)
         && (!crate::block_lists::blocks(video) || {
             let typed = query.trim();
-            !typed.is_empty() && typed == video.channel.trim()
+            let (name, handle) = channel_of(video);
+            !typed.is_empty() && (typed == name.trim() || handle.is_some_and(|h| typed == h.trim()))
         })
 }
 
@@ -125,13 +126,23 @@ pub(crate) fn listed_short(id: &str) -> bool {
     shorts.0.contains(id)
 }
 
+/// The name of [video]'s channel and, for a channel's own row, its handle:
+/// such a row has the name as its title and the handle as its channel.
+pub(crate) fn channel_of(video: &VideoSummary) -> (&str, Option<&str>) {
+    if video.kind == "channel" {
+        let handle = Some(video.channel.as_str()).filter(|h| !h.is_empty());
+        (&video.title, handle)
+    } else {
+        (&video.channel, None)
+    }
+}
+
 fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
+    let (name, _) = channel_of(video);
     rules.channel_ids.contains(&video.channel_id)
-        || (video.channel_id.is_empty() && rules.channel_names.contains(&video.channel))
+        || (video.channel_id.is_empty() && rules.channel_names.contains(name))
         || (!rules.typed_names.is_empty()
-            && rules
-                .typed_names
-                .contains(fold_name(video.channel.trim()).as_str()))
+            && rules.typed_names.contains(fold_name(name.trim()).as_str()))
 }
 
 fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
@@ -363,6 +374,9 @@ pub struct TypedBlock {
 pub(crate) const MIX_PER_CHANNEL: usize = 2;
 pub(crate) const FAITH_PER_CHANNEL: usize = 3;
 
+/// The most channels one list counts the videos of.
+const CHANNELS_COUNTED: usize = 10_000;
+
 /// Takes a few videos of each channel, the first ones.
 #[derive(Default)]
 pub(crate) struct FewPerChannel {
@@ -384,7 +398,12 @@ impl FewPerChannel {
         if video.channel_id.is_empty() && video.channel.is_empty() {
             return true;
         }
-        let taken = self.taken.entry(home::channel_key(video)).or_default();
+        let key = home::channel_key(video);
+        // A list scrolled for very long remembers no more channels.
+        if self.taken.len() >= CHANNELS_COUNTED && !self.taken.contains_key(&key) {
+            return true;
+        }
+        let taken = self.taken.entry(key).or_default();
         *taken += 1;
         *taken <= self.most
     }
@@ -704,6 +723,20 @@ mod tests {
         assert!(!allowed(&rules, &video("a", "Other", "UCblocked", None)));
         assert!(!allowed(&rules, &video("a", "Blocked", "", None)));
         assert!(allowed(&rules, &video("a", "Blocked", "UCanother", None)));
+    }
+
+    #[test]
+    fn a_channels_row_is_matched_by_its_name_and_handle() {
+        let row = VideoSummary {
+            kind: "channel".into(),
+            ..video("Blocked Name", "@handle", "UCanother", None)
+        };
+        assert_eq!(channel_of(&row), ("Blocked Name", Some("@handle")));
+        let rules = Rules {
+            typed_names: HashSet::from([fold_name("Blocked Name")]),
+            ..Rules::default()
+        };
+        assert!(!allowed(&rules, &row));
     }
 
     #[test]

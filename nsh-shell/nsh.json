@@ -49,7 +49,7 @@
       "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",
       "<service android:name=\"io.github.lumtub.nsh.SignInService\" android:exported=\"false\" android:foregroundServiceType=\"shortService\" />",
       "<service android:name=\"io.github.lumtub.nsh.DownloadService\" android:exported=\"false\" android:foregroundServiceType=\"dataSync\" />",
-      "<activity android:name=\"io.github.lumtub.nsh.WebSignInActivity\" android:exported=\"false\" android:configChanges=\"orientation|screenSize|keyboardHidden\" />",
+      "<activity android:name=\"io.github.lumtub.nsh.WebSignInActivity\" android:exported=\"false\" android:configChanges=\"orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode\" />",
       "<activity android:name=\"io.github.lumtub.nsh.OpenActivity\" android:exported=\"true\" android:excludeFromRecents=\"true\" android:taskAffinity=\"\" android:theme=\"@android:style/Theme.NoDisplay\"><intent-filter><action android:name=\"android.intent.action.SEND\" /><category android:name=\"android.intent.category.DEFAULT\" /><data android:mimeType=\"text/plain\" /></intent-filter><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /><category android:name=\"android.intent.category.BROWSABLE\" /><data android:scheme=\"https\" /><data android:host=\"www.youtube.com\" /><data android:host=\"youtube.com\" /><data android:host=\"m.youtube.com\" /><data android:host=\"music.youtube.com\" /><data android:pathPrefix=\"/watch\" /><data android:pathPrefix=\"/shorts/\" /><data android:pathPrefix=\"/live/\" /></intent-filter><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /><category android:name=\"android.intent.category.BROWSABLE\" /><data android:scheme=\"https\" /><data android:host=\"youtu.be\" /></intent-filter></activity>",
       "<receiver android:name=\"io.github.lumtub.nsh.ApkInstaller$InstallResult\" android:exported=\"false\" />",
       "<activity-alias android:name=\"io.github.lumtub.nsh.ClassicIcon\" android:targetActivity=\"com.longbridge.nsh.AppActivity\" android:exported=\"true\" android:enabled=\"true\" android:icon=\"@mipmap/ic_launcher\" android:banner=\"@drawable/banner\"><intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /><category android:name=\"android.intent.category.LEANBACK_LAUNCHER\" /></intent-filter></activity-alias>",
@@ -86,6 +86,20 @@
     }
   },
   "macos": {
+    "infoPlistStrings": {
+      "zh-HK": {
+        "NSMicrophoneUsageDescription": "Lumtub 只會在你要求時錄下你跟讀的字幕句子，方便你和影片對比。錄音只會保存在這部裝置上。",
+        "NSLocalNetworkUsageDescription": "Lumtub 會在你的網絡中尋找電視和喇叭，以便把影片投放過去。"
+      },
+      "zh-Hans": {
+        "NSMicrophoneUsageDescription": "Lumtub 只在你要求时录下你跟读的字幕句子，方便你和视频对比。录音只保存在这台设备上。",
+        "NSLocalNetworkUsageDescription": "Lumtub 会在你的网络中查找电视和音箱，以便把视频投放过去。"
+      },
+      "zh-Hant": {
+        "NSMicrophoneUsageDescription": "Lumtub 只在你要求時錄下你跟讀的字幕句子，方便你和影片對比。錄音只保存在這台裝置上。",
+        "NSLocalNetworkUsageDescription": "Lumtub 會在你的網路中尋找電視和喇叭，以便把影片投放過去。"
+      }
+    },
     "infoPlist": {
       "LSApplicationCategoryType": "public.app-category.video",
       "NSBonjourServices": ["_googlecast._tcp", "_airplay._tcp", "_raop._tcp"],

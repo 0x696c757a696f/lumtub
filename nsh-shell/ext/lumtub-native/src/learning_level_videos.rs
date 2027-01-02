@@ -78,6 +78,18 @@ fn region_for(picked: &str, language: &str) -> Option<String> {
     }
 }
 
+/// The app that last gave subtitles that could be read: asked first.
+static SUBTITLE_APP: Mutex<App> = Mutex::new(App::Quick);
+
+/// `query` naming the language where YouTube has no interface in it and
+/// would bring a neighbour's videos, as Explore's searches do.
+fn anchored(query: String, anchor: Option<&str>) -> String {
+    match anchor {
+        Some(anchor) if !query.contains(anchor) => format!("{query} {anchor}"),
+        _ => query,
+    }
+}
+
 /// `searches`, with lessons put into the explanation language where they
 /// are written in English; the level's own name stays as it is.
 async fn translated_searches(
@@ -88,6 +100,7 @@ async fn translated_searches(
     let Some(language) = coded_language(explained_in).filter(|_| explained_in != "en") else {
         return queries;
     };
+    let anchor = lumtub_discover::search_words::anchor(language);
     let mut out = Vec::with_capacity(queries.len());
     for step in queries {
         let suffix = tag.map(|t| format!(" {t}")).unwrap_or_default();
@@ -104,6 +117,7 @@ async fn translated_searches(
                 .into_iter()
                 .zip(tagged)
                 .map(|(w, t)| if t { format!("{w}{suffix}") } else { w })
+                .map(|q| anchored(q, anchor))
                 .collect(),
         );
     }
@@ -262,7 +276,8 @@ async fn subtitles(
     // Each of YouTube's apps in turn, as one may give subtitles another
     // holds back (`_subtitles`).
     let mut answered = false;
-    for app in App::from_first(App::Quick) {
+    let first = *SUBTITLE_APP.lock().expect("lock poisoned by a panic");
+    for app in App::from_first(first) {
         let player = match player_for_list(id, app).await {
             Ok(player) => player,
             Err(Unanswered::Failed) => continue,
@@ -276,6 +291,7 @@ async fn subtitles(
             None => {}
             Some(track) => {
                 if let Some(found) = cues_of(id, track).await {
+                    *SUBTITLE_APP.lock().expect("lock poisoned by a panic") = app;
                     return Some(found);
                 }
             }
@@ -936,6 +952,14 @@ impl LevelVideos {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lesson_searches_name_a_language_youtube_has_no_interface_in() {
+        let jv = lumtub_discover::search_words::anchor(coded_language("jv").expect("offered"));
+        assert_eq!(anchored("grammar".into(), jv), "grammar basa Jawa");
+        assert_eq!(anchored("basa Jawa".into(), jv), "basa Jawa");
+        assert_eq!(anchored("grammar".into(), None), "grammar");
+    }
 
     #[test]
     fn lessons_are_explained_in_the_interface_language_when_offered() {

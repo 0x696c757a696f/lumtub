@@ -58,14 +58,14 @@ function save(): void {
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
 
-/** Changes one of the glass settings and keeps it. */
-export function useGlass(change: Kept): void {
+/** Changes one of the glass settings and keeps it, unless a [preview]. */
+export function useGlass(change: Kept, preview = false): void {
   if (change.on !== undefined) glassOn.set(change.on);
   if (change.clarity !== undefined)
     glassClarity.set(Math.min(1, Math.max(0, change.clarity)));
   if (change.whole !== undefined) glassWhole.set(change.whole);
   if (change.blur !== undefined) glassBlur.set(change.blur);
-  save();
+  if (!preview) save();
 }
 
 /** Reads the kept settings once [carried] is done, then keeps the window
@@ -92,11 +92,11 @@ export async function startGlass(carried: Promise<unknown>): Promise<void> {
     // Nothing to undo at start while it was never on.
     if (!on && !wasOn) return;
     wasOn = on;
-    // The skin's page colour frosts Windows 10's blur, as thick as the
-    // glass's alpha (0xAARRGGBB).
-    const alpha = on ? 1 - glassClarity() * (1 - token('glass-floor')) : 0;
+    // The skin's page colour frosts Windows 10's blur, which on its own blurs
+    // little: thinner the clearer Transparency asks for (0xAARRGGBB).
+    const frost = 0.9 - 0.65 * glassClarity();
     const tint =
-      Math.round(Math.max(0.25, Math.min(0.9, alpha)) * 255) * 0x1000000 +
+      Math.round(frost * 255) * 0x1000000 +
       parseInt(token('background').slice(1, 7), 16);
     const state = Glass.apply(on, glassBlur(), tint);
     untracked(() => glassState.set(state));

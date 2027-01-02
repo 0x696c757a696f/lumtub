@@ -237,7 +237,7 @@ async function ownList(language: string): Promise<void> {
     say(
       tr(
         '{0} words with their levels brought in',
-        KnownImport.levelsFromList(text, language),
+        await KnownImport.levelsFromList(text, language),
       ),
     );
   } catch (e) {

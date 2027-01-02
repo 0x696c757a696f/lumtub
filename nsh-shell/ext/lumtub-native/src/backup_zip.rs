@@ -8,6 +8,8 @@
 //! adds to the lists here is worked out in backup_merge.rs, and the Flutter
 //! app's settings become this app's in `lumtub_settings::flutter_settings`.
 
+use std::io::Read;
+
 use lumtub_settings::learning_backup::{self, Export};
 use lumtub_settings::{backup_merge, flutter_settings, synced_storage};
 use nsh_core::prelude::*;
@@ -23,6 +25,13 @@ use crate::wander::blocking;
 
 /// The largest backup read, in bytes.
 const MAX_BACKUP: usize = 512 << 20;
+
+/// Where a backup is read from: the bytes a picker gave, or the file
+/// itself where the system names it.
+enum Picked {
+    Bytes(Vec<u8>),
+    File(std::path::PathBuf),
+}
 
 /// A storage key and the text to keep under it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -91,39 +100,65 @@ impl BackupZip {
         if file.len() > MAX_BACKUP {
             return Err("too big".to_owned());
         }
-        let stored = Storage::get_item("preferences").unwrap_or_default();
-        let device = object(&stored).remove(AUDIO_DEVICE);
-        blocking(move || {
-            let (document, learnt) = if file.starts_with(b"PK") {
+        take(Picked::Bytes(file), here, kept, untitled).await
+    }
+
+    /// [BackupZip::import] of the backup at [path], which is read where it
+    /// lies instead of passing through the app's memory.
+    pub async fn import_file(
+        path: String,
+        here: String,
+        kept: Vec<String>,
+        untitled: String,
+    ) -> Result<BackupImported, String> {
+        take(Picked::File(path.into()), here, kept, untitled).await
+    }
+}
+
+/// Reads [picked] and merges it, for either way in.
+async fn take(
+    picked: Picked,
+    here: String,
+    kept: Vec<String>,
+    untitled: String,
+) -> Result<BackupImported, String> {
+    let stored = Storage::get_item("preferences").unwrap_or_default();
+    let device = object(&stored).remove(AUDIO_DEVICE);
+    blocking(move || {
+        let (document, learnt) = match picked {
+            Picked::Bytes(file) if file.starts_with(b"PK") => {
                 let (settings, learnt) = unzip(&file)?;
                 (settings.and_then(backup_merge::document), learnt)
-            } else {
-                let document = backup_merge::parse(&file).ok_or("not a Lumtub backup")?;
-                (Some(document), 0)
-            };
-            let here: Map<String, Value> = serde_json::from_str(&here).unwrap_or_default();
-            let settings = document.as_ref().map_or_else(Vec::new, |document| {
-                flutter_settings(document, &kept, device)
-            });
-            let mut merged = document.map_or_else(Default::default, |document| {
-                backup_merge::merge(document, &here, &kept, &untitled, &labels(&shown()))
-            });
-            merged.writes.extend(settings);
-            Ok(BackupImported {
-                writes: merged
-                    .writes
-                    .into_iter()
-                    .map(|(key, value)| BackupWrite { key, value })
-                    .collect(),
-                channels: merged.channels as f64,
-                videos: merged.videos as f64,
-                playlists: merged.playlists as f64,
-                learnt: learnt as f64,
-            })
+            }
+            Picked::File(path) if is_zip(&path)? => {
+                let (settings, learnt) = take_in(&path)?;
+                (settings.and_then(backup_merge::document), learnt)
+            }
+            Picked::Bytes(file) => (Some(older(&file)?), 0),
+            Picked::File(path) => (Some(older(&read_capped(&path)?)?), 0),
+        };
+        let here: Map<String, Value> = serde_json::from_str(&here).unwrap_or_default();
+        let settings = document.as_ref().map_or_else(Vec::new, |document| {
+            flutter_settings(document, &kept, device)
+        });
+        let mut merged = document.map_or_else(Default::default, |document| {
+            backup_merge::merge(document, &here, &kept, &untitled, &labels(&shown()))
+        });
+        merged.writes.extend(settings);
+        Ok(BackupImported {
+            writes: merged
+                .writes
+                .into_iter()
+                .map(|(key, value)| BackupWrite { key, value })
+                .collect(),
+            channels: merged.channels as f64,
+            videos: merged.videos as f64,
+            playlists: merged.playlists as f64,
+            learnt: learnt as f64,
         })
-        .await
-        .unwrap_or_else(|| Err("stopped".to_owned()))
-    }
+    })
+    .await
+    .unwrap_or_else(|| Err("stopped".to_owned()))
 }
 
 /// The sound output, which a backup leaves to each device
@@ -179,10 +214,18 @@ fn unzip(file: &[u8]) -> Result<(Option<Value>, usize), String> {
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let path = folder.join(format!("import-{}.zip", std::process::id()));
     lumtub_platform::vault::write_private(&path, file).map_err(|e| e.to_string())?;
-    let taken = snapshots();
-    let read = learning_backup::import(&path, &taken, &folders());
+    let read = take_in(&path);
     let _ = std::fs::remove_file(&path);
-    let imported = read?;
+    read
+}
+
+/// [unzip] of the zip at [path].
+fn take_in(path: &std::path::Path) -> Result<(Option<Value>, usize), String> {
+    if std::fs::metadata(path).map_err(|e| e.to_string())?.len() > MAX_BACKUP as u64 {
+        return Err("too big".to_owned());
+    }
+    let taken = snapshots();
+    let imported = learning_backup::import(path, &taken, &folders())?;
     absorb(&imported.stores, &taken);
     let learnt = imported
         .stores
@@ -193,10 +236,48 @@ fn unzip(file: &[u8]) -> Result<(Option<Value>, usize), String> {
     Ok((imported.settings, learnt))
 }
 
+/// The settings document of the JSON file [file] of older versions.
+fn older(file: &[u8]) -> Result<Map<String, Value>, String> {
+    backup_merge::parse(file).ok_or_else(|| "not a Lumtub backup".to_owned())
+}
+
+/// Whether the file at [path] starts as a zip does.
+fn is_zip(path: &std::path::Path) -> Result<bool, String> {
+    let mut head = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| file.take(2).read_to_end(&mut head))
+        .map_err(|e| e.to_string())?;
+    Ok(head == b"PK")
+}
+
+/// The file at [path], up to [MAX_BACKUP].
+fn read_capped(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    let mut data = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| file.take(MAX_BACKUP as u64 + 1).read_to_end(&mut data))
+        .map_err(|e| e.to_string())?;
+    if data.len() > MAX_BACKUP {
+        return Err("too big".to_owned());
+    }
+    Ok(data)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_picked_file_is_told_apart_by_its_head() {
+        let path = std::env::temp_dir().join(format!("lumtub-head-{}", std::process::id()));
+        std::fs::write(&path, b"PK\x03\x04").unwrap();
+        assert!(is_zip(&path).unwrap());
+        std::fs::write(&path, b"{}").unwrap();
+        assert!(!is_zip(&path).unwrap());
+        assert_eq!(read_capped(&path).unwrap(), b"{}");
+        std::fs::remove_file(&path).unwrap();
+        assert!(is_zip(&path).is_err());
+    }
 
     fn document(value: Value) -> Map<String, Value> {
         value.as_object().cloned().unwrap_or_default()

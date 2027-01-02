@@ -176,17 +176,19 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
 
 /// Merges [fresh] (newest first) with what was kept of [channel]'s [tab],
 /// keeps it, and gives the tab in [order]; [whole] when the reading went
-/// through the whole tab with nothing known before.
+/// through the whole tab with nothing known before. Without `save`, what was
+/// read is only ordered, nothing kept.
 pub(crate) fn order(
     channel: &str,
     tab: &str,
     order: &str,
     fresh: &[VideoSummary],
     whole: bool,
+    save: bool,
     language: &str,
 ) -> Vec<VideoSummary> {
     let fresh: Vec<Value> = fresh.iter().map(entry).collect();
-    let ask = match folder() {
+    let ask = match folder().filter(|_| save) {
         Some(dir) => json!({
             "op": "update", "dir": dir, "channel": channel, "tab": tab,
             "now": now(), "whole": whole, "fresh": fresh, "order": order,

@@ -132,6 +132,33 @@ pub(crate) const RENDER_PARAM_FLIP_Y: c_int = 4;
 pub(crate) const RENDER_PARAM_X11_DISPLAY: c_int = 8;
 #[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_WL_DISPLAY: c_int = 9;
+#[cfg(target_os = "linux")]
+pub(crate) const RENDER_PARAM_DRM_DISPLAY_V2: c_int = 16;
+
+/// `mpv_opengl_drm_params_v2` of render_gl.h: only the render node is given.
+#[cfg(target_os = "linux")]
+#[repr(C)]
+pub(crate) struct DrmParams {
+    fd: c_int,
+    crtc_id: c_int,
+    connector_id: c_int,
+    atomic_request: *mut c_void,
+    render_fd: c_int,
+}
+
+#[cfg(target_os = "linux")]
+impl DrmParams {
+    /// For the GPU's render node open at [render_fd].
+    pub(crate) fn new(render_fd: c_int) -> Self {
+        Self {
+            fd: -1,
+            crtc_id: 0,
+            connector_id: 0,
+            atomic_request: std::ptr::null_mut(),
+            render_fd,
+        }
+    }
+}
 
 #[cfg(target_os = "linux")]
 /// The address of OpenGL function `name` for libmpv's render API.
@@ -612,36 +639,39 @@ impl Mpv {
     /// A GL context must be current, and stay the one the renderer is used
     /// and freed with; [get] must return that context's functions.
     /// [display] is the window system's display (`RENDER_PARAM_X11_DISPLAY`
-    /// or `RENDER_PARAM_WL_DISPLAY` and its pointer), for hardware decoding
-    /// straight into GL textures.
+    /// or `RENDER_PARAM_WL_DISPLAY` and its pointer) and [drm] the GPU's
+    /// render node, for hardware decoding straight into GL textures; both
+    /// must outlive the renderer, which keeps the pointers.
     pub(crate) unsafe fn opengl(
         &self,
         get: GlProcAddress,
         data: *mut c_void,
         display: Option<(c_int, *mut c_void)>,
+        drm: Option<&DrmParams>,
     ) -> Option<Render> {
         let mut init = OpenGlInit {
             get_proc_address: Some(get),
             get_proc_address_ctx: data,
         };
-        let mut params = [
-            RenderParam {
-                kind: RENDER_PARAM_API_TYPE,
-                data: c"opengl".as_ptr().cast_mut().cast(),
-            },
-            RenderParam {
-                kind: RENDER_PARAM_OPENGL_INIT_PARAMS,
-                data: (&mut init as *mut OpenGlInit).cast(),
-            },
-            RenderParam {
-                kind: display.map_or(RENDER_PARAM_INVALID, |(kind, _)| kind),
-                data: display.map_or(std::ptr::null_mut(), |(_, pointer)| pointer),
-            },
-            RenderParam {
-                kind: RENDER_PARAM_INVALID,
-                data: std::ptr::null_mut(),
-            },
+        let drm = drm.map(|drm| {
+            let drm = std::ptr::from_ref(drm).cast_mut().cast();
+            (RENDER_PARAM_DRM_DISPLAY_V2, drm)
+        });
+        let own = [
+            (RENDER_PARAM_API_TYPE, c"opengl".as_ptr().cast_mut().cast()),
+            (
+                RENDER_PARAM_OPENGL_INIT_PARAMS,
+                (&mut init as *mut OpenGlInit).cast(),
+            ),
         ];
+        let end = (RENDER_PARAM_INVALID, std::ptr::null_mut());
+        let mut params: Vec<RenderParam> = own
+            .into_iter()
+            .chain(display)
+            .chain(drm)
+            .chain([end])
+            .map(|(kind, data)| RenderParam { kind, data })
+            .collect();
         let mut context = std::ptr::null_mut();
         // SAFETY: a live handle and a parameter list ended by INVALID whose
         // data outlives the call (libmpv copies it); a GL context is

@@ -980,12 +980,11 @@ export function useTuning(change: {
 }
 
 /** Moves picture property [index] (as [PICTURE_KEYS]) or the audio
- * delay; a playing video takes it at once. */
-export function useAdjustment(change: {
-  index?: number;
-  value?: number;
-  audioDelayMs?: number;
-}): void {
+ * delay; a playing video takes it at once. A [preview] is not kept. */
+export function useAdjustment(
+  change: {index?: number; value?: number; audioDelayMs?: number},
+  preview = false,
+): void {
   const next = [...picture()];
   if (change.index !== undefined && change.value !== undefined)
     next[change.index] = change.value;
@@ -993,7 +992,7 @@ export function useAdjustment(change: {
   if (!PlayerTuning.adjust(next, delay)) return;
   picture.set(next);
   audioDelayMs.set(delay);
-  save();
+  if (!preview) save();
 }
 
 /** Plays to audio device [name] (`auto` for the system's default); a

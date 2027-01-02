@@ -117,16 +117,22 @@ pub(crate) fn refresh() {
 }
 
 /// Asks once after the player is registered, so the first video's formats
-/// know the screen. Not at once: the app is still starting.
+/// know the screen and every display's size. Not at once: the app is still
+/// starting.
 #[cfg(any(target_os = "ios", target_os = "macos"))]
 pub(crate) fn prime() {
-    dispatch2::DispatchQueue::main().exec_async(refresh);
+    dispatch2::DispatchQueue::main().exec_async(|| {
+        refresh();
+        crate::displays::refresh();
+    });
 }
 
 /// As above; the primary monitor until the window shows.
 #[cfg(any(windows, target_os = "android", target_os = "linux"))]
 pub(crate) fn prime() {
     refresh();
+    #[cfg(not(windows))]
+    crate::displays::refresh();
 }
 
 /// Notes the app's window, whose monitor is asked. UI thread.

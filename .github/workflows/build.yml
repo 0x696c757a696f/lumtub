@@ -504,7 +504,9 @@ jobs:
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: ${{ env.TEST }}windows-${{ matrix.package_arch }}
         run: |
-          if ($env:PACKAGE_ARCH -eq 'x64-v3') { $env:RUSTFLAGS = '-C target-cpu=x86-64-v3' }
+          # Control Flow Guard checks indirect calls (docs/SECURITY.md).
+          $env:RUSTFLAGS = '-C control-flow-guard'
+          if ($env:PACKAGE_ARCH -eq 'x64-v3') { $env:RUSTFLAGS += ' -C target-cpu=x86-64-v3' }
           nsh package --target windows --out dist
           if ($LASTEXITCODE -ne 0) {
             Remove-Item -Recurse -Force "$HOME\.cargo\targets" -ErrorAction SilentlyContinue
@@ -639,6 +641,8 @@ jobs:
           LUMTUB_ONEDRIVE_CLIENT_ID: ${{ vars.LUMTUB_ONEDRIVE_CLIENT_ID }}
           LUMTUB_DROPBOX_APP_KEY: ${{ vars.LUMTUB_DROPBOX_APP_KEY }}
           LUMTUB_PACKAGE: ${{ env.TEST }}windows-x64
+          # Control Flow Guard checks indirect calls (docs/SECURITY.md).
+          RUSTFLAGS: -C control-flow-guard
         # A restored ~/.cargo/targets can miss an rlib that the fork's
         # collector removed while its fingerprint stayed (E0463): built
         # again from nothing once.

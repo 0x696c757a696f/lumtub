@@ -64,6 +64,7 @@ mod danmaku;
 mod danmaku_pictures;
 mod details;
 mod diagnostics;
+mod displays;
 mod download_choice;
 mod download_extras;
 mod downloads;

@@ -42,7 +42,9 @@ impl ListOrder {
             }
             let share = watched.get(at).copied().unwrap_or(0.0).clamp(0.0, 1.0);
             found.total += length;
-            found.left += length * (1.0 - share);
+            if share < crate::watch_progress::FINISHED {
+                found.left += length * (1.0 - share);
+            }
         }
         (found.total > 0.0).then_some(found)
     }
@@ -293,6 +295,8 @@ mod tests {
             (900.0, 300.0, true)
         );
         assert_eq!(ListOrder::length(vec![0.0], vec![], false), None);
+        let seen = ListOrder::length(vec![600.0], vec![0.95], false).expect("known");
+        assert_eq!(seen.left, 0.0);
     }
 
     fn list(items: &[&str]) -> Vec<String> {

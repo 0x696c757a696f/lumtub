@@ -7,10 +7,11 @@
 //! core's reader.
 
 use lumtub_learning::word_import;
+use lumtub_net::http;
 use nsh_core::prelude::*;
 
 use crate::learning::state;
-use crate::learning_export::{decks, fields_of, studied_fields};
+use crate::learning_export::{AnkiError, decks, fields_of, studied_fields};
 use crate::learning_store::write_atomic;
 use crate::learning_text::{WordLevels, level_scale};
 use crate::learning_video::LearningLog;
@@ -31,12 +32,16 @@ pub struct KnownImport;
 impl KnownImport {
     /// The names of Anki's decks.
     pub async fn decks() -> Result<Vec<String>, String> {
-        decks().await.map_err(|e| e.text(false))
+        decks()
+            .await
+            .map_err(|e| failed("read the decks of Anki", e))
     }
 
     /// The field names of the first note of `deck`.
     pub async fn fields(deck: String) -> Result<Vec<String>, String> {
-        fields_of(&deck).await.map_err(|e| e.text(false))
+        fields_of(&deck)
+            .await
+            .map_err(|e| failed("read the decks of Anki", e))
     }
 
     /// Marks the words of `field` of the studied notes of `deck` as known
@@ -49,7 +54,7 @@ impl KnownImport {
     ) -> Result<Imported, String> {
         let texts = studied_fields(&deck, &field, mature)
             .await
-            .map_err(|e| e.text(false))?;
+            .map_err(|e| failed("read the words from Anki", e))?;
         let words = word_import::words_of_fields(&texts, &language);
         if words.is_empty() {
             return Err(message("No studied words were found in this deck.", &[]));
@@ -58,54 +63,14 @@ impl KnownImport {
     }
 
     /// Marks the words of a word list as known in `language`.
-    pub fn from_list(text: String, language: String) -> Result<Imported, String> {
-        let words = word_import::words_of_list(&text, &language);
-        if words.is_empty() {
-            return Err(message("No words were found in this file.", &[]));
-        }
-        let detail = language.clone();
-        Ok(keep(&language, &words, detail))
+    pub async fn from_list(text: String, language: String) -> Result<Imported, String> {
+        apart(move || from_list(&text, language)).await
     }
 
     /// Keeps an exam word list (a word, then its level) as the learner's
     /// own for `language`; how many words it holds.
-    pub fn levels_from_list(text: String, language: String) -> Result<f64, String> {
-        let levels = word_import::levels_of_list(&text, &language);
-        let none = || {
-            message(
-                "No words with a level were found. Each line needs the word, then a level such as B1.",
-                &[],
-            )
-        };
-        if levels.is_empty() {
-            return Err(none());
-        }
-        let Some((names, _)) = level_scale(&language) else {
-            return Err(none());
-        };
-        let kept: std::collections::BTreeMap<&str, u8> = levels
-            .iter()
-            .filter(|(w, l)| {
-                !w.contains(['\t', '\r', '\n']) && *l >= 1 && usize::from(*l) <= names.len()
-            })
-            .map(|(w, l)| (w.as_str(), *l))
-            .collect();
-        if kept.is_empty() {
-            return Err(none());
-        }
-        let tsv: Vec<String> = kept.iter().map(|(w, l)| format!("{w}\t{l}")).collect();
-        let tsv = tsv.join("\n");
-        let count = {
-            let mut s = state();
-            let file = s.folder_of(&language).join("levels-mine.tsv");
-            write_atomic(&file, &tsv).map_err(|e| e.to_string())?;
-            s.own_levels
-                .insert(language.clone(), WordLevels::parse(&tsv));
-            s.changed();
-            kept.len()
-        };
-        LearningLog::add("levelList".into(), levels.len() as f64, language);
-        Ok(count as f64)
+    pub async fn levels_from_list(text: String, language: String) -> Result<f64, String> {
+        apart(move || levels_from_list(&text, language)).await
     }
 
     /// How many words the learner's own exam list for `language` holds, or
@@ -143,6 +108,79 @@ impl KnownImport {
             s.changed();
         }
     }
+}
+
+/// Logs why Anki could not be used; the sentence to show.
+fn failed(what: &str, error: AnkiError) -> String {
+    crate::app_warn!("Could not {what}: {error}");
+    error.text(false)
+}
+
+/// Runs an import on a thread of its own: a list can hold many thousands
+/// of words.
+async fn apart<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let done = http::runtime().spawn_blocking(work).await;
+    let done = done.unwrap_or_else(|e| {
+        crate::app_warn!("The import stopped: {e}");
+        Err(message("No words were found in this file.", &[]))
+    });
+    if done.is_err() {
+        crate::app_warn!("Could not import the words of a list");
+    }
+    done
+}
+
+/// Marks the words of a word list as known in `language`.
+fn from_list(text: &str, language: String) -> Result<Imported, String> {
+    let words = word_import::words_of_list(text, &language);
+    if words.is_empty() {
+        return Err(message("No words were found in this file.", &[]));
+    }
+    let detail = language.clone();
+    Ok(keep(&language, &words, detail))
+}
+
+/// Keeps an exam word list (a word, then its level) as the learner's
+/// own for `language`; how many words it holds.
+fn levels_from_list(text: &str, language: String) -> Result<f64, String> {
+    let levels = word_import::levels_of_list(text, &language);
+    let none = || {
+        message(
+            "No words with a level were found. Each line needs the word, then a level such as B1.",
+            &[],
+        )
+    };
+    if levels.is_empty() {
+        return Err(none());
+    }
+    let Some((names, _)) = level_scale(&language) else {
+        return Err(none());
+    };
+    let kept: std::collections::BTreeMap<&str, u8> = levels
+        .iter()
+        .filter(|(w, l)| {
+            !w.contains(['\t', '\r', '\n']) && *l >= 1 && usize::from(*l) <= names.len()
+        })
+        .map(|(w, l)| (w.as_str(), *l))
+        .collect();
+    if kept.is_empty() {
+        return Err(none());
+    }
+    let tsv: Vec<String> = kept.iter().map(|(w, l)| format!("{w}\t{l}")).collect();
+    let tsv = tsv.join("\n");
+    let count = {
+        let mut s = state();
+        let file = s.folder_of(&language).join("levels-mine.tsv");
+        write_atomic(&file, &tsv).map_err(|e| e.to_string())?;
+        s.own_levels
+            .insert(language.clone(), WordLevels::parse(&tsv));
+        s.changed();
+        kept.len()
+    };
+    LearningLog::add("levelList".into(), levels.len() as f64, language);
+    Ok(count as f64)
 }
 
 fn keep(language: &str, words: &[String], detail: String) -> Imported {

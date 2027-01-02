@@ -35,6 +35,8 @@ const HELD_FOR: Duration = Duration::from_secs(2);
 pub(crate) const GOES_ON: usize = 3;
 /// The most lists whose untold videos are kept, the oldest out first.
 const LISTS_MOST: usize = 4;
+/// The most videos of one list remembered so that none comes twice.
+const SEEN_MOST: usize = 20_000;
 /// What a continuation that names a list kept here starts with.
 const MARK: char = '~';
 
@@ -161,7 +163,7 @@ impl Listening {
             self.took = Duration::ZERO;
         }
         for video in videos {
-            if self.seen.insert(video.id.clone()) {
+            if self.seen.len() >= SEEN_MOST || self.seen.insert(video.id.clone()) {
                 self.waiting.push_back((self.places, video));
                 self.places += 1;
             }

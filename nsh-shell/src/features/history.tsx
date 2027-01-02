@@ -395,7 +395,7 @@ function SelectRow(props: {
           overflow: 'hidden',
         }}
       >
-        <Thumbnail video={props.video} />
+        <Thumbnail video={props.video} small />
       </View>
       <View style={{flex: 1, gap: space.xs}}>
         <TitleText

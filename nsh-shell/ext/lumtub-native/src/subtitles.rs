@@ -29,6 +29,8 @@ pub(crate) enum Kind {
     Automatic,
     /// YouTube's machine translation of its captions.
     Translated,
+    /// Made from the sound by speech recognition.
+    Speech,
 }
 
 impl Kind {
@@ -37,6 +39,7 @@ impl Kind {
             Kind::Uploaded => "uploaded",
             Kind::Automatic => "automatic",
             Kind::Translated => "translated",
+            Kind::Speech => "speech",
         }
     }
 }

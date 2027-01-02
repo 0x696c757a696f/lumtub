@@ -22,25 +22,31 @@ function today(): string {
 /** Hears that a video of channel [key] (named [name]) is playing now. */
 export function countWatching(key: string, name: string): void {
   if (key !== channel.key) {
-    flushWatchTime();
+    restWatching();
     channel = {key, name};
-    last = undefined;
   }
   const now = Date.now();
   if (last !== undefined && now - last > 0 && now - last < LONGEST_GAP)
     counted += now - last;
   last = now;
-  if (counted >= WRITE_EVERY) flushWatchTime();
+  if (counted >= WRITE_EVERY) void flushWatchTime();
+}
+
+/** Hears that nothing plays now: a pause is not watched, however short. */
+export function restWatching(): void {
+  if (last === undefined) return;
+  last = undefined;
+  void flushWatchTime();
 }
 
 /** Writes the time counted so far, as before the statistics are shown. */
-export function flushWatchTime(): void {
+export async function flushWatchTime(): Promise<void> {
   const seconds = Math.floor(counted / 1000);
   if (seconds < 1) return;
   counted -= seconds * 1000;
   if (!channel.key || !recordHistory() || incognito()) return;
   try {
-    WatchTime.add(channel.key, channel.name, seconds, today());
+    await WatchTime.add(channel.key, channel.name, seconds, today());
   } catch (error) {
     console.warn(`the watch time was not saved: ${String(error)}`);
   }

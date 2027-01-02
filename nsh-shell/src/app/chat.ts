@@ -1,5 +1,5 @@
 // The playing video's live chat or chat replay (lib/app/chat_actions.dart),
-// read on the Rust side and taken here once a second: the messages for the
+// read on the Rust side and taken here as it comes in: the messages for the
 // panel beside the video, and each new batch for 弹幕.
 import {cleanup, effect, signal, untracked, type Signal} from 'nsh';
 import {Chat, type ChatLine, type Pinned} from 'lumtub-native';
@@ -8,8 +8,10 @@ import {chatView} from './preferences';
 
 export type {Pinned};
 
-/** How often what came in is taken. */
+/** How often what came in is taken, from a live chat and from a replay,
+ * whose list is long to redraw. */
 const TAKE_EVERY = 300;
+const TAKE_REPLAY_EVERY = 1000;
 
 export interface ChatFeed {
   messages: Signal<ChatLine[]>;
@@ -18,6 +20,8 @@ export interface ChatFeed {
   /** The newest batch, for 弹幕; `serial` changes with each. */
   fresh: Signal<{serial: number; lines: ChatLine[]}>;
   replay: Signal<boolean>;
+  /** A Super Chat came in. */
+  paid: Signal<boolean>;
   /** The chat offers Top chat and All messages. */
   views: Signal<boolean>;
   restricted: Signal<string | null>;
@@ -41,6 +45,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
     ticker: signal<Pinned[]>([]),
     fresh: signal({serial: 0, lines: [] as ChatLine[]}),
     replay: signal(false),
+    paid: signal(false),
     views: signal(false),
     restricted: signal<string | null>(null),
     mode: signal(''),
@@ -59,6 +64,7 @@ export function followChat(id: () => string | undefined): ChatFeed {
     tries();
     untracked(() => {
       feed.messages.set([]);
+      feed.paid.set(false);
       feed.ticker.set([]);
       feed.mode.set('');
       feed.error.set(null);
@@ -75,14 +81,22 @@ export function followChat(id: () => string | undefined): ChatFeed {
       feed.loading.set(false);
       return;
     }
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const take = () => {
       const update = Chat.take(number);
+      // Nothing comes after `done`: the app is then left to rest.
+      if (!update.done)
+        timer = setTimeout(
+          take,
+          update.replay ? TAKE_REPLAY_EVERY : TAKE_EVERY,
+        );
       feed.replay.set(update.replay);
       feed.views.set(update.views);
       feed.restricted.set(update.restricted ?? null);
       feed.none.set(update.none);
       if (update.error) feed.error.set(update.error);
-      if (update.messages.length > 0 || update.done) feed.loading.set(false);
+      if (update.messages.length > 0 || update.answered || update.done)
+        feed.loading.set(false);
       feed.more.set(update.replay && !update.done && !feed.loading());
       if (update.repinned) feed.ticker.set(update.pinned);
       if (
@@ -97,15 +111,16 @@ export function followChat(id: () => string | undefined): ChatFeed {
       feed.messages.set(kept.slice(update.dropped));
       const mode = update.messages.findLast(m => m.kind === 'mode');
       if (mode) feed.mode.set(mode.text);
+      if (update.messages.some(m => m.color != null)) feed.paid.set(true);
       if (update.messages.length > 0)
         feed.fresh.set({
           serial: feed.fresh().serial + 1,
           lines: update.messages,
         });
     };
-    const timer = setInterval(take, TAKE_EVERY);
+    timer = setTimeout(take, TAKE_EVERY);
     cleanup(() => {
-      clearInterval(timer);
+      clearTimeout(timer);
       Chat.close(number);
     });
   });

@@ -1,9 +1,16 @@
 // yt-dlp and Deno, kept current by the Rust side (lib/tool_manager.dart
 // `checkUpdates`): checked a few seconds after the start once a day with
-// "Check for component updates automatically", and always when one is
-// missing. What Lumtub publishes between releases is looked for with it.
+// "Check for component updates automatically"; without it only what is
+// missing is installed. What Lumtub publishes between releases is looked for
+// with it.
 import {effect, lifecycle, platform, signal, untracked} from 'nsh';
-import {Components, Logs, Published, type ComponentStatus} from 'lumtub-native';
+import {
+  Components,
+  Diagnostics,
+  Logs,
+  Published,
+  type ComponentStatus,
+} from 'lumtub-native';
 import {tr} from './l10n';
 import {playing} from './nav';
 import {autoCheckUpdates} from './preferences';
@@ -35,12 +42,9 @@ function sayReady(): void {
 
 /** Checks now with [force], else when due. */
 export async function checkComponents(force: boolean): Promise<void> {
-  const now = Components.status();
-  if (!force && !autoCheckUpdates() && now.ytDlp != null && now.deno != null)
-    return;
-  componentStatus.set({...now, checking: true});
+  componentStatus.set({...Components.status(), checking: true});
   try {
-    const said = await Components.check(force);
+    const said = await Components.check(force, autoCheckUpdates());
     if (said) componentsSaid.set(said);
   } catch (error) {
     componentsSaid.set(error instanceof Error ? error.message : String(error));
@@ -64,7 +68,7 @@ function retryMissing(attempt: number): void {
   setTimeout(
     async () => {
       if (Components.status().ytDlp != null) return;
-      await checkComponents(true);
+      await checkComponents(false);
       retryMissing(attempt + 1);
     },
     wait * (1 + Math.random() / 5),
@@ -74,6 +78,14 @@ function retryMissing(attempt: number): void {
 /** Starts the checks. */
 export function startComponents(): void {
   sayReady();
+  // Hidden with nothing playing, the memory freed goes back to the system,
+  // once each time.
+  effect(() => {
+    if (lifecycle() !== 'background') return;
+    untracked(() => {
+      if (!playing()) void Diagnostics.releaseMemory();
+    });
+  });
   // Hidden with nothing playing, Lumtub runs in Windows' efficiency mode.
   effect(() => {
     if (platform.os !== 'windows') return;

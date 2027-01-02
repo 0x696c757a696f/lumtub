@@ -7,7 +7,8 @@
 //! polls its `revision` for what changed.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -326,6 +327,12 @@ impl State {
 
     pub fn data(&self) -> PathBuf {
         self.root.join("data")
+    }
+
+    /// The saved ja and zh indexes, apart from everything else so that no
+    /// other cleanup trips over a file that is mapped.
+    fn index_folder(&self) -> PathBuf {
+        self.root.join("cache").join("learn-index")
     }
 
     pub fn folder_of(&self, language: &str) -> PathBuf {
@@ -762,9 +769,9 @@ pub(crate) fn load_in_background(at: usize) {
 
 /// Reads `at`'s dictionary, which is on disk, and opens what goes with it.
 fn load(at: usize) {
-    let (language, file) = {
+    let (language, file, indexes) = {
         let s = state();
-        (PACKS[at].0, s.file_of(at))
+        (PACKS[at].0, s.file_of(at), s.index_folder())
     };
     let sqlite = PACKS[at].1.ends_with(".sqlite.gz");
     let opened: Result<Dictionary, String> = if sqlite {
@@ -777,7 +784,7 @@ fn load(at: usize) {
             None => Ok(Dictionary::Lexicon),
         }
     } else {
-        read_text(language, &file)
+        read_text(language, &file, &indexes)
     };
     let mut s = state();
     match opened {
@@ -811,16 +818,73 @@ fn load(at: usize) {
     }
 }
 
-fn read_text(language: &str, file: &std::path::Path) -> Result<Dictionary, String> {
+/// A text dictionary (ja, zh). Its index is built once, saved in `indexes`
+/// and from then on read in place through a file map, which the system pages
+/// in as words are looked up instead of the app holding 15 to 30 MB of it.
+/// One that is missing, damaged or of an older layout is built again; when
+/// it cannot be saved it stays in memory.
+fn read_text(language: &str, file: &Path, indexes: &Path) -> Result<Dictionary, String> {
     use std::io::Read;
+    let about = std::fs::metadata(file).map_err(|e| e.to_string())?;
+    let modified = about
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_millis() as u64);
+    let stamp = ((about.len() & 0xff_ffff) << 40) | (modified & 0xff_ffff_ffff);
+    let index = indexes.join(format!("{language}-{stamp:016x}.index"));
+    if let Some(dictionary) = map_index(language, &index, stamp) {
+        return Ok(dictionary);
+    }
     let mut bytes = Vec::new();
     flate2::read::GzDecoder::new(std::fs::File::open(file).map_err(|e| e.to_string())?)
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
-    Ok(match language {
-        "zh" => Dictionary::Chinese(Arc::new(ChineseDictionary::from_bytes(bytes))),
-        _ => Dictionary::Japanese(Arc::new(JapaneseDictionary::from_bytes(bytes))),
-    })
+    let built = match language {
+        "zh" => Dictionary::Chinese(Arc::new(ChineseDictionary::build(bytes, stamp))),
+        _ => Dictionary::Japanese(Arc::new(JapaneseDictionary::build(bytes, stamp))),
+    };
+    let saved = match &built {
+        Dictionary::Chinese(d) => d.saved(),
+        Dictionary::Japanese(d) => d.saved(),
+        Dictionary::Lexicon => return Ok(built),
+    };
+    if let Err(e) = lumtub_platform::atomic::write_atomic(&index, saved, None) {
+        crate::app_warn!("Could not save the {language} index: {e}");
+        return Ok(built);
+    }
+    drop_indexes(indexes, language, Some(&index));
+    Ok(map_index(language, &index, stamp).unwrap_or(built))
+}
+
+/// The saved index at `index`, when it is one of the source `stamp` names.
+fn map_index(language: &str, index: &Path, stamp: u64) -> Option<Dictionary> {
+    // SAFETY: an index is never changed once it has its name: it is written
+    // beside it and renamed.
+    let map = unsafe { lumtub_learning::mapped::map(index) }?;
+    match language {
+        "zh" => {
+            ChineseDictionary::view(Box::new(map), stamp).map(|d| Dictionary::Chinese(Arc::new(d)))
+        }
+        _ => JapaneseDictionary::view(Box::new(map), stamp)
+            .map(|d| Dictionary::Japanese(Arc::new(d))),
+    }
+}
+
+/// Deletes `language`'s saved indexes but `keep`. One still mapped cannot be
+/// deleted on Windows; it goes the next time.
+fn drop_indexes(indexes: &Path, language: &str, keep: Option<&Path>) {
+    let prefix = format!("{language}-");
+    let Ok(entries) = std::fs::read_dir(indexes) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if entry.file_name().to_string_lossy().starts_with(&prefix) && Some(path.as_path()) != keep
+        {
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }
 
 /// The Lindera dictionary the core cuts a language's lines with, kept
@@ -1103,6 +1167,25 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
             }
         })
         .await?;
+        // Unpacked beside the old one while that is still in use: a large
+        // dictionary takes a while, and this may fail.
+        let ready = if sqlite {
+            let unpacked = PathBuf::from(format!("{}.new", file.display()));
+            let (from, to) = (part.clone(), unpacked.clone());
+            let written = http::runtime()
+                .spawn_blocking(move || unpack(&from, &to))
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|written| written);
+            let _ = std::fs::remove_file(&part);
+            if let Err(error) = written {
+                let _ = std::fs::remove_file(&unpacked);
+                return Err(error);
+            }
+            unpacked
+        } else {
+            part.clone()
+        };
         let mut s = state();
         // The open copy is let go first so it can be replaced.
         s.packs[at].dictionary = None;
@@ -1120,21 +1203,10 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
             );
             s.segmenters.remove(language);
         }
+        let indexes = s.index_folder();
         drop(s);
+        drop_indexes(&indexes, language, None);
         let previous = PathBuf::from(format!("{}.prev", file.display()));
-        // Unpacked beside the old one, which stays until this has worked.
-        let ready = if sqlite {
-            let unpacked = PathBuf::from(format!("{}.new", file.display()));
-            let written = unpack(&part, &unpacked);
-            let _ = std::fs::remove_file(&part);
-            if let Err(error) = written {
-                let _ = std::fs::remove_file(&unpacked);
-                return Err(error);
-            }
-            unpacked
-        } else {
-            part.clone()
-        };
         if file.exists() {
             let _ = std::fs::rename(&file, &previous);
         }
@@ -1168,6 +1240,10 @@ async fn download_pack(at: usize, quiet: bool) -> Result<(), String> {
             if !quiet {
                 s.packs[at].error = error.clone();
                 s.packs[at].state = PackState::Failed;
+            } else if s.packs[at].state == PackState::Ready && s.packs[at].dictionary.is_none() {
+                // Let go for a new one that did not get into place: the old
+                // one is read again when a line next needs it.
+                s.packs[at].state = PackState::Downloaded;
             }
             s.revision += 1.0;
             Err(error)
@@ -1186,6 +1262,16 @@ fn unpack(from: &std::path::Path, to: &std::path::Path) -> Result<(), String> {
 /// Downloads again, in the background, each dictionary on disk whose
 /// published file has changed since (one at a time, a little after start).
 async fn update_all() {
+    // Started at launch and again when a code is entered: one at a time.
+    static UPDATING: AtomicBool = AtomicBool::new(false);
+    if UPDATING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    update_packs().await;
+    UPDATING.store(false, Ordering::Release);
+}
+
+async fn update_packs() {
     tokio::time::sleep(Duration::from_secs(20)).await;
     let sums = match signed_sums().await {
         Ok(sums) => sums,
@@ -1480,6 +1566,10 @@ impl Learning {
                     }
                 }
                 s.changed();
+                let sounds = s.root.join("cache").join("word-sounds");
+                http::runtime().spawn_blocking(move || {
+                    crate::learning_voice::drop_old_sounds(&sounds, std::time::SystemTime::now());
+                });
                 http::runtime().spawn(update_all());
             }
         }
@@ -1778,8 +1868,10 @@ impl Learning {
         }
         s.levels.remove(&language);
         let folder = s.folder_of(&language);
+        let indexes = s.index_folder();
         s.changed();
         drop(s);
+        drop_indexes(&indexes, &language, None);
         // The learner's own word list stays.
         if let Ok(entries) = std::fs::read_dir(&folder) {
             for entry in entries.flatten() {
@@ -1919,6 +2011,40 @@ mod tests {
         s.show_romanization = true;
         s.save();
         assert!(read_object(&file)["settingsChanged"].as_i64().unwrap() > 0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_text_dictionary_is_indexed_once_and_a_damaged_index_built_again() {
+        use std::io::Write;
+        let dir = std::env::temp_dir().join(format!("lumtub-index-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("zh-cedict.txt.gz");
+        let mut gz = flate2::write::GzEncoder::new(
+            std::fs::File::create(&file).unwrap(),
+            flate2::Compression::fast(),
+        );
+        gz.write_all("中國 中国 [Zhong1 guo2] /China/\n".as_bytes())
+            .unwrap();
+        gz.finish().unwrap();
+        let indexes = dir.join("learn-index");
+        let found = |d: Result<Dictionary, String>| match d {
+            Ok(Dictionary::Chinese(d)) => d.lookup("中国").len(),
+            _ => 0,
+        };
+        assert_eq!(found(read_text("zh", &file, &indexes)), 1);
+        let index = std::fs::read_dir(&indexes)
+            .unwrap()
+            .flatten()
+            .next()
+            .unwrap()
+            .path();
+        std::fs::write(&index, b"damaged").unwrap();
+        assert_eq!(found(read_text("zh", &file, &indexes)), 1);
+        assert!(std::fs::metadata(&index).unwrap().len() > 32);
+        drop_indexes(&indexes, "zh", None);
+        assert!(!index.exists());
         let _ = std::fs::remove_dir_all(dir);
     }
 

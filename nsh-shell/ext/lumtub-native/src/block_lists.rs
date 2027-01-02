@@ -157,7 +157,8 @@ fn rebuild(state: &mut State) {
 
 /// Whether [video]'s channel is on a ticked list.
 pub(crate) fn blocks(video: &VideoSummary) -> bool {
-    blocks_channel(&video.channel, Some(&video.channel_id), None)
+    let (name, handle) = crate::filters::channel_of(video);
+    blocks_channel(name, Some(&video.channel_id), handle)
 }
 
 /// Whether the channel [name], [id] or [handle] names is on a ticked list.

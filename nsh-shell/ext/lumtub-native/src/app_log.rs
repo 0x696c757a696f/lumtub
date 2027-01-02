@@ -3,15 +3,17 @@
 //! warnings in its own file and phones keep none. One line per record,
 //! `<UTC time> <LEVEL> <message>`, with tokens and signed stream addresses
 //! taken out (`lumtub_platform::redact`); past [MAX_BYTES] it becomes
-//! `lumtub.old.log`. The `app_*!` macros write here and to NSH's logger.
+//! `lumtub.old.log`. A thread of its own writes the lines, so no caller
+//! waits for the disk. The `app_*!` macros write here and to NSH's logger.
 
 use std::fmt;
 use std::fs::OpenOptions;
 use std::io::Write as _;
-use std::path::PathBuf;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicU8, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use log::Level;
 use nsh_core::prelude::*;
@@ -24,6 +26,11 @@ const MAX_EXPORT: usize = 4 << 20;
 /// The most records the page of the log is given.
 const MAX_RECORDS: usize = 5000;
 const NAMES: [&str; 2] = ["lumtub.old.log", "lumtub.log"];
+/// The most lines waiting to be written; more are dropped and counted.
+const QUEUED: usize = 1024;
+/// The longest a flush waits for a disk that hangs.
+const FLUSH_WAIT: Duration = Duration::from_secs(2);
+const THREAD: &str = "lumtub-log";
 
 /// The least important level written: 0 off, 1 errors, 2 warnings, 3 info
 /// (the default), 4 debug.
@@ -119,7 +126,7 @@ fn now_seconds() -> u64 {
 }
 
 /// Whether a line at [level] is written to Lumtub's log.
-fn kept(level: Level) -> bool {
+pub(crate) fn kept(level: Level) -> bool {
     read_off_marker();
     level as u8 <= LEVEL.load(Ordering::Relaxed)
 }
@@ -138,14 +145,93 @@ pub fn record(target: &str, level: Level, message: fmt::Arguments<'_>) {
     write(level, format_args!("{text}"));
 }
 
-/// Appends a line at [level], when the chosen level keeps it.
-pub fn write(level: Level, message: fmt::Arguments<'_>) {
-    if !kept(level) {
-        return;
+/// What the writer thread is asked.
+enum Job {
+    Line(String),
+    /// Answered once the lines before it are written.
+    Flush(SyncSender<()>),
+}
+
+/// The lines on their way to the writer thread.
+struct Queue {
+    jobs: SyncSender<Job>,
+    dropped: Arc<AtomicU32>,
+}
+
+impl Queue {
+    fn new(capacity: usize) -> (Queue, Receiver<Job>) {
+        let (jobs, waiting) = sync_channel(capacity);
+        let dropped = Arc::default();
+        (Queue { jobs, dropped }, waiting)
     }
-    let Some(folder) = folder() else {
-        return;
-    };
+
+    /// Never waits: with the queue full the line is counted and let go.
+    fn add(&self, line: String) {
+        if self.jobs.try_send(Job::Line(line)).is_err() {
+            self.dropped.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    fn flush(&self) {
+        let (done, written) = sync_channel(1);
+        if self.jobs.send(Job::Flush(done)).is_ok() {
+            let _ = written.recv_timeout(FLUSH_WAIT);
+        }
+    }
+}
+
+/// The writer thread: waits for lines, so nothing wakes an idle app.
+fn drain(jobs: Receiver<Job>, dropped: &AtomicU32, folder: impl Fn() -> Option<PathBuf>) {
+    for job in jobs {
+        let lost = dropped.swap(0, Ordering::Relaxed);
+        if lost > 0
+            && let Some(folder) = folder()
+        {
+            let note = format!("{lost} log lines were dropped");
+            append(&folder, &line_of(Level::Warn, &note));
+        }
+        match job {
+            Job::Line(line) => {
+                if let Some(folder) = folder() {
+                    append(&folder, &line);
+                }
+            }
+            Job::Flush(done) => {
+                let _ = done.send(());
+            }
+        }
+    }
+}
+
+/// The queue to the writer thread; none where no thread could be started.
+fn queue() -> Option<&'static Queue> {
+    static QUEUE: OnceLock<Option<Queue>> = OnceLock::new();
+    QUEUE
+        .get_or_init(|| {
+            let (queue, jobs) = Queue::new(QUEUED);
+            let dropped = queue.dropped.clone();
+            std::thread::Builder::new()
+                .name(THREAD.into())
+                .spawn(move || drain(jobs, &dropped, folder))
+                .ok()
+                .map(|_| queue)
+        })
+        .as_ref()
+}
+
+/// Waits until the lines queued so far are in the file: before the log is
+/// read or emptied, after a panic and before quitting.
+pub(crate) fn flush() {
+    // The writer itself would wait for its own answer.
+    if std::thread::current().name() != Some(THREAD)
+        && let Some(queue) = queue()
+    {
+        queue.flush();
+    }
+}
+
+/// [message] at [level] as a line of the log, the time now.
+fn line_of(level: Level, message: &str) -> String {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -153,20 +239,41 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
     let local = now
         .as_secs()
         .saturating_add_signed(crate::learning::local_offset());
-    let line = format!(
+    format!(
         "{} {} {}\n",
         utc(local, now.subsec_millis()).trim_end_matches('Z'),
         tag(level),
-        lumtub_platform::redact::redact(&message.to_string())
-    );
+        lumtub_platform::redact::redact(message)
+    )
+}
+
+/// Writes [line] at the end of the log in [folder], rolling it over first
+/// when it is past [MAX_BYTES].
+fn append(folder: &Path, line: &str) {
     let _held = WRITING.lock().expect("lock poisoned by a panic");
-    let _ = std::fs::create_dir_all(&folder);
+    let _ = std::fs::create_dir_all(folder);
     let file = folder.join(NAMES[1]);
     if std::fs::metadata(&file).is_ok_and(|m| m.len() > MAX_BYTES) {
         let _ = std::fs::rename(&file, folder.join(NAMES[0]));
     }
     if let Ok(mut out) = OpenOptions::new().create(true).append(true).open(&file) {
         let _ = out.write_all(line.as_bytes());
+    }
+}
+
+/// Appends a line at [level], when the chosen level keeps it.
+pub fn write(level: Level, message: fmt::Arguments<'_>) {
+    if !kept(level) {
+        return;
+    }
+    let line = line_of(level, &message.to_string());
+    match queue() {
+        Some(queue) => queue.add(line),
+        None => {
+            if let Some(folder) = folder() {
+                append(&folder, &line);
+            }
+        }
     }
 }
 
@@ -186,7 +293,10 @@ pub(crate) fn keep_panics() {
         }
         let before = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
+            // First, so a full queue does not drop the panic.
+            flush();
             write(Level::Error, format_args!("panic: {info}"));
+            flush();
             before(info);
         }));
     });
@@ -362,6 +472,7 @@ impl Logs {
         };
         lumtub_net::http::runtime()
             .spawn_blocking(move || {
+                flush();
                 NAMES
                     .iter()
                     .filter_map(|name| std::fs::read_to_string(folder.join(name)).ok())
@@ -396,6 +507,7 @@ impl Logs {
 
     /// Lumtub quits as it should: the next start has nothing to report.
     pub fn end_run() {
+        flush();
         lumtub_platform::last_run::end();
     }
 
@@ -469,6 +581,8 @@ impl Logs {
         let Some(folder) = folder() else {
             return;
         };
+        // Or a line still waiting would come back after it.
+        flush();
         let _held = WRITING.lock().expect("lock poisoned by a panic");
         for name in NAMES {
             let _ = std::fs::write(folder.join(name), b"");
@@ -487,6 +601,28 @@ impl Logs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lines_past_the_queue_are_counted_and_the_rest_written_in_order() {
+        let dir = std::env::temp_dir().join(format!("lumtub-log-queue-{}", std::process::id()));
+        let (queue, jobs) = Queue::new(2);
+        for line in ["one\n", "two\n", "three\n"] {
+            queue.add(line.to_owned());
+        }
+        assert_eq!(queue.dropped.load(Ordering::Relaxed), 1);
+        let dropped = queue.dropped.clone();
+        let folder = dir.clone();
+        let writer = std::thread::spawn(move || drain(jobs, &dropped, || Some(folder.clone())));
+        queue.flush();
+        let written = std::fs::read_to_string(dir.join(NAMES[1])).unwrap();
+        let lines: Vec<&str> = written.lines().collect();
+        assert_eq!(lines.len(), 3);
+        assert!(lines[0].ends_with("1 log lines were dropped"));
+        assert_eq!(&lines[1..], ["one", "two"]);
+        drop(queue);
+        writer.join().unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn an_exported_log_is_named_by_its_minute() {

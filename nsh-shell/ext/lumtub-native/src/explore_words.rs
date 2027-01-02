@@ -116,23 +116,25 @@ async fn translated(phrases: &[String], target: &str) -> HashMap<String, String>
     let mut learned = Vec::new();
     for asked in wanted(&out).chunks(LINES) {
         let text = asked.join("\n");
-        let answer = crate::translate::translate_title(&text, target);
-        match tokio::time::timeout(ASK_TIMEOUT, answer).await {
+        let answer = crate::translate::translate_search_words(&text, target);
+        let refused = match tokio::time::timeout(ASK_TIMEOUT, answer).await {
             Ok(Ok(answer)) if answer.lines().count() == asked.len() => {
                 for (phrase, line) in asked.iter().zip(answer.lines()) {
                     if !line.trim().is_empty() {
                         learned.push((phrase.clone(), line.trim().to_owned()));
                     }
                 }
+                continue;
             }
-            _ => {
-                crate::app_info!(
-                    "Explore: {} search phrases could not be put into {target}; searched as written",
-                    asked.len()
-                );
-                break;
-            }
-        }
+            Ok(Ok(_)) => "the answer's lines did not match".to_owned(),
+            Ok(Err(e)) => e.message,
+            Err(_) => "no answer in time".to_owned(),
+        };
+        crate::app_info!(
+            "Explore: {} search phrases could not be put into {target}; searched as written: {refused}",
+            asked.len()
+        );
+        break;
     }
     if !learned.is_empty() {
         out.extend(learned.iter().cloned());

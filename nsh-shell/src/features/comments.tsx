@@ -65,6 +65,8 @@ const REPLY_AVATAR = 24;
 const HEART_AVATAR = 22;
 /** The most comments "Load all comments and search" reads (`loadAll`). */
 const LOAD_ALL_MOST = 3000;
+/** The most pages in a row that bring no comment and are still read on. */
+const EMPTY_MOST = 5;
 /** A line of a comment box, and the most it grows to before it scrolls. */
 const COMPOSER_LINE = 24;
 const COMPOSER_LINES = 6;
@@ -126,6 +128,8 @@ export function Comments(props: {
     if (!thread) threads.set(id, (thread = newThread()));
     return thread;
   };
+  /** Pages in a row that brought nothing new. */
+  let emptyPages = 0;
   const first = resource(
     () => `${props.id} ${newest()} ${language()}`,
     async (): Promise<CommentPage> => {
@@ -137,6 +141,7 @@ export function Comments(props: {
         props.post ? CommentRatings.postPage : YouTube.comments
       )(props.id, newest(), language());
       continuation.set(page.continuation ?? null);
+      emptyPages = 0;
       return page;
     },
   );
@@ -198,8 +203,13 @@ export function Comments(props: {
       );
       if (first() !== asked) return;
       const seen = new Set(comments().map(c => c.id));
-      more.set([...more(), ...page.comments.filter(c => !seen.has(c.id))]);
-      continuation.set(page.continuation ?? null);
+      const fresh = page.comments.filter(c => !seen.has(c.id));
+      more.set([...more(), ...fresh]);
+      emptyPages = fresh.length > 0 ? 0 : emptyPages + 1;
+      // Pages that only ever bring nothing would be read for ever.
+      continuation.set(
+        emptyPages < EMPTY_MOST ? (page.continuation ?? null) : null,
+      );
     } catch (error) {
       moreFailed.set(error);
     } finally {

@@ -538,10 +538,10 @@ function Result(props: {
         {tr('Words you know at each level')}
       </Text>
       <Each of={props.view.levels}>
-        {(level, i) => (
+        {level => (
           <LevelBar
             label={levelText(props.language, level())}
-            known={props.view.known[i()] ?? 0}
+            known={props.view.known[level() - 1] ?? 0}
             reached={level() <= props.view.level}
           />
         )}

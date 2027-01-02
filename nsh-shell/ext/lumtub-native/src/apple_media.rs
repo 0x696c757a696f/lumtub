@@ -479,7 +479,8 @@ impl MediaControls {
                         if !at.is_finite() || at < 0.0 {
                             return FAILED;
                         }
-                        mpv.command(&["seek", &format!("{at:.3}"), "absolute"])
+                        crate::reconnect::seek(&mpv, &*emit, at);
+                        true
                     }
                 };
                 HANDLED
@@ -860,7 +861,7 @@ mod pip {
                 if seconds != 0.0
                     && let Some(mpv) = self.ivars().mpv.upgrade()
                 {
-                    mpv.command(&["seek", &format!("{seconds:.3}"), "relative"]);
+                    crate::reconnect::seek_by(&mpv, &*self.ivars().emit, seconds);
                 }
                 done.call(());
             }

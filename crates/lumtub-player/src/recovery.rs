@@ -133,6 +133,34 @@ impl DecodeErrors {
     }
 }
 
+/// How long after a new decoder its errors are not counted: the last of the
+/// old one's still come.
+pub const RENEWAL: Duration = Duration::from_secs(5);
+
+/// Whether the system took the decoder away: iOS invalidates an app's
+/// VideoToolbox sessions while it is in the background
+/// (kVTInvalidSessionErr), and Android takes a MediaCodec back for another
+/// app. Every frame fails from then on; a new decoder brings the picture
+/// back, opening the stream again does not.
+pub fn decoder_lost(text: &str) -> bool {
+    text.contains("invalid session")
+        || text.contains("-12903")
+        || text.contains("IllegalStateException")
+            && (text.contains("Released state")
+                || text.contains("Pending dequeue output buffer request cancelled"))
+}
+
+/// Whether the graphics device went away, as after a driver reset:
+/// DXGI_ERROR_DEVICE_REMOVED, _HUNG and _RESET, or decoded surfaces that no
+/// longer reach the picture.
+pub fn graphics_lost(text: &str) -> bool {
+    let text = text.to_ascii_lowercase();
+    text.contains("mapping hardware decoded surface failed")
+        || ["887a0005", "887a0006", "887a0007"]
+            .iter()
+            .any(|code| text.contains(code))
+}
+
 /// Where to reopen: a stream that can no longer be read may jump to its end
 /// before it reports the video finished.
 #[derive(Debug, Default, Clone, Copy)]
@@ -172,6 +200,23 @@ mod tests {
 
     fn at(start: Instant, seconds: u64) -> Instant {
         start + Duration::from_secs(seconds)
+    }
+
+    #[test]
+    fn lines_about_a_lost_decoder_or_graphics_device_are_told_apart() {
+        assert!(decoder_lost(
+            "vt decoder cb: output image buffer is null: -12903"
+        ));
+        assert!(decoder_lost(
+            "java.lang.IllegalStateException: Released state"
+        ));
+        assert!(!decoder_lost("java.lang.IllegalStateException: other"));
+        assert!(!decoder_lost(
+            "Error while decoding frame (hardware decoding)!"
+        ));
+        assert!(graphics_lost("Device removed: DXGI_ERROR (0x887A0005)"));
+        assert!(graphics_lost("Mapping hardware decoded surface failed."));
+        assert!(!graphics_lost("Failed to query swap chain"));
     }
 
     #[test]

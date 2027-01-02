@@ -68,6 +68,8 @@ pub struct Playable {
     /// It has heights above 1080p, which only decode in software here
     /// (`_tellSoftwareQuality`).
     pub software: bool,
+    /// It is a live stream, which goes on at its newest moment.
+    pub live: bool,
 }
 
 /// One language of a video's sound, for the audio track menu.
@@ -337,27 +339,37 @@ pub(crate) fn addresses(number: u64) -> Option<Addresses> {
         .map(|k| k.addresses.clone())
 }
 
-/// The playback rules for a display of [width] x [height] physical
-/// pixels: the automatic cap of format_policy.rs (the tallest 16:9 picture
-/// it shows, 1080p until VP9 or AV1 is verified in hardware), as the app
-/// applies it.
-pub(crate) fn settings(width: u32, height: u32, chosen: u32) -> Settings {
-    let mut settings = Settings {
-        displays: if width > 0 && height > 0 {
-            vec![[width, height]]
-        } else {
-            Vec::new()
-        },
-        ..Settings::default()
-    };
-    crate::formats::apply(&mut settings, chosen);
+/// The playback rules for these [displays] (crate::displays) and a
+/// [chosen] height, 0 for automatic.
+pub(crate) fn settings(displays: &[[u32; 2]], chosen: u32) -> Settings {
+    let mut settings = Settings::default();
+    let automatic = crate::formats::apply(&mut settings, chosen);
+    capped(settings, displays, chosen, automatic)
+}
+
+/// [settings] with the automatic cap of format_policy.rs: the tallest 16:9
+/// picture one of the [displays] shows, 1080p until VP9 or AV1 is verified
+/// in hardware. Codecs turned off by the viewer leave quality to them; those
+/// off by themselves, for want of a decoder ([automatic]), do not.
+pub(crate) fn capped(
+    mut settings: Settings,
+    displays: &[[u32; 2]],
+    chosen: u32,
+    automatic: bool,
+) -> Settings {
+    settings.displays = displays.to_vec();
     // A chosen cap gives way to the automatic one where the policy says so
     // (on battery with the low resource strategy).
     settings.max_height = chosen;
-    settings.max_height = match settings.display_height() {
-        0 => chosen,
-        cap => cap,
-    };
+    let off = std::mem::take(&mut settings.disabled);
+    if !automatic {
+        settings.disabled.clone_from(&off);
+    }
+    let cap = settings.display_height();
+    settings.disabled = off;
+    if cap > 0 {
+        settings.max_height = cap;
+    }
     settings
 }
 
@@ -456,6 +468,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         qualities,
         note: lost.map_or_else(String::new, |lost| lost_note(&lost)),
         sound_only: false,
+        live: live.is_some(),
         heatmap: lumtub_player::resolved::heatmap(info)
             .map_or_else(String::new, |values| heat_svg(&values)),
         storyboard: storyboard::of(info),
@@ -526,25 +539,6 @@ fn heat_svg(values: &[f64]) -> String {
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 16" preserveAspectRatio="none"><path d="{line} L1000 16 L0 16 Z" fill="white" fill-opacity="0.14"/><path d="{line}" fill="none" stroke="white" stroke-opacity="0.3" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>"#
     )
-}
-
-/// The primary screen in physical pixels, which caps the height picked;
-/// `(0, 0)` (no cap from the screen) where it is not read yet.
-pub(crate) fn screen() -> (u32, u32) {
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{
-            GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN,
-        };
-        // SAFETY: GetSystemMetrics takes a constant and reads no memory of ours.
-        let (width, height) =
-            unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
-        (width.max(0) as u32, height.max(0) as u32)
-    }
-    #[cfg(not(windows))]
-    {
-        (0, 0)
-    }
 }
 
 /// [pick] for YouTube's `/player` answer [player] under [settings].
@@ -713,7 +707,7 @@ mod tests {
 
     #[test]
     fn a_chosen_height_replaces_the_screens_cap() {
-        assert_eq!(settings(1280, 720, 1080).max_height, 1080);
+        assert_eq!(settings(&[[1280, 720]], 1080).max_height, 1080);
         assert!(addresses(u64::MAX).is_none());
     }
 
@@ -731,10 +725,10 @@ mod tests {
             )
         };
         assert!(set(false));
-        assert_eq!(settings(2560, 1440, 0).max_height, 1080);
-        assert_eq!(settings(1280, 720, 0).max_height, 720);
+        assert_eq!(settings(&[[2560, 1440]], 0).max_height, 1080);
+        assert_eq!(settings(&[[1280, 720]], 0).max_height, 720);
         assert!(set(true));
-        let automatic = settings(2560, 1440, 0);
+        let automatic = settings(&[[2560, 1440]], 0);
         assert!(
             automatic
                 .hardware

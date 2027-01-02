@@ -94,6 +94,12 @@ if ! [ "${system%%.*}" -ge 1400 ] 2> /dev/null; then
   export GSETTINGS_SCHEMA_DIR="$HERE/usr/lib/gtk/schemas"
   export GTK_PATH="/usr/lib/$(uname -m)-linux-gnu/gtk-4.0:/usr/lib64/gtk-4.0:/usr/lib/gtk-4.0${GTK_PATH:+:$GTK_PATH}"
 fi
+# libmpv needs libwayland-client 1.23 or newer. Ours stands in only for an
+# older one: for GTK and the graphics driver too, which its stable interface
+# allows.
+find_library libwayland-client.so.0
+grep -qa wl_display_create_queue_with_name "${found:-/dev/null}" 2> /dev/null ||
+  paths=":$HERE/usr/lib/wayland$paths"
 export LD_LIBRARY_PATH="$HERE/usr/lib/libmpv$paths${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 START
 # The last two arguments NSH passes are the AppDir and the image. The image
@@ -107,19 +113,43 @@ solver="$here/../../native/lumtub_core"
 cargo build --release --locked --manifest-path "$solver/Cargo.toml" -p lumtub-solver
 solver="$(cd "$solver" && pwd)/target/release/liblumtub_solver.so"
 [ -s "$solver" ] || { echo "No liblumtub_solver.so" >&2; exit 1; }
+# The menu entry's words, as the Flutter app's; NSH writes none of them.
+cat > "$work/entry" <<'ENTRY'
+GenericName=YouTube player
+GenericName[zh_CN]=YouTube 播放器
+GenericName[zh_TW]=YouTube 播放器
+GenericName[ja]=YouTube プレーヤー
+GenericName[ko]=YouTube 플레이어
+GenericName[de]=YouTube-Player
+GenericName[fr]=Lecteur YouTube
+GenericName[es]=Reproductor de YouTube
+GenericName[pt]=Reprodutor do YouTube
+GenericName[ru]=Плеер для YouTube
+Comment=A lightweight YouTube player
+Comment[zh_CN]=轻量级 YouTube 播放器
+Comment[zh_TW]=輕量級 YouTube 播放器
+Comment[ja]=軽量な YouTube プレーヤー
+Comment[ko]=가벼운 YouTube 플레이어
+Comment[de]=Ein schlanker YouTube-Player
+Comment[fr]=Un lecteur YouTube léger
+Comment[es]=Un reproductor de YouTube ligero
+Comment[pt]=Um reprodutor leve do YouTube
+Comment[ru]=Лёгкий плеер для YouTube
+Keywords=YouTube;video;player;
+ENTRY
 cat > "$work/appimagetool" <<'WRAP'
 #!/usr/bin/env bash
 set -euo pipefail
 appdir=${*: -2:1}
 image=${*: -1}
 lib="$appdir/usr/lib"
-mkdir -p "$lib/libmpv" "$lib/gtk" "$lib/spare/libva"
+mkdir -p "$lib/libmpv" "$lib/gtk" "$lib/wayland" "$lib/spare/libva"
 cp -a "$LUMTUB_GTK"/. "$lib/gtk/"
 for file in "$LUMTUB_LIBMPV"/*.so*; do
   name=$(basename "$file")
   case $name in
-    # Wayland's client is newer than most systems': libmpv asks for it.
-    libmpv* | libwayland*) cp -a "$file" "$lib/libmpv/" ;;
+    libmpv*) cp -a "$file" "$lib/libmpv/" ;;
+    libwayland*) cp -a "$file" "$lib/wayland/" ;;
     # The graphics driver's and the window system's.
     libEGL* | libGL* | libdrm* | libgbm* | libX* | libxcb*) ;;
     # Its parts call into each other, so one of these beside the system's
@@ -131,6 +161,14 @@ done
 program=$(find "$lib" -maxdepth 2 -type f -name Lumtub -print -quit)
 [ -n "$program" ] || { echo "The AppDir has no Lumtub" >&2; exit 1; }
 cp "$LUMTUB_SOLVER" "$(dirname "$program")/"
+entries=0
+while IFS= read -r entry; do
+  sed -i -e '/^\(GenericName\|Comment\|Keywords\)\(\[[^]]*\]\)\?=/d' \
+    -e '/^Categories=/d' -e "/^\[Desktop Entry\]/r $LUMTUB_ENTRY" "$entry"
+  sed -i '/^\[Desktop Entry\]/a Categories=AudioVideo;Video;Player;' "$entry"
+  entries=$((entries + 1))
+done < <(find "$appdir" -name '*.desktop' -type f)
+[ "$entries" -gt 0 ] || { echo "The AppDir has no menu entry" >&2; exit 1; }
 mkdir -p "$appdir/usr/share/doc/lumtub" "$appdir/usr/share/doc/libmpv"
 cp -R "$LUMTUB_LIBMPV"/{manifest.txt,licenses} "$appdir/usr/share/doc/libmpv/"
 cp "$LUMTUB_ROOT/LICENSE" "$LUMTUB_ROOT/NOTICE" "$appdir/usr/share/doc/lumtub/"
@@ -142,7 +180,7 @@ cp "$LUMTUB_IMAGE" "$image"
 printf '%s' "$image" > "$LUMTUB_NSH_IMAGE"
 WRAP
 chmod +x "$work/appimagetool"
-LUMTUB_ROOT="$here/../.." LUMTUB_LIBMPV="$libmpv" LUMTUB_GTK="$gtk" LUMTUB_SOLVER="$solver" \
+LUMTUB_ENTRY="$work/entry" LUMTUB_ROOT="$here/../.." LUMTUB_LIBMPV="$libmpv" LUMTUB_GTK="$gtk" LUMTUB_SOLVER="$solver" \
   LUMTUB_APPIMAGETOOL_REAL="$tool" LUMTUB_IMAGE="$out/$name" \
   LUMTUB_UPDATE_INFO="$update_info" LUMTUB_START="$work/start" LUMTUB_NSH_IMAGE="$work/nsh-image" \
   NSH_APPIMAGETOOL="$work/appimagetool" \

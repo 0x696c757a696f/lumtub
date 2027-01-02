@@ -213,9 +213,9 @@ test('the buttons of a small window take the place of its subtitles', async () =
   expect(shown()).toBe(true);
   await app.press('role:tab[Home]');
   await app.waitFor('id:mini-player');
-  await app.hover('id:mini-player');
+  await app.hover('label:Back to the watch page');
   await app.waitUntil(() => shown() === false);
-  // Playing, they come back when the buttons go; a paused video keeps those.
+  // They come back when the buttons go.
   await app.nativeEvent('label:Test video >> nth=0', 'state', {
     state: 'playing',
   });
@@ -446,6 +446,61 @@ test('the subtitle panel lists the languages set first and says who translates',
   );
   await app.press('label:More languages (1) >> nth=0');
   await app.waitFor('text:Auto-translated: Google Translate');
+});
+
+test('the two subtitles swapped in the panel are not kept as the languages wanted', async () => {
+  const track = (kind: string, language: string, name: string) => ({
+    kind,
+    language,
+    name,
+  });
+  const app = await open('../App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'Bench.video': {
+          source: 1,
+          title: 'Test video',
+          height: 0,
+          codec: '',
+          seconds: null,
+          qualities: [],
+          heatmap: '',
+          storyboard: null,
+          subtitles: [
+            track('uploaded', 'it', 'Italian'),
+            track('uploaded', 'pl', 'Polish'),
+          ],
+          audioLanguages: [],
+          soundOnly: false,
+          note: '',
+          software: false,
+        },
+      },
+    },
+  });
+  await app.waitFor('label:More settings');
+  await app.press('label:More settings');
+  await app.press('label:Subtitles >> nth=0');
+  const kept = () => {
+    const {subtitleOriginal, secondarySubtitleLanguageV2} = JSON.parse(
+      app.storage().preferences ?? '{}',
+    );
+    return {subtitleOriginal, secondarySubtitleLanguageV2};
+  };
+  await app.waitFor('text:Original: Italian');
+  await app.press('text:Original: Italian >> nth=0');
+  const polish = 'Second subtitle language: Polish';
+  await app.press('text:Polish >> nth=1');
+  const before = kept();
+  expect(before).toEqual({
+    subtitleOriginal: true,
+    secondarySubtitleLanguageV2: 'pl',
+  });
+  const across = '(First subtitle ↔ Second subtitle (above))';
+  await app.press(`label:${polish} ${across}`);
+  await app.waitFor(`label:Original: Italian ${across}`);
+  expect(kept()).toEqual(before);
 });
 
 test("playback info shows the player's figures and hides again", async () => {
@@ -1299,6 +1354,37 @@ test('a progress tick lays out nothing of the bars while they are hidden', async
   await app.waitFor('id:thin-line', {state: 'gone'});
   await tick(30);
   await app.waitUntil(() => app.texts().some(t => t.startsWith('0:30')));
+});
+
+test('the lights come back when a video ends, and go out again as it plays on', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {preferences: JSON.stringify({autoLightsOff: true})},
+  });
+  await app.waitFor('label:Play (Space)');
+  const player = 'label:Test video >> nth=0';
+  await app.nativeEvent(player, 'state', {state: 'playing'});
+  await app.waitFor('label:Lights on (B)');
+  await app.nativeEvent(player, 'state', {state: 'ended'});
+  await app.waitFor('label:Lights off (B)');
+  await app.nativeEvent(player, 'state', {state: 'playing'});
+  await app.waitFor('label:Lights on (B)');
+  await app.nativeEvent(player, 'state', {state: 'error', message: 'boom'});
+  await app.waitFor('label:Lights off (B)');
+});
+
+test("a paused mini player's buttons fade once the pointer rests", async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Fill the window (W)');
+  await app.press('role:tab[Home]');
+  await app.waitFor('id:mini-player');
+  await app.hover('id:mini-player');
+  const close = 'label:Close the mini player and stop playback';
+  const seen = () => app.viewStyle(close)?.effectiveOpacity;
+  await app.waitUntil(() => seen() === 1);
+  await app.waitUntil(() => seen() === 0, {timeout: 8000});
+  await app.hover('label:Back to the watch page');
+  await app.waitUntil(() => seen() === 1);
 });
 
 test('the player says what it cannot do, and a split live stream reopens at its newest', async () => {

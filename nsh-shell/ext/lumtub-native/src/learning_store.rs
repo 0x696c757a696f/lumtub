@@ -9,6 +9,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use lumtub_settings::learning_sync::iso_ms;
 pub(crate) use lumtub_settings::learning_sync::iso_of;
@@ -21,17 +23,8 @@ use crate::learning_license::hex;
 /// never half written. A path without a name (a book not opened yet) is
 /// refused, before a stray file lands in the working folder.
 pub(crate) fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
-    let mut name = path
-        .file_name()
-        .ok_or(std::io::ErrorKind::InvalidInput)?
-        .to_owned();
-    if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder)?;
-    }
-    name.push(".tmp");
-    let part = path.with_file_name(name);
-    std::fs::write(&part, text)?;
-    std::fs::rename(&part, path)
+    path.file_name().ok_or(std::io::ErrorKind::InvalidInput)?;
+    lumtub_platform::atomic::write_atomic(path, text.as_bytes(), None)
 }
 
 /// [write_atomic] of a file the other devices share: the sync is told.
@@ -51,6 +44,19 @@ pub(crate) fn read_object(path: &Path) -> Map<String, Value> {
             _ => None,
         })
         .unwrap_or_default()
+}
+
+/// [read_object] of what the user made: a file that cannot be read as one is
+/// kept beside as `.broken` before the next save writes over it.
+fn read_kept(path: &Path) -> Map<String, Value> {
+    let json = read_object(path);
+    if json.is_empty()
+        && std::fs::read(path)
+            .is_ok_and(|bytes| serde_json::from_slice::<Map<String, Value>>(&bytes).is_err())
+    {
+        crate::downloads::set_aside(path);
+    }
+    json
 }
 
 /// Now as an ISO 8601 UTC time, as Dart writes `toUtc().toIso8601String()`.
@@ -116,7 +122,7 @@ impl Book {
             file,
             ..Book::default()
         };
-        let json = read_object(&book.file);
+        let json = read_kept(&book.file);
         let mut keyed = false;
         if let Some(Value::Array(list)) = json.get("words") {
             for item in list {
@@ -240,7 +246,7 @@ impl Known {
             file,
             ..Known::default()
         };
-        let json = read_object(&known.file);
+        let json = read_kept(&known.file);
         let into = |map: &mut BTreeMap<String, i64>, value: Option<&Value>| match value {
             // Version 1 kept plain lists, without times.
             Some(Value::Array(list)) => {
@@ -456,6 +462,37 @@ const REVIEW_FIELDS: [&str; 8] = [
 /// How long a word takes in review at first, in seconds.
 pub(crate) const DEFAULT_PACE: f64 = 12.0;
 
+/// Numbers the versions of a schedule to be written, the later the higher.
+static VERSIONS: AtomicU64 = AtomicU64::new(0);
+/// The version each schedule file holds, held while one is written, so that
+/// an older one never goes over a newer one.
+static WRITTEN: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
+
+fn next_version() -> u64 {
+    VERSIONS.fetch_add(1, Ordering::Relaxed) + 1
+}
+
+/// A schedule as it is to be written, taken from it so that the file is
+/// written without holding it.
+pub(crate) struct Unwritten {
+    version: u64,
+    file: PathBuf,
+    text: String,
+}
+
+impl Unwritten {
+    /// Writes it, unless the file holds this version or a later one.
+    pub fn write(self) -> std::io::Result<()> {
+        let mut written = WRITTEN.lock().expect("lock poisoned by a panic");
+        if written.get(&self.file).is_some_and(|v| *v >= self.version) {
+            return Ok(());
+        }
+        write_synced(&self.file, &self.text)?;
+        written.insert(self.file, self.version);
+        Ok(())
+    }
+}
+
 /// The review schedule (`review.json`): each word's state, the reviews
 /// per day and device, the log of every review and the review's choices.
 pub(crate) struct Schedule {
@@ -471,6 +508,9 @@ pub(crate) struct Schedule {
     pub pace: f64,
     pub focus: bool,
     pub autoplay: bool,
+    /// The version of what [Self::changed] last marked to be written; 0 for
+    /// nothing.
+    pending: u64,
 }
 
 impl Default for Schedule {
@@ -485,13 +525,14 @@ impl Default for Schedule {
             pace: DEFAULT_PACE,
             focus: false,
             autoplay: true,
+            pending: 0,
         }
     }
 }
 
 impl Schedule {
     pub fn open(file: &Path, device: &str) -> Schedule {
-        let json = read_object(file);
+        let json = read_kept(file);
         let mut schedule = Schedule {
             file: file.to_path_buf(),
             device: device.chars().take(12).collect(),
@@ -679,7 +720,29 @@ impl Schedule {
         count
     }
 
+    /// Marks that the file no longer holds what this does.
+    pub fn changed(&mut self) {
+        self.pending = next_version();
+    }
+
+    /// What [Self::changed] marked and the file does not hold yet. While
+    /// another is being written this does not wait to know: the version
+    /// tells later.
+    pub fn unwritten(&self) -> Option<Unwritten> {
+        let held = WRITTEN
+            .try_lock()
+            .ok()
+            .and_then(|written| written.get(&self.file).copied())
+            .unwrap_or(0);
+        (self.pending > held).then(|| self.versioned(self.pending))
+    }
+
+    /// Writes the schedule now.
     pub fn save(&self) -> std::io::Result<()> {
+        self.versioned(next_version()).write()
+    }
+
+    fn versioned(&self, version: u64) -> Unwritten {
         let words: Map<String, Value> = self
             .states
             .iter()
@@ -703,7 +766,11 @@ impl Schedule {
             &head[..head.len() - 1],
             self.revlog.join(",")
         );
-        write_synced(&self.file, &text)
+        Unwritten {
+            version,
+            file: self.file.clone(),
+            text,
+        }
     }
 }
 
@@ -873,6 +940,20 @@ mod tests {
     }
 
     #[test]
+    fn a_damaged_schedule_is_kept_beside_the_new_one() {
+        let dir = folder("broken");
+        let file = dir.join("review.json");
+        std::fs::write(&file, "{\"cards\": {").unwrap();
+        let _ = Schedule::open(&file, "abcdef0123456789");
+        assert!(!file.exists());
+        assert!(dir.join("review.json.broken").exists());
+        std::fs::write(&file, "{}").unwrap();
+        let _ = Schedule::open(&file, "abcdef0123456789");
+        assert!(file.exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn times_are_written_as_dart_writes_them() {
         assert_eq!(iso_of(0), "1970-01-01T00:00:00.000Z");
         assert_eq!(iso_of(1_796_464_800_123), "2026-12-05T10:00:00.123Z");
@@ -952,6 +1033,26 @@ mod tests {
         let back = Learner::open(file);
         assert_eq!(back.shift("en:run", true), MAX_SHIFT);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn an_older_schedule_never_goes_over_a_newer_one() {
+        let dir = folder("unwritten");
+        let file = dir.join("review.json");
+        let mut schedule = Schedule::open(&file, "dev");
+        assert!(schedule.unwritten().is_none());
+        schedule.grade("en:cat", 3, 1_800_000_000_000, None, "2026-12-16");
+        schedule.changed();
+        let older = schedule.unwritten().expect("to be written");
+        schedule.grade("en:dog", 3, 1_800_000_000_000, None, "2026-12-16");
+        schedule.changed();
+        schedule
+            .unwritten()
+            .expect("to be written")
+            .write()
+            .unwrap();
+        older.write().unwrap();
+        assert!(Schedule::open(&file, "dev").of("en:dog").is_some());
     }
 
     #[test]

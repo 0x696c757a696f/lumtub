@@ -481,7 +481,8 @@ function Explained(props: {line: Line; close: () => void}) {
       ? () => {
           // A video playing elsewhere would be heard over it.
           linePlayer()?.pause(true);
-          void WordCards.say(line.text, tongue(), [], 100);
+          const volume = linePlayer()?.volume() ?? 100;
+          void WordCards.say(line.text, tongue(), [], volume);
         }
       : undefined;
   };

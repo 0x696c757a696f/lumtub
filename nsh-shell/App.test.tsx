@@ -3565,7 +3565,7 @@ test('bullet chat reads the comments of each video the player is given', async (
         'YouTube.resolve': async () => ({...SAVED, source: ++source}),
         'Chat.moments': async (id: string) => {
           read.push(id);
-          return [];
+          return {lines: [], more: ''};
         },
       },
     },
@@ -6016,6 +6016,17 @@ async function watching(platform: 'ios' | 'android') {
     width: 393,
     height: 852,
     storage: {history: JSON.stringify([{video: keptVideo, at: Date.now()}])},
+    modules: {
+      'lumtub-native': {
+        // YouTube's own answer is sometimes a refusal.
+        'YouTube.comments': async () => ({
+          comments: [],
+          continuation: null,
+          count: '0',
+          createParams: null,
+        }),
+      },
+    },
   });
   await app.press('role:tab[Library]');
   await app.press('text:Kept video >> nth=0');
@@ -6039,6 +6050,7 @@ test("a swipe across a phone's watch page turns to the next tab and back", async
   expect(app.shows('id:tab-underline')).toBe(true);
   // An up and down drag stays with the page's list.
   const empty = 'text:/^No comments yet/';
+  await app.waitFor(empty);
   await app.drag(empty, {x: -20, y: -250});
   await app.wait(500);
   expect(selected('Comments')).toBe(true);

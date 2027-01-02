@@ -172,7 +172,10 @@ fn with<T>(kind: Kind, f: impl FnOnce(&mut Servers) -> T) -> T {
 }
 
 fn save(kind: Kind) {
+    /// One write at a time, each of the newest state.
+    static WRITING: Mutex<()> = Mutex::new(());
     let Some(file) = kind.file() else { return };
+    let _writing = WRITING.lock().expect("lock poisoned by a panic");
     let data = with(
         kind,
         |s| json!({"updated": s.updated, "servers": s.catalog, "last": s.last_good}),
@@ -180,7 +183,7 @@ fn save(kind: Kind) {
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    if let Err(e) = std::fs::write(&file, data.to_string()) {
+    if let Err(e) = crate::learning_store::write_atomic(&file, &data.to_string()) {
         crate::app_warn!("could not save the {} server list: {e}", kind.name());
     }
 }
@@ -361,7 +364,7 @@ async fn ask(kind: Kind, server: &str, id: &str) -> Result<Found, String> {
         }
     }
     read.video.retain(|s| s.5 && s.2 > 0);
-    if read.video.is_empty() || read.audio.is_empty() {
+    if nothing(&read) {
         return Err(read.error.unwrap_or_else(|| "no streams".to_owned()));
     }
     let seconds = json
@@ -384,6 +387,13 @@ async fn ask(kind: Kind, server: &str, id: &str) -> Result<Found, String> {
     })
 }
 
+/// Whether an answer lists nothing to play. A live video, or whole files
+/// only, is an answer: what cannot be played from it is no fault of the
+/// server's.
+fn nothing(read: &relay_video::RelayVideo) -> bool {
+    !read.live && (read.video.is_empty() || read.audio.is_empty()) && read.muxed.is_empty()
+}
+
 /// Whether [server] plays videos: it lists picture and sound for
 /// [PROBE_VIDEO] and its sound address answers with media bytes. Many
 /// still answer, or even list streams, while YouTube lets them fetch none.
@@ -391,8 +401,11 @@ async fn plays(kind: Kind, server: &str) -> bool {
     let Ok(found) = ask(kind, server, PROBE_VIDEO).await else {
         return false;
     };
+    let (false, Some(audio)) = (found.read.video.is_empty(), found.read.audio.first()) else {
+        return false;
+    };
     let Ok(mut response) = http::client()
-        .get(&found.read.audio[0].0)
+        .get(&audio.0)
         .header("Range", "bytes=0-1023")
         .send()
         .await
@@ -565,7 +578,7 @@ fn publish(kind: Kind) -> Vec<String> {
 /// Measures every server: the known ones at once, a list older than a day
 /// downloaded meanwhile, and servers new in it after. Only when none of
 /// the known ones answers is the new list waited for.
-async fn rank(kind: Kind) -> Vec<String> {
+async fn rank(kind: Kind, one: tokio::sync::MutexGuard<'static, ()>) -> Vec<String> {
     let (before, stale) = with(kind, |s| {
         s.timings.clear();
         s.tried.clear();
@@ -581,16 +594,20 @@ async fn rank(kind: Kind) -> Vec<String> {
         }
     });
     measure(kind, before.clone()).await;
-    let _ = update.await;
-    let new: Vec<String> = with(kind, |s| catalog(s, kind))
-        .into_iter()
-        .filter(|s| !before.contains(s))
-        .collect();
-    if with(kind, |s| s.timings.is_empty()) {
+    let rest = async move {
+        let _ = update.await;
+        let new: Vec<String> = with(kind, |s| catalog(s, kind))
+            .into_iter()
+            .filter(|s| !before.contains(s))
+            .collect();
         measure(kind, new).await;
+    };
+    if with(kind, |s| s.timings.is_empty()) {
+        rest.await;
     } else {
         tokio::spawn(async move {
-            measure(kind, new).await;
+            let _one = one;
+            rest.await;
             publish(kind);
         });
     }
@@ -608,10 +625,13 @@ fn stands_for(servers: &[String]) -> Duration {
     }
 }
 
+/// Held while a network's servers are measured, so no two measurements run
+/// at once.
+static RANKING: [tokio::sync::Mutex<()>; 2] = [const { tokio::sync::Mutex::const_new(()) }; 2];
+
 /// Servers to try, fastest first, measured again every few hours; videos
 /// refused at once share one measurement.
 async fn servers(kind: Kind) -> Vec<String> {
-    static RANKING: [tokio::sync::Mutex<()>; 2] = [const { tokio::sync::Mutex::const_new(()) }; 2];
     let known = || {
         with(kind, |s| s.ranked.clone())
             .filter(|(at, ranked)| at.elapsed() < stands_for(ranked))
@@ -620,10 +640,10 @@ async fn servers(kind: Kind) -> Vec<String> {
     if let Some(ranked) = known() {
         return ranked;
     }
-    let _one = RANKING[kind as usize].lock().await;
+    let one = RANKING[kind as usize].lock().await;
     match known() {
         Some(ranked) => ranked,
-        None => rank(kind).await,
+        None => rank(kind, one).await,
     }
 }
 
@@ -718,6 +738,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             sound_only: false,
             note: String::new(),
             software: false,
+            live: false,
         },
         Addresses {
             id: String::new(),
@@ -914,7 +935,10 @@ impl Relays {
             if update {
                 update_catalog(kind).await;
             }
-            rank(kind).await;
+            let one = RANKING[kind as usize].lock().await;
+            // Videos asking meanwhile wait for this measurement.
+            with(kind, |s| s.ranked = None);
+            rank(kind, one).await;
             Ok(list(kind))
         })
         .await
@@ -924,6 +948,18 @@ impl Relays {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_live_video_or_a_whole_file_is_no_failure_of_the_server() {
+        let read = |answer: Value| relay_video::piped(answer.as_object().expect("an object"));
+        assert!(nothing(&read(
+            json!({"videoStreams": [], "audioStreams": []})
+        )));
+        assert!(!nothing(&read(json!({"livestream": true}))));
+        let whole = json!({"videoStreams": [{"url": "https://a.example/v", "videoOnly": false,
+            "quality": "360p", "codec": "avc1", "height": 360, "mimeType": "video/mp4"}]});
+        assert!(!nothing(&read(whole)));
+    }
 
     #[test]
     fn finding_no_server_stands_for_a_while_too() {

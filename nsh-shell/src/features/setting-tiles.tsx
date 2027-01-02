@@ -702,7 +702,9 @@ export function SlideRow(props: {icon: IconName; title: string; slide: Slide}) {
                 min={props.slide.min}
                 max={props.slide.max}
                 step={props.slide.step}
-                onChange={v => props.slide.onChange(v)}
+                onChange={v =>
+                  (props.slide.onPreview ?? props.slide.onChange)(v)
+                }
                 onChangeEnd={v => props.slide.onChange(v)}
               />
             </View>

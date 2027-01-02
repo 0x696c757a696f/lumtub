@@ -403,12 +403,20 @@ fn pattern(
         }
         "grain" => {
             open_turn(body, angle, width, height);
+            // A turned grain covers the box's diagonal.
+            let side = width.max(height) * 1.5;
+            let (left, top, across, bottom) = if angle == 0.0 {
+                (0.0, 0.0, width, height)
+            } else {
+                let (x, y) = ((width - side) / 2.0, (height - side) / 2.0);
+                (x, y, side, y + side)
+            };
             let mut random = Seeded(7);
-            let mut y = 0.0;
-            while y < height {
+            let mut y = top;
+            while y < bottom {
                 let _ = write!(
                     body,
-                    r#"<rect y="{y:.1}" width="{width}" height="{:.2}" fill="{hex}" fill-opacity="{:.3}"/>"#,
+                    r#"<rect x="{left}" y="{y:.1}" width="{across}" height="{:.2}" fill="{hex}" fill-opacity="{:.3}"/>"#,
                     size * (0.6 + random.next() * 0.8),
                     alpha * (0.35 + random.next() * 0.65)
                 );
@@ -1281,6 +1289,19 @@ mod tests {
         let plain = svg(&s, 200.0, 100.0, true, 0.0, &|_| None).expect("svg");
         assert!(!plain.contains("<pattern"));
         assert_eq!(svg(&s, 0.0, 100.0, false, 0.0, &|_| None), None);
+    }
+
+    #[test]
+    fn a_turned_grain_covers_the_box_to_its_corners() {
+        let side = json!({"window": {"background": [
+            {"pattern": {"type": "grain", "color": "#000000", "spacing": 20, "angle": 90}}
+        ]}});
+        let s = surface(&side, "window").expect("window");
+        let drawn = svg(&s, 400.0, 100.0, false, 0.0, &|_| None).expect("svg");
+        assert!(
+            drawn.contains(r#"<rect x="-100" y="-250.0" width="600""#),
+            "{drawn}"
+        );
     }
 
     #[test]

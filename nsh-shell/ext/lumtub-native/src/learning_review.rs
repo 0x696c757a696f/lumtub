@@ -5,12 +5,13 @@
 //! `review.json` beside the book, read and written as the Flutter app does.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use nsh_core::prelude::*;
 use serde_json::Value;
 
 use crate::learning::state;
-use crate::learning_store::{Word, iso_of, now_ms, word_key};
+use crate::learning_store::{Schedule, Unwritten, Word, iso_of, now_ms, word_key};
 
 /// New words brought in a day, so the reviews do not pile up.
 const NEW_PER_DAY: usize = 20;
@@ -125,6 +126,35 @@ pub struct BookOverview {
 #[module]
 pub struct Reviews;
 
+/// A writer of the schedule is on its way.
+static WRITING: AtomicBool = AtomicBool::new(false);
+
+/// Writes `schedule` soon on a thread of its own: its whole log is joined
+/// into the file, too much for the engine's thread at every grade. Changes
+/// made meanwhile go out together.
+pub(crate) fn save_later(schedule: &mut Schedule) {
+    schedule.changed();
+    if !WRITING.swap(true, Ordering::AcqRel) {
+        std::thread::spawn(|| {
+            WRITING.store(false, Ordering::Release);
+            flush_schedule();
+        });
+    }
+}
+
+/// Writes what [save_later] has not yet; for a sync, a backup and an app
+/// going out of sight.
+pub(crate) fn flush_schedule() {
+    let due = state().schedule.unwritten();
+    write(due);
+}
+
+pub(crate) fn write(due: Option<Unwritten>) {
+    if let Some(Err(e)) = due.map(Unwritten::write) {
+        crate::app_error!("Could not save the review schedule: {e}");
+    }
+}
+
 #[module]
 impl Reviews {
     /// The queue and counts of today's review at the clock's `offset`
@@ -211,9 +241,7 @@ impl Reviews {
         let today = day_of(now, offset);
         s.schedule
             .grade(&key, grade as u8, now, Some(seconds), &today);
-        if let Err(e) = s.schedule.save() {
-            crate::app_error!("Could not save the review schedule: {e}");
-        }
+        save_later(&mut s.schedule);
         s.changed();
     }
 
@@ -243,14 +271,14 @@ impl Reviews {
     pub fn set_focus(on: bool) {
         let mut s = state();
         s.schedule.focus = on;
-        let _ = s.schedule.save();
+        save_later(&mut s.schedule);
     }
 
     /// Whether each card plays its line as it comes up.
     pub fn set_autoplay(on: bool) {
         let mut s = state();
         s.schedule.autoplay = on;
-        let _ = s.schedule.save();
+        save_later(&mut s.schedule);
     }
 
     /// Every card of the book, newest first.

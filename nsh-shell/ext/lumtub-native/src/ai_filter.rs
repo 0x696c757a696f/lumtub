@@ -92,6 +92,27 @@ pub(crate) fn write_json(name: &str, data: Value) {
     }
 }
 
+/// Runs [save] off the async threads [wait] from now, unless one is
+/// [pending] already, so that what is learned meanwhile goes with it.
+pub(crate) fn save_after(pending: &'static AtomicBool, wait: Duration, save: fn()) {
+    if pending.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    http::runtime().spawn(async move {
+        tokio::time::sleep(wait).await;
+        pending.store(false, Ordering::SeqCst);
+        let _ = tokio::task::spawn_blocking(save).await;
+    });
+}
+
+/// How long new labels wait to be saved together.
+const SAVE_WAIT: Duration = Duration::from_secs(10);
+static SAVING: AtomicBool = AtomicBool::new(false);
+
+fn save_labels_soon() {
+    save_after(&SAVING, SAVE_WAIT, save_labels);
+}
+
 fn set_listed(known: &mut Known, listed: Map<String, Value>) {
     known.channels = listed
         .values()
@@ -251,7 +272,7 @@ pub(crate) async fn hides_once_asked(video: &VideoSummary) -> bool {
         && let Ok(Some(ai)) = tokio::time::timeout(ASK_WAIT, ask(&video.id)).await
     {
         remember(video.id.clone(), ai);
-        save_labels();
+        save_labels_soon();
     }
     hides(video)
 }
@@ -315,7 +336,7 @@ impl AiFilter {
                 }
             }
             if learned {
-                save_labels();
+                save_labels_soon();
             }
             Ok(with(|k| {
                 ids.into_iter()
@@ -389,6 +410,20 @@ mod tests {
         *FOLLOWED.write().unwrap() = HashSet::from(["UCslopslopslopslopslop00".to_owned()]);
         assert!(!hides(&listed));
         MODE.store(OFF, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn saves_asked_for_together_are_made_once() {
+        static PENDING: AtomicBool = AtomicBool::new(false);
+        static SAVED: AtomicU8 = AtomicU8::new(0);
+        let save = || {
+            SAVED.fetch_add(1, Ordering::SeqCst);
+        };
+        for _ in 0..3 {
+            save_after(&PENDING, Duration::from_millis(20), save);
+        }
+        std::thread::sleep(Duration::from_millis(500));
+        assert_eq!(SAVED.load(Ordering::SeqCst), 1);
     }
 
     #[test]

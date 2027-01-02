@@ -365,6 +365,7 @@ export function glassEntries(): Entry[] {
                   step: 5,
                   suffix: '%',
                   onChange: v => useGlass({clarity: v / 100}),
+                  onPreview: v => useGlass({clarity: v / 100}, true),
                 }}
               />
             ),

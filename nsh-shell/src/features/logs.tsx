@@ -12,11 +12,11 @@ import {
   View,
 } from 'nsh';
 import {FileDialog} from 'nsh/desktop';
-import {Share} from 'nsh-extra';
 import {type LogRecord, Logs} from 'lumtub-native';
 import {touchFirst} from '../app/form';
 import {tr, trFileMessage} from '../app/l10n';
 import {scrollKeys} from '../app/page-scroll';
+import {saveExport} from '../app/save-export';
 import {say} from '../app/say';
 import {
   ChipMenu,
@@ -48,13 +48,14 @@ const TONES: Record<string, string> = {
 /** How tall a record of one line is, before it is measured. */
 const RECORD = 50;
 
-/** Saves the logs as a text file (`_export`): the share sheet on phones
- * (Save to Files and the rest), the save dialog on desktops, the download
- * folder where that cannot open. */
+/** Saves the logs as a text file (`_export`): as other exports on phones,
+ * the save dialog on desktops, the download folder where that cannot
+ * open. */
 async function exportLog(): Promise<void> {
   try {
     if (touchFirst) {
-      await Share.show({files: [await Logs.exportToShare()]});
+      const name = await saveExport(await Logs.exportToShare());
+      if (name) say(`${tr('Log exported')}\n${name}`);
       return;
     }
     const path = await FileDialog.saveFile({

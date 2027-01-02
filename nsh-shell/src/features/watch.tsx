@@ -108,6 +108,8 @@ import {
   controlsHide,
   defaultQuality,
   meteredQuality,
+  useDefaultQuality,
+  useMeteredQuality,
   defaultSpeed,
   defaultVolume,
   keyboardControls,
@@ -188,7 +190,7 @@ import {flush, record, resumeAt, takeMoment} from '../app/progress';
 import {peekNext} from '../app/queue';
 import {scrollKeys, watchLists} from '../app/page-scroll';
 import {videoMenuOpen} from '../ui/VideoSelect';
-import {countWatching, flushWatchTime} from '../app/watch-time';
+import {countWatching, flushWatchTime, restWatching} from '../app/watch-time';
 import {learningState} from '../app/learning';
 import {LearningLine} from './learning-line';
 import {UiSubtitle, type LineWidth} from './ui-subtitle';
@@ -217,6 +219,7 @@ import {TvBars} from './player-tv';
 import {
   LearningEdge,
   LockColumn,
+  markedQuality,
   PlayerBars,
   seekSegments,
   SHADE,
@@ -566,6 +569,8 @@ export function WatchPage(props: {
   /** The video [playable] holds the answer of: the one before while another
    * is asked for. */
   let answered = '';
+  /** The same, for what follows the opening of a video. */
+  const opened = signal('');
   let lastAsked = 0;
   const playable = resource(
     () => [props.target, maxHeight(), audioPick()] as const,
@@ -589,6 +594,7 @@ export function WatchPage(props: {
       if (resolved.software && height === 0) void noteSoftwareQuality();
       useSavedSpeech(target.video.id, resolved);
       answered = target.video.id;
+      opened.set(target.video.id);
       return resolved;
     },
   );
@@ -670,8 +676,15 @@ export function WatchPage(props: {
     if (height === 0) droppedCap.set(0);
     resume.set(at);
     // The same height again is "Reload video".
-    if (height === maxHeight()) void playable.refetch();
-    else maxHeight.set(height);
+    if (height === maxHeight()) return void playable.refetch();
+    maxHeight.set(height);
+    // Lowered for dropping frames, not by the viewer.
+    if (height > 0 && height === droppedCap()) return;
+    // Kept for the videos after it, in the setting this one opened with.
+    const {expensive, constrained} = network();
+    if (meteredQuality() > 0 && (expensive || constrained)) {
+      if (height > 0) useMeteredQuality(height);
+    } else useDefaultQuality(height);
   };
   const chooseAudio = (code: string, at: number) => {
     resume.set(at);
@@ -714,10 +727,9 @@ export function WatchPage(props: {
   let recorded = 0;
   /** The video and where it was last. */
   let last: [string, number, number] | undefined;
-  const keepPlace = () => {
+  const keepPlace = async () => {
     if (last) record(...last);
-    flushWatchTime();
-    return flush();
+    await Promise.all([flushWatchTime(), flush()]);
   };
   effect(() => {
     if (lifecycle() === 'background') untracked(() => void keepPlace());
@@ -727,17 +739,25 @@ export function WatchPage(props: {
    * one was asked for behind. */
   let steady = 0;
   let asked = '';
-  const askNext = (position: number, playing: boolean) => {
+  const askNext = (position: number, playing: boolean, ahead: number) => {
     const step = last?.[0] === id() ? position - last[1] : 0;
     steady = playing && step >= 0 && step <= 2 ? steady + step : 0;
-    if (steady < 10 || asked === id()) return;
+    // Not while this one still needs the connection for itself.
+    if (steady < 10 || ahead < 10 || asked === id()) return;
     asked = id();
     const next = peekNext();
     if (next && !next.live) void Prefetch.rest(next.id);
   };
-  const playedTo = (position: number, duration: number, playing: boolean) => {
+  const playedTo = (
+    position: number,
+    duration: number,
+    playing: boolean,
+    buffered: number,
+  ) => {
     if (id() !== answered) return;
-    askNext(position, playing);
+    // All of it there is enough, however little is left.
+    const whole = duration > 0 && buffered >= duration - 1;
+    askNext(position, playing, whole ? 10 : buffered - position);
     last = 'video' in props.target ? [id(), position, duration] : undefined;
     if ('video' in props.target) noteWatching(id(), position, duration);
     if ('video' in props.target && !incognito())
@@ -751,7 +771,7 @@ export function WatchPage(props: {
         position,
         playing,
       );
-    if (!playing) return;
+    if (!playing) return restWatching();
     if ('video' in props.target)
       countWatching(
         channelKey(props.target.video.channelId, props.target.video.channel),
@@ -794,7 +814,11 @@ export function WatchPage(props: {
     );
   });
   // The live chat or chat replay, beside the video and as danmaku.
-  const chat = followChat(() => (details()?.chat ? id() : undefined));
+  // Only once the video opened: a stream or premiere that has not started
+  // has none to ask for.
+  const chat = followChat(() =>
+    details()?.chat && opened() === id() ? id() : undefined,
+  );
   const title = () =>
     'video' in props.target
       ? props.target.video.title
@@ -803,14 +827,15 @@ export function WatchPage(props: {
     'video' in props.target ? props.target.video.channel : '';
   const thumbnail = () =>
     'video' in props.target ? props.target.video.thumbnail : '';
-  // A stream or premiere opened before its start is live once it began,
-  // which the list it came from does not say.
+  // A stream opened before its start is live once it began, which the list
+  // it came from does not say; YouTube's answer does.
   const live = () => {
     const video = targetVideo();
     return (
       !!video &&
       (video.live ||
         waitedFor() === video.id ||
+        !!playable()?.live ||
         (video.starts ?? 0) * 1000 > Date.now())
     );
   };
@@ -1166,7 +1191,8 @@ export function WatchPage(props: {
                       below={below}
                       listInTab={listInTab()}
                       maxHeight={maxHeight()}
-                      resume={resume()}
+                      // A live stream goes on at its newest moment.
+                      resume={live() ? 0 : resume()}
                       onResumed={resumed}
                       onRetry={at => {
                         if (at > 0) resume.set(at);
@@ -1188,7 +1214,7 @@ export function WatchPage(props: {
                         if (next) props.onOpen(next);
                       }}
                       leaving={leaving()}
-                      onEnded={duration => {
+                      onEnded={(duration, stay) => {
                         if (id() !== answered) return;
                         record(id(), duration, duration);
                         void flush();
@@ -1197,6 +1223,7 @@ export function WatchPage(props: {
                           contains(WATCH_LATER, id())
                         )
                           remove(WATCH_LATER, id());
+                        if (stay) return;
                         const next = afterEnd(playOrder(), related());
                         if (!next) return;
                         if (!props.mini) return props.onOpen(next);
@@ -1553,9 +1580,15 @@ function Playing(props: {
   /** Plays the video again from `at` in the sound language `code`. */
   onAudio: (code: string, at: number) => void;
   /** The video is at [position] of [duration] seconds, [playing] or not. */
-  onProgress: (position: number, duration: number, playing: boolean) => void;
-  /** The video, [duration] seconds long, played to its end. */
-  onEnded: (duration: number) => void;
+  onProgress: (
+    position: number,
+    duration: number,
+    playing: boolean,
+    buffered: number,
+  ) => void;
+  /** The video, [duration] seconds long, played to its end; [stay] holds
+   * the next one back. */
+  onEnded: (duration: number, stay: boolean) => void;
   /** Opens what plays next, when there is something ([hasNext]). */
   onNext: () => void;
   hasNext: boolean;
@@ -1586,6 +1619,14 @@ function Playing(props: {
   const soundOnly = () => panel().audioOnly || props.playable.soundOnly;
   const failure = signal('');
   const feedback = createFeedback();
+  // Settings' "Lights off while playing": dark while it plays, lit once it
+  // pauses, ends or fails, and applied again when the mini player opens up.
+  effect(() => {
+    if (props.mini || !autoLightsOff()) return;
+    const now = state();
+    if (!['playing', 'paused', 'ended', 'error'].includes(now)) return;
+    untracked(() => lightsOff.set(now === 'playing'));
+  });
   const position = signal(0);
   const buffered = signal(0);
   const length = signal(props.playable.seconds ?? 0);
@@ -1718,8 +1759,10 @@ function Playing(props: {
     });
   });
   // So do Skip silence and "Single loop".
+  // Computed, for an opened answer that changes nothing of it says so again.
+  const skipsSilence = computed(() => skipSilence() && !props.live);
   effect(() => {
-    const on = skipSilence() && !props.live;
+    const on = skipsSilence();
     untracked(() => {
       if (started === videoKey()) player?.command('silence', {on});
     });
@@ -1826,14 +1869,17 @@ function Playing(props: {
     shown.set(true);
     if (hideTimer) clearTimeout(hideTimer);
     // Settings' "Playback controls display time"; 0 never hides them.
-    // Picture in picture's are always up for three seconds.
+    // Picture in picture's are always up for three seconds, and so are a
+    // mini player's card's, paused or not.
     const small = playerLayout() === 'pip' && !props.mini;
-    const seconds = small ? 3 : controlsHide();
+    const card = miniCard();
+    const seconds = small || card ? 3 : controlsHide();
     if (seconds === 0) return;
     hideTimer = setTimeout(() => {
       // A screen reader finds buttons by moving through them: bars that
       // slip away under it leave nothing to find.
       if (screenReaderEnabled()) return;
+      if (card) return shown.set(false);
       // Nor under an open panel.
       if (
         (playing() || small) &&
@@ -1846,6 +1892,16 @@ function Playing(props: {
         shown.set(false);
     }, seconds * 1000);
   }
+
+  /** The mini player as a card in a corner, on a computer or a tablet. */
+  function miniCard() {
+    return props.mini && !isPhone() && !tv();
+  }
+  // Its buttons show as it arrives, then while the pointer moves over it.
+  effect(() => {
+    miniCard();
+    untracked(showBars);
+  });
 
   // On a TV (docs/TV.md section 2) the video fills the screen, as TV
   // video apps do, and Back closes it; the remote's arrows seek and show
@@ -1992,22 +2048,24 @@ function Playing(props: {
     player?.command('second', {source: props.playable.source, index, opens});
   }
   /** The panel's choice for the second subtitle, kept until another. */
-  function setSecond(index: number) {
+  function setSecond(index: number, swapped = false) {
     loadingTracks.set({...loadingTracks(), second: index});
     secondShown.set(index);
     player?.command('second', {source: props.playable.source, index});
-    rememberSubtitle(props.playable.subtitles, false, index, language());
+    if (!swapped)
+      rememberSubtitle(props.playable.subtitles, false, index, language());
     // The setting it left must not move this video's pick.
     pickedSecond = secondLanguage();
   }
   /** The panel's choice for the first, which leaves the second as it is. */
-  function setFirst(index: number) {
+  function setFirst(index: number, swapped = false) {
     loadingTracks.set({...loadingTracks(), first: index});
     keepTrack(index);
     subtitle.set(index);
     subtitleShownFor = props.playable.source;
     player?.command('subtitle', {source: props.playable.source, index});
-    rememberSubtitle(props.playable.subtitles, true, index, language());
+    if (!swapped)
+      rememberSubtitle(props.playable.subtitles, true, index, language());
     // A translated second one is made from the first: again from this one.
     const second = secondShown();
     if (index >= 0 && second >= 0 && second !== index) {
@@ -2522,7 +2580,7 @@ function Playing(props: {
   // enters picture in picture, when Settings chose it (Flutter's `autoPip`).
   effect(() => {
     if (!SYSTEM_PIP) return;
-    const auto = pipOnLeave() && !props.mini && playing();
+    const auto = pipOnLeave() && !tv() && !props.mini && playing();
     const ratio = Number.isFinite(aspect()) ? aspect() : 0;
     untracked(() => player?.command('pip', {auto, aspect: ratio}));
   });
@@ -2695,14 +2753,12 @@ function Playing(props: {
   function loopLine(line = study.lineAt(0)) {
     if (subtitle() < 0 && secondShown() < 0) return;
     const off = panel().loopB !== null;
-    if (!line) player?.command('lineLoop', {});
-    else if (off) {
+    if (off) {
+      // Playback goes on from where it is.
       change({loopA: null, loopB: null});
       player?.command('abLoop', {});
-      seek(line.seek);
-    } else {
-      loop(line);
-    }
+    } else if (!line) player?.command('lineLoop', {});
+    else loop(line);
     if (!off) resumePlaying();
     feedback.show(
       'repeatOnce',
@@ -2893,6 +2949,7 @@ function Playing(props: {
   /** A phone's mini player: a bar across the bottom of the window. */
   const bar = () => props.mini && isPhone();
   const touchPlayer: TouchPlayer = {
+    video: videoKey,
     position,
     length,
     playing,
@@ -3189,7 +3246,9 @@ function Playing(props: {
   /** Speech recognition, offered while the video has no subtitles. */
   const offer = () => {
     const of = props.id;
-    return props.playable.subtitles.length === 0 && of
+    return props.playable.subtitles.length === 0 &&
+      panel().fileSubtitles.length === 0 &&
+      of
       ? {
           id: of,
           playable: props.playable,
@@ -3333,10 +3392,12 @@ function Playing(props: {
             ...props.stage.style(),
             ...pictureStyle(),
             backgroundColor: tint('video'),
-            cursor: shown() ? 'auto' : 'none',
+            cursor: shown() || props.mini ? 'auto' : 'none',
           }}
           onMouseMove={showBars}
-          onMouseLeave={() => (playing() || pip()) && shown.set(false)}
+          onMouseLeave={() =>
+            (playing() || pip() || miniCard()) && shown.set(false)
+          }
           onTouchStartCapture={e => touched.set(e.pointerType !== 'mouse')}
           onWheel={e => !props.mini && !pip() && !locked() && wheel(e)}
           onContextMenu={() =>
@@ -3402,16 +3463,18 @@ function Playing(props: {
               if (e.state === 'ended' && state() !== 'ended') {
                 if (exitFullscreenOnEnd() && !props.goesOn && fullscreenNow())
                   fullScreen();
-                if (panel().sleep === SLEEP_AFTER) {
+                // "After this video": it is finished as always, and
+                // nothing follows it.
+                const sleeps = panel().sleep === SLEEP_AFTER;
+                if (sleeps) {
                   setSleepTimer(SLEEP_OFF);
                   say(tr('Sleep timer: current video finished'));
-                } else {
-                  props.onEnded(length());
-                  // "List loop" with nothing else in the list.
-                  if (replaysAfterEnd(playOrder())) {
-                    seek(0);
-                    player?.command('pause', {on: false});
-                  }
+                }
+                props.onEnded(length(), sleeps);
+                // "List loop" with nothing else in the list.
+                if (!sleeps && replaysAfterEnd(playOrder())) {
+                  seek(0);
+                  player?.command('pause', {on: false});
                 }
               }
               state.set(e.state);
@@ -3433,13 +3496,6 @@ function Playing(props: {
                   500,
                 );
               }
-              // Settings' "Lights off while playing".
-              if (
-                !props.mini &&
-                autoLightsOff() &&
-                (e.state === 'playing' || e.state === 'paused')
-              )
-                lightsOff.set(e.state === 'playing');
               if (e.state === 'playing' && started !== videoKey()) {
                 const another = started !== '';
                 started = videoKey();
@@ -3538,6 +3594,7 @@ function Playing(props: {
                   `Playback failed ${props.id}: ${e.message}`,
                 );
               failure.set(e.message ?? '');
+              if (miniCard()) return;
               if (e.state !== 'playing') shown.set(true);
               else showBars();
             }}
@@ -3597,7 +3654,12 @@ function Playing(props: {
               buffered.set(e.buffered);
               if (e.duration > 0) length.set(e.duration);
               if (e.duration > 0)
-                props.onProgress(e.position, e.duration, state() === 'playing');
+                props.onProgress(
+                  e.position,
+                  e.duration,
+                  state() === 'playing',
+                  e.buffered,
+                );
               time.set(e.time);
               total.set(e.length);
               study.tick(e.position);
@@ -3910,7 +3972,10 @@ function Playing(props: {
                         value: q.height,
                       })),
                     ],
-                    current: props.maxHeight,
+                    current: markedQuality(
+                      props.maxHeight,
+                      props.playable.qualities,
+                    ),
                     onPick: h => (
                       warnOfQuality(h),
                       props.onQuality(h, position())

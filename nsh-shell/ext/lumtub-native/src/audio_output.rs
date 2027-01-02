@@ -92,6 +92,10 @@ impl AudioOutput {
             ] {
                 mpv.option(name, value);
             }
+            #[cfg(target_os = "linux")]
+            if let Some(outputs) = crate::engine_options::audio_outputs() {
+                mpv.option("ao", outputs);
+            }
             let list = if mpv.initialize() {
                 mpv.string("audio-device-list", LIST_MAX)
                     .map(|json| read_list(&json))

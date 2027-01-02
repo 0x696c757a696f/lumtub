@@ -124,7 +124,7 @@ export function KnownImportDialog() {
       }
       const text = await pickWordList();
       if (text === undefined) return;
-      const done = KnownImport.fromList(text, language());
+      const done = await KnownImport.fromList(text, language());
       finish(done.read, done.added);
     } catch (e) {
       error.set(trMessage(e));

@@ -529,6 +529,9 @@ pub struct WordView {
     pub hidden: bool,
     /// In the vocabulary book.
     pub saved: bool,
+    /// The same for every piece of a line: it has exactly one new word
+    /// among at least three.
+    pub one_new: bool,
 }
 
 /// A form of a word, such as `went`, and the message that names it.
@@ -640,6 +643,23 @@ fn keep_card(mut s: MutexGuard<'static, State>, mut word: Word, at_ms: f64) -> S
 #[module]
 pub struct WordCards;
 
+/// A line with exactly one unknown word among at least three that count:
+/// the easiest line to learn something from (`oneNew`). A word said twice
+/// is one word.
+fn one_new(tokens: &[Token], known: &[bool]) -> bool {
+    let mut words = 0;
+    let mut unknown = HashSet::new();
+    for (token, known) in tokens.iter().zip(known) {
+        if token.is_word && counts(token) {
+            words += 1;
+            if !known {
+                unknown.insert((token.language(), token.key().to_lowercase()));
+            }
+        }
+    }
+    words >= 3 && unknown.len() == 1
+}
+
 /// What a tap on a word of `sentence` opened.
 fn chosen(s: &mut State, sentence: &str, first: usize, last: usize) -> Option<(Vec<Token>, usize)> {
     let mut tokens = words_of(s, sentence)?;
@@ -715,10 +735,16 @@ impl WordCards {
                 .map(|(i, _)| i)
                 .collect();
         }
+        let known_words: Vec<bool> = if marking {
+            tokens.iter().map(|t| knows(&mut s, t)).collect()
+        } else {
+            Vec::new()
+        };
+        let one_new = one_new(&tokens, &known_words);
         let mut views = Vec::new();
         for (i, t) in tokens.iter().enumerate() {
             let (known, learning, unknown) = if t.is_word && marking {
-                let known = knows(&mut s, t);
+                let known = known_words[i];
                 (
                     known,
                     states && is_learning(&mut s, t),
@@ -738,6 +764,7 @@ impl WordCards {
                 unknown,
                 hidden: hidden.contains(&i),
                 saved: t.is_word && saved(&s, t.language(), t.key()),
+                one_new,
             });
         }
         Some(views)
@@ -765,6 +792,7 @@ impl WordCards {
                 unknown: word && !known && !learning && counts(t),
                 hidden: false,
                 saved: t.is_word && saved(&s, t.language(), t.key()),
+                one_new: false,
             }
         });
         Some(views.collect())
@@ -827,7 +855,7 @@ impl WordCards {
                     if s.schedule
                         .looked_up_again(&format!("{language}:{word}"), now_ms())
                     {
-                        let _ = s.schedule.save();
+                        crate::learning_review::save_later(&mut s.schedule);
                     }
                     break;
                 }
@@ -1739,6 +1767,21 @@ mod tests {
 
     fn word(text: &str, language: &str) -> Token {
         Token::word(text, None, None, language)
+    }
+
+    #[test]
+    fn a_line_is_one_word_away_with_one_unknown_word_among_three() {
+        let line = [
+            word("the", "en"),
+            word("cat", "en"),
+            word("sat", "en"),
+            word("Sat", "en"),
+        ];
+        assert!(one_new(&line, &[true, true, false, false]));
+        assert!(!one_new(&line, &[true, false, false, false]));
+        assert!(!one_new(&line, &[true, true, true, true]));
+        assert!(!one_new(&line[..2], &[true, false]));
+        assert!(!one_new(&line, &[]));
     }
 
     #[test]

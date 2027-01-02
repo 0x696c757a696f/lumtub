@@ -232,7 +232,7 @@ async fn cues_at(url: String) -> Result<Arc<Vec<Cue>>, String> {
         None => {
             let asked = url.clone();
             http::runtime()
-                .spawn(async move { subtitle_files::download(&asked).await.ok() })
+                .spawn(async move { subtitle_files::get(&asked).await.ok() })
                 .await
                 .ok()
                 .flatten()

@@ -245,11 +245,18 @@ async fn recognize_parts(
     set_progress(2, 0, total);
     let permits = Arc::new(Semaphore::new(AT_ONCE));
     let mut tasks = JoinSet::new();
+    // Set by the first part that fails: no further part is sent.
+    let failed = Arc::new(AtomicBool::new(false));
     for (i, (path, start)) in parts.into_iter().enumerate() {
         let (recognizer, permits) = (recognizer.clone(), Arc::clone(&permits));
         let language = language.map(str::to_owned);
+        let failed = Arc::clone(&failed);
         tasks.spawn(async move {
             let _turn = permits.acquire().await;
+            let offset = (start * 1000.0).round().max(0.0) as u64;
+            if failed.load(Ordering::Relaxed) {
+                return (i, Ok(None));
+            }
             let heard = async {
                 let bytes = tokio::fs::read(&path)
                     .await
@@ -269,19 +276,44 @@ async fn recognize_parts(
                 recognizer.segments(&answer)
             }
             .await;
-            (i, (start * 1000.0).round().max(0.0) as u64, heard)
+            if heard.is_err() {
+                failed.store(true, Ordering::Relaxed);
+            }
+            (i, heard.map(|answer| Some((offset, answer))))
         });
     }
-    let mut heard: Vec<Option<Heard>> = vec![None; total];
+    every_part(tasks, total).await
+}
+
+/// Waits for every task, a failed one's neighbours too, so that each removes
+/// what it left with the service; then the parts in order, or the first
+/// failure. A part not sent because of that failure answers none.
+async fn every_part<T: Clone + 'static>(
+    mut tasks: JoinSet<(usize, Result<Option<T>, String>)>,
+    total: usize,
+) -> Result<Vec<T>, String> {
+    let mut parts: Vec<Option<T>> = vec![None; total];
     let mut done = 0;
+    let mut failure = None;
     while let Some(finished) = tasks.join_next().await {
-        let (i, offset, answer) =
-            finished.map_err(|_| message("Speech recognition was cancelled", &[]))?;
-        heard[i] = Some((offset, answer?));
-        done += 1;
-        set_progress(2, done, total);
+        match finished
+            .map_err(|_| message("Speech recognition was cancelled", &[]))
+            .and_then(|(i, part)| part.map(|part| (i, part)))
+        {
+            Ok((i, part)) => {
+                parts[i] = part;
+                done += 1;
+                set_progress(2, done, total);
+            }
+            Err(e) => {
+                failure.get_or_insert(e);
+            }
+        }
     }
-    Ok(heard.into_iter().flatten().collect())
+    match failure {
+        Some(e) => Err(e),
+        None => Ok(parts.into_iter().flatten().collect()),
+    }
 }
 
 /// WebVTT of the answers to each part, by the core.
@@ -388,11 +420,32 @@ pub(crate) fn address(path: &str, n: usize) -> Option<String> {
 /// The subtitle in [language] at [path] the player loads for the video
 /// playing as [source], listed after its others.
 fn listed(source: f64, language: &str, path: String) -> Option<Subtitle> {
-    stream::set_speech(source as u64, path).then(|| Subtitle {
+    stream::set_speech(source as u64, path).then(|| entry(language))
+}
+
+/// How a speech subtitle in [language] is listed.
+fn entry(language: &str) -> Subtitle {
+    Subtitle {
         language: language.to_owned(),
         name: String::new(),
         kind: "speech".to_owned(),
-    })
+    }
+}
+
+/// The speech subtitle kept for video [id]: its language and the file
+/// written for it. Reads the database: not for the UI thread.
+pub(crate) fn kept(id: &str) -> Option<(String, String)> {
+    let db = crate::summary::database()?;
+    let origins = ORIGINS.map(str::to_owned);
+    let (language, body) = store_texts::transcripts(&db, id, &origins)
+        .map_err(|e| crate::app_warn!("speech recognition: could not read lumtub.db: {e:?}"))
+        .ok()?
+        .into_iter()
+        .find(|t| plain_tag(&t.lang))
+        .map(|t| (t.lang, t.body))
+        .or_else(|| moved_in(&db, id))?;
+    let path = file_for(id, &language, &body)?;
+    Some((language, path))
 }
 
 /// The 语音识别 of video [id] as it is made and kept.
@@ -444,7 +497,9 @@ async fn make(
         // The summary of a video made from its description alone is made
         // again from what was said.
         crate::summary::forget(&id);
-        listed(source, &language, path).ok_or_else(|| message("No video is playing", &[]))
+        // The player may hold another video by now: what was made is kept
+        // and answered all the same.
+        Ok(listed(source, &language, path).unwrap_or_else(|| entry(&language)))
     }
     .await;
     let _ = tokio::fs::remove_dir_all(&folder).await;
@@ -510,16 +565,7 @@ impl Speech {
         if !is_video_id(&id) || stream::addresses(source as u64)?.subtitle(0).is_some() {
             return None;
         }
-        let db = crate::summary::database()?;
-        let origins = ORIGINS.map(str::to_owned);
-        let (language, body) = store_texts::transcripts(&db, &id, &origins)
-            .map_err(|e| crate::app_warn!("speech recognition: could not read lumtub.db: {e:?}"))
-            .ok()?
-            .into_iter()
-            .find(|t| plain_tag(&t.lang))
-            .map(|t| (t.lang, t.body))
-            .or_else(|| moved_in(&db, &id))?;
-        let path = file_for(&id, &language, &body)?;
+        let (language, path) = kept(&id)?;
         listed(source, &language, path)
     }
 
@@ -659,6 +705,24 @@ mod tests {
         drop(first);
         assert_eq!(*PROGRESS.lock().unwrap(), (0, 0, 0));
         drop(Running::start().expect("free again"));
+    }
+
+    #[test]
+    fn a_failed_part_leaves_the_others_to_finish() {
+        let cleaned = Arc::new(AtomicBool::new(false));
+        let done = lumtub_net::http::runtime().block_on(async {
+            let mut tasks = JoinSet::new();
+            tasks.spawn(async { (0, Err::<Option<()>, _>("first".to_owned())) });
+            let cleaned = Arc::clone(&cleaned);
+            tasks.spawn(async move {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                cleaned.store(true, Ordering::SeqCst);
+                (1, Err("second".to_owned()))
+            });
+            every_part(tasks, 2).await
+        });
+        assert_eq!(done, Err("first".to_owned()));
+        assert!(cleaned.load(Ordering::SeqCst));
     }
 
     #[test]

@@ -126,6 +126,12 @@ export function readForYou(how: string): Promise<void> {
       }
       forYou.set(await HomeFeed.gather(forYouAsk(), how, language()));
       void keepForYou();
+      // A short page is topped up once the slower sources have answered.
+      void HomeFeed.settled(forYouAsk()).then(feed => {
+        if (!feed) return;
+        forYou.set(feed);
+        void keepForYou();
+      });
     } finally {
       reading = undefined;
       readingForYou.set(false);

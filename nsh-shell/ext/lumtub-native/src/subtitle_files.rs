@@ -77,6 +77,10 @@ const MAX_TRACK_LIST: usize = 256 * 1024;
 static FILES: LazyLock<Mutex<HashMap<String, Arc<OnceCell<String>>>>> =
     LazyLock::new(Mutex::default);
 
+/// The files holding YouTube's own translations as the player was last
+/// given them, by the track's address; at most [MOST_MOVES].
+static YOUTUBES: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(Mutex::default);
+
 /// How far a track a channel uploaded is moved to the speech, by its
 /// address.
 static MOVES: LazyLock<Mutex<HashMap<String, i64>>> = LazyLock::new(Mutex::default);
@@ -141,6 +145,11 @@ pub(crate) static SECOND: Slot = Slot::new();
 /// The file the player was given for the translation of [url], with what
 /// is translated so far; none while it has none.
 pub(crate) fn made(url: &str) -> Option<String> {
+    let youtube = YOUTUBES.lock().expect("lock poisoned by a panic");
+    if let Some(path) = youtube.get(url) {
+        return Some(path.clone());
+    }
+    drop(youtube);
     let key = format!("{url}\0{}", translate::scope());
     FILES
         .lock()
@@ -391,7 +400,7 @@ fn told(failure: Failure) -> String {
 }
 
 /// The language a track at [url] is in, empty when its address names none.
-fn language_of(url: &str) -> &str {
+pub(crate) fn language_of(url: &str) -> &str {
     if let Some((_, target)) = file_translation(url) {
         return target;
     }
@@ -737,7 +746,7 @@ async fn whole_here(url: &str) -> Option<String> {
         && core_cues::may_be_written_in(&text, &source.target)
         && (core_cues::in_other_script(&source.target) || !core_cues::same_words(&text, &original))
     {
-        let text = in_lines(text);
+        let text = in_lines(moved(&source.url, text));
         return Some(church::apply(&text, &source.target, church::playing(), ""));
     }
     let job = Arc::new(Job::new(&source.target, &source.from));
@@ -801,7 +810,40 @@ async fn heard(speech: &str) -> Result<String, u16> {
 /// The track at [url], moved to when its words are spoken where a channel's
 /// own captions run ahead of the speech or behind it (TV captions typed live
 /// trail the speaker; others were timed to another cut of the video).
-async fn get(url: &str) -> Result<String, u16> {
+/// YouTube's translation of a track is timed like it and moves with it.
+pub(crate) async fn get(url: &str) -> Result<String, u16> {
+    match source_of(url).filter(|_| file_translation(url).is_none()) {
+        Some(source) => {
+            // The original is had for how far it is moved, not for its text.
+            let (text, _) = tokio::join!(download(url), get_original(&source.url));
+            Ok(moved(&source.url, text?))
+        }
+        None => get_original(url).await,
+    }
+}
+
+/// [text], a translation of the track at [original], moved as far as that
+/// one was; as it is before the original has been had.
+fn moved(original: &str, text: String) -> String {
+    let by = MOVES
+        .lock()
+        .expect("lock poisoned by a panic")
+        .get(original)
+        .copied()
+        .unwrap_or(0);
+    if by == 0 {
+        text
+    } else {
+        caption_sync::shifted(&text, by)
+    }
+}
+
+/// [get] for a track that is not a translation.
+async fn get_original(url: &str) -> Result<String, u16> {
+    // A speech recognition subtitle is a file written here.
+    if let Some(bytes) = crate::speech::read(url) {
+        return Ok(String::from_utf8_lossy(&bytes).into_owned());
+    }
     let known = MOVES
         .lock()
         .expect("lock poisoned by a panic")
@@ -1157,7 +1199,10 @@ async fn path_for(player: &Player, generation: u64, url: &str) -> Done<String> {
 /// too busy: in the lines of the original when that is automatic captions,
 /// so the two still go together.
 async fn youtube_translation(url: &str, original: &str) -> Result<String, u16> {
-    let text = download(url).await?;
+    let mut text = download(url).await?;
+    if let Some(of) = untranslated(url) {
+        text = moved(&of, text);
+    }
     if !is_asr(url) {
         return Ok(text);
     }
@@ -1179,6 +1224,7 @@ async fn youtube_or_here(
     url: &str,
     source: &Source,
 ) -> Done<String> {
+    keep_youtube(url, None);
     if let Ok(text) = download(url).await {
         let original = get(&source.url).await.ok();
         let untranslated = !core_cues::may_be_written_in(&text, &source.target)
@@ -1187,6 +1233,7 @@ async fn youtube_or_here(
                     .as_deref()
                     .is_some_and(|o| core_cues::same_words(&text, o));
         if !untranslated {
+            let text = moved(&source.url, text);
             let lines = match &original {
                 Some(o) if core_cues::rolls(o) => {
                     caption_lines::translation_lines(&core_cues::cues(o), &core_cues::cues(&text))
@@ -1202,11 +1249,27 @@ async fn youtube_or_here(
             if let Ok(file) = file_of(&format!("youtube\0{url}"))
                 && save(&file, &text).is_ok()
             {
-                return Ok(file.to_string_lossy().into_owned());
+                let file = file.to_string_lossy().into_owned();
+                keep_youtube(url, Some(file.clone()));
+                return Ok(file);
             }
         }
     }
     path_for(player, generation, url).await
+}
+
+/// Notes that the player is given [file] as the translation of [url], or,
+/// with none, that YouTube's file of it is no longer the one.
+fn keep_youtube(url: &str, file: Option<String>) {
+    let mut kept = YOUTUBES.lock().expect("lock poisoned by a panic");
+    let Some(file) = file else {
+        kept.remove(url);
+        return;
+    };
+    if kept.len() >= MOST_MOVES {
+        kept.clear();
+    }
+    kept.insert(url.to_owned(), file);
 }
 
 /// Makes the file of [url] and writes its first part.
@@ -1423,6 +1486,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn youtubes_own_translation_is_the_file_the_list_reads() {
+        keep_youtube("https://t/made?tlang=zh", Some("a.vtt".to_owned()));
+        assert_eq!(made("https://t/made?tlang=zh").as_deref(), Some("a.vtt"));
+        keep_youtube("https://t/made?tlang=zh", None);
+        assert_eq!(made("https://t/made?tlang=zh"), None);
+    }
+
+    #[test]
     fn a_first_subtitle_turned_off_is_forgotten() {
         let second = "https://y.example/t?v=1&lang=en&tlang=fr".to_owned();
         "https://y.example/t?v=1&lang=zh"
@@ -1487,6 +1558,15 @@ mod tests {
         assert!(!translates_itself(
             "https://www.youtube.com/api/timedtext?v=abc&lang=en&tlang=de"
         ));
+    }
+
+    #[test]
+    fn a_translation_moves_with_its_original() {
+        let original = "https://www.youtube.com/api/timedtext?v=moved&lang=en";
+        MOVES.lock().unwrap().insert(original.to_owned(), 1500);
+        let text = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nBonjour\n".to_owned();
+        assert!(moved(original, text.clone()).contains("00:00:02.500 --> 00:00:03.500"));
+        assert_eq!(moved("https://y.example/other", text.clone()), text);
     }
 
     #[test]

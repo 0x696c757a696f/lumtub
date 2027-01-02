@@ -201,7 +201,10 @@ export async function syncAccount(replacing?: string[]): Promise<void> {
     mirrorRemote(
       result.playlists.map(l => ({
         id: l.id,
-        name: l.id === result.likes ? tr('Liked videos') : l.title,
+        name:
+          l.id === result.likes
+            ? tr('Liked videos')
+            : l.title || tr('Playlist'),
         items: l.items,
       })),
       result.unlisted,
@@ -336,11 +339,15 @@ export async function postComment(
   }
 }
 
+/** One that came without a title is "Playlist". */
+const titled = (list: RemotePlaylist): RemotePlaylist =>
+  list.title ? list : {...list, title: tr('Playlist')};
+
 /** The account's own playlists, for saving a video to one. */
 export async function remotePlaylists(): Promise<RemotePlaylist[]> {
   if (!writable()) return [];
   try {
-    return await Account.playlists();
+    return (await Account.playlists()).map(titled);
   } catch (error) {
     failed(tr("Couldn't read YouTube playlists"), error);
     return [];
@@ -370,7 +377,7 @@ export async function loadYoutubePlaylists(): Promise<void> {
   try {
     const found = await Account.playlists();
     if (of !== playlistsOf) playlistsRead = false;
-    else if (account().webSignedIn) youtubePlaylists.set(found);
+    else if (account().webSignedIn) youtubePlaylists.set(found.map(titled));
   } catch {
     // Not read: the section shows Watch later and Liked videos only.
   } finally {

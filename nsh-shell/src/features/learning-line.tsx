@@ -81,6 +81,7 @@ const plain = (text: string): WordView[] => [
     unknown: false,
     hidden: false,
     saved: false,
+    oneNew: false,
   },
 ];
 

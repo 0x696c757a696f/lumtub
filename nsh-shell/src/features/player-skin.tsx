@@ -208,7 +208,7 @@ function Deck(props: PlayingNow & {look: SkinPlayer}) {
         <GelButton
           kind={props.playing ? 'pause' : 'play'}
           size={props.look.play}
-          label={props.playing ? tr('Pause') : tr('Play')}
+          label={props.playing ? tr('Pause (Space)') : tr('Play (Space)')}
           onPress={() => props.onToggle()}
         />
         <View style={{width: 6}} />

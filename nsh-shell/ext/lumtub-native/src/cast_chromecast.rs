@@ -288,6 +288,10 @@ impl Chromecast {
         let _ = tcp.set_nodelay(true);
         tcp.set_write_timeout(Some(Duration::from_secs(6)))
             .map_err(|e| e.to_string())?;
+        // A device that takes the connection and then stays silent must not
+        // hold the handshake; each read after it sets its own limit.
+        tcp.set_read_timeout(Some(Duration::from_secs(6)))
+            .map_err(|e| e.to_string())?;
         let session = ClientConnection::new(tls()?, ServerName::IpAddress(self.address.into()))
             .map_err(|e| e.to_string())?;
         let mut connection = Connection {

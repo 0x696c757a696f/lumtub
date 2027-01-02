@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use crate::learning_text::{TextIndex, Token};
+use crate::learning_text::{IndexBytes, TextIndex, Token};
 
 const LONGEST: usize = 12;
 const PARTICLES: &str = "はがをにでともへのやかねよ";
@@ -373,29 +373,45 @@ pub(crate) struct JapaneseDictionary {
 }
 
 impl JapaneseDictionary {
+    #[cfg(test)]
     pub fn from_bytes(bytes: Vec<u8>) -> JapaneseDictionary {
-        JapaneseDictionary {
-            index: TextIndex::build(bytes, |line| {
-                let Some(first) = line.iter().position(|&b| b == b'\t') else {
-                    return Vec::new();
-                };
-                let Some(second) = line[first + 1..].iter().position(|&b| b == b'\t') else {
-                    return Vec::new();
-                };
-                let second = first + 1 + second;
-                let mut keys = Vec::new();
-                for (from, to) in [(0, first), (first + 1, second)] {
-                    let mut at = from;
-                    for i in from..=to {
-                        if i == to || line.get(i) == Some(&b'|') {
-                            keys.push((at, i));
-                            at = i + 1;
-                        }
+        JapaneseDictionary::build(bytes, 0)
+    }
+
+    /// The dictionary in `bytes`, its index to be saved under `stamp`.
+    pub fn build(bytes: Vec<u8>, stamp: u64) -> JapaneseDictionary {
+        let keys_of = |line: &[u8]| {
+            let Some(first) = line.iter().position(|&b| b == b'\t') else {
+                return Vec::new();
+            };
+            let Some(second) = line[first + 1..].iter().position(|&b| b == b'\t') else {
+                return Vec::new();
+            };
+            let second = first + 1 + second;
+            let mut keys = Vec::new();
+            for (from, to) in [(0, first), (first + 1, second)] {
+                let mut at = from;
+                for i in from..=to {
+                    if i == to || line.get(i) == Some(&b'|') {
+                        keys.push((at, i));
+                        at = i + 1;
                     }
                 }
-                keys
-            }),
+            }
+            keys
+        };
+        JapaneseDictionary {
+            index: TextIndex::build(bytes, stamp, keys_of, || 0),
         }
+    }
+
+    /// The dictionary [Self::saved] wrote, read in place.
+    pub fn view(buffer: IndexBytes, stamp: u64) -> Option<JapaneseDictionary> {
+        TextIndex::view(buffer, stamp).map(|index| JapaneseDictionary { index })
+    }
+
+    pub fn saved(&self) -> &[u8] {
+        self.index.saved()
     }
 
     #[cfg(test)]

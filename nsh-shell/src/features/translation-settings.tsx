@@ -1,6 +1,6 @@
 import {computed, type JSX, List, signal, Text, View} from 'nsh';
 import {Summary, Translate} from 'lumtub-native';
-import {language, tr} from '../app/l10n';
+import {language, tr, trMessage} from '../app/l10n';
 import {
   bilingualTranslation,
   chineseAsOne,
@@ -845,7 +845,7 @@ function TestButton(props: {ai: boolean}) {
           );
       result.set({text, failed: false});
     } catch (error) {
-      result.set({text: String(error), failed: true});
+      result.set({text: trMessage(error), failed: true});
     } finally {
       testing.set(false);
       if (!props.ai) answered();
@@ -901,7 +901,7 @@ function ModelRow() {
       if (!orType)
         say(tr('The endpoint listed no models; type one in instead'));
     } catch (error) {
-      if (!orType) say(error instanceof Error ? error.message : String(error));
+      if (!orType) say(trMessage(error));
     }
     if (orType) typing.set(true);
   };

@@ -19,8 +19,8 @@ import {
   type SubtitleLine,
   SubtitleList,
   Summary,
+  Translate,
   WordCards,
-  type WordView,
 } from 'lumtub-native';
 import {clockAt} from '../app/clock';
 import {touchFirst} from '../app/form';
@@ -30,7 +30,7 @@ import {navigate, playing} from '../app/nav';
 import {say} from '../app/say';
 import {subtitlesGrown} from '../app/speech';
 import {tr, trMessage, trFileMessage} from '../app/l10n';
-import {translateForeign, translateTarget} from '../app/translation';
+import {answered, translateTarget} from '../app/translation';
 import {tv} from '../app/tv';
 import {
   chineseAsOne,
@@ -93,13 +93,6 @@ export interface SubtitleListSource {
   source: number;
   first: number;
   second: number;
-}
-
-/** A line with exactly one new word among at least three: the easiest line
- * to learn something from (`oneNew`). */
-function oneNew(pieces: WordView[]): boolean {
-  const words = pieces.filter(w => w.isWord);
-  return words.length >= 3 && words.filter(w => w.unknown).length === 1;
 }
 
 /** The index of the line playing at [position], or -1 before the first
@@ -476,6 +469,7 @@ export function SubtitleLines(props: {
                     <Line
                       line={entry().line}
                       query={query()}
+                      of={props.of}
                       playing={entry().at === current()}
                       whole={
                         bySentence() &&
@@ -568,6 +562,8 @@ function Line(props: {
   playing: boolean;
   /** Read by whole sentence: the sentences translated as a whole, kept. */
   whole?: Map<string, Promise<string>>;
+  /** The subtitles listed, whose language the translation is told. */
+  of: SubtitleListSource;
   /** The pointer or a finger is on it: its menu opens for this one. */
   onPointed: () => void;
   onPress: () => void;
@@ -596,14 +592,17 @@ function Line(props: {
     const key = `${target}|${text}`;
     let job = kept.get(key);
     if (!job) {
-      job = translateForeign(
+      job = Translate.translateSentence(
+        props.of.source,
+        props.of.first,
+        props.of.second,
         text,
         target,
-        [target],
         chineseAsOne(),
-        true,
         Church.playing(),
-      ).catch(() => '');
+      )
+        .catch(() => '')
+        .finally(answered);
       kept.set(key, job);
       if (kept.size > WHOLE_KEPT) kept.delete(kept.keys().next().value!);
     }
@@ -768,7 +767,7 @@ function LineWords(props: {
               }
             />
           </View>
-          <If when={learningState().unlocked && oneNew(pieces())}>
+          <If when={pieces().some(w => w.oneNew)}>
             <View
               accessible
               accessibilityLabel={ONE_NEW()}

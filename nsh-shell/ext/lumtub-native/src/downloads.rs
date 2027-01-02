@@ -35,6 +35,8 @@ const MAX_TASKS: usize = 2000;
 const MAX_FILE: u64 = 16 * 1024 * 1024;
 /// The longest line of yt-dlp's output read.
 const MAX_LINE: usize = 64 * 1024;
+/// The longest a stopped download is waited for to end.
+const STOP_WAIT: Duration = Duration::from_secs(10);
 /// How often a running download looks whether it was stopped.
 const STOP_CHECK: Duration = Duration::from_millis(250);
 /// yt-dlp's progress lines and the line naming each finished file
@@ -493,6 +495,13 @@ fn load(state: &mut State) {
     state.loaded = true;
     state.concurrent = DEFAULT_CONCURRENT;
     state.directory = default_directory();
+    // The Files app lists an app's folder only once it holds something, so
+    // it is there before the first download.
+    if cfg!(target_os = "ios")
+        && let Err(e) = std::fs::create_dir_all(&state.directory)
+    {
+        crate::app_warn!("Could not create the downloads folder: {}", e.kind());
+    }
     // Off the caller's thread; it takes the lock once this is done.
     #[cfg(target_os = "android")]
     http::runtime().spawn(async {
@@ -1027,12 +1036,12 @@ async fn run(
     let mut child = command
         .spawn()
         .map_err(|_| message("Component installation ran into a problem", &[]))?;
-    let _tree = ytdlp::Tree(match child.id() {
+    let tree = ytdlp::Tree(match child.id() {
         Some(pid) => process_tree::lumtub_tree_adopt(pid),
         None => 0,
     });
     if let Some(pid) = child.id() {
-        process_tree::lumtub_tree_background(_tree.0, pid);
+        process_tree::lumtub_tree_background(tree.0, pid);
     }
     let stdout = child
         .stdout
@@ -1087,6 +1096,10 @@ async fn run(
     };
     let Some(files) = reading.await else {
         let _ = child.start_kill();
+        // Its files are deleted next, and Windows keeps those a live process
+        // holds: the whole tree ends, and yt-dlp is waited for.
+        drop(tree);
+        let _ = tokio::time::timeout(STOP_WAIT, child.wait()).await;
         return Err(String::new());
     };
     let status = child.wait().await.map_err(|_| message("No answer", &[]))?;

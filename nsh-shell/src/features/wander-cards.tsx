@@ -292,7 +292,7 @@ export function Postcard(props: {
     width() >= SIDE_BY_SIDE * (tv() ? 1 : Math.max(1, fontScale()));
   const avatar = resource(
     () => props.pick.channelId,
-    async id => (await YouTube.channelPictures([id]))[0]?.avatar ?? '',
+    id => YouTube.channelAvatar(id),
   );
   const liked = () => contains(FAVORITES, props.pick.id);
   const meta = () =>

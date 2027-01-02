@@ -62,13 +62,19 @@ const GLASS_PARTS = new Set([
   'panel',
 ]);
 
+/** How solid the panes are drawn: the chosen value, or solid with the
+ * system's Reduce Transparency. */
+function paneGlass(): number {
+  return solidBackdrop() ? 1 : skinGlass();
+}
+
 /** How much of a glass skin's page colour stays over its backdrop: all
  * of it down to the clearest its glass stays readable at, less below
  * (`SkinGlass.thinning`). */
 export function glassThinning(): number {
   const least = token('skin-glass-min');
-  return token('skin-glass') === 1 && skinGlass() < least
-    ? skinGlass() / least
+  return token('skin-glass') === 1 && paneGlass() < least
+    ? paneGlass() / least
     : 1;
 }
 
@@ -241,7 +247,7 @@ export function skinSurface(part: () => string, scene?: () => boolean) {
     const name = part().split(':')[0];
     const desktop = FRAME_PARTS.has(name) ? glassAlpha() : 1;
     if (desktop < 1) return desktop;
-    return GLASS_PARTS.has(name) && token('skin-glass') === 1 ? skinGlass() : 1;
+    return GLASS_PARTS.has(name) && token('skin-glass') === 1 ? paneGlass() : 1;
   };
   const style = (): ViewStyle => ({
     ...edgeStyle(edges()),

@@ -137,10 +137,15 @@ export function motionReduced(): boolean {
   return motionChoice() ?? reduceMotion();
 }
 
+/** Off only while 减少动画 is chosen in Lumtub itself: the glide is how
+ * scrolling feels, not an ornament, so Low resource mode and the system's
+ * reduced motion keep it. */
+export const wheelGlide = signal(true);
+
 /** Whether a mouse wheel's notches glide on a list (`smoothWheel`;
  * lib/ui/smooth_wheel.dart). */
 export function smoothWheel(): boolean {
-  return !motionReduced();
+  return wheelGlide();
 }
 
 /** [classes] (transitions), none while animations are reduced. */

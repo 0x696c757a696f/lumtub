@@ -11,6 +11,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use lumtub_net::http;
+use lumtub_platform::atomic::write_atomic;
 use serde_json::{Map, Value};
 
 use crate::search::VideoSummary;
@@ -27,6 +28,10 @@ const FLAT_SIDES: f64 = 0.35;
 const MIN_DETAIL: f64 = 12.0;
 /// How many thumbnails are fetched at once.
 const AT_ONCE: usize = 6;
+
+/// How long new verdicts wait to be saved together.
+const SAVE_WAIT: Duration = Duration::from_secs(5);
+static SAVING: AtomicBool = AtomicBool::new(false);
 
 /// Whether Explore leaves vertical videos out.
 pub(crate) static DROP: AtomicBool = AtomicBool::new(false);
@@ -76,6 +81,7 @@ fn remember(id: &str, verdict: bool) {
             }
         }
     });
+    crate::ai_filter::save_after(&SAVING, SAVE_WAIT, save);
 }
 
 fn save() {
@@ -86,10 +92,10 @@ fn save() {
             .filter_map(|id| Some((id.clone(), Value::Bool(*k.verdicts.get(id)?))))
             .collect()
     });
-    if let Some(dir) = file.parent() {
-        let _ = std::fs::create_dir_all(dir);
+    let text = Value::Object(data).to_string();
+    if let Err(e) = write_atomic(&file, text.as_bytes(), None) {
+        crate::app_warn!("could not save the thumbnail verdicts: {}", e.kind());
     }
-    let _ = std::fs::write(file, Value::Object(data).to_string());
 }
 
 /// Whether a [w]×[h] picture's light values show a busy middle between
@@ -192,7 +198,6 @@ pub(crate) async fn without_portraits(videos: Vec<VideoSummary>) -> Vec<VideoSum
         };
         verdicts[at] = portrait;
     }
-    save();
     let dropped = verdicts.iter().filter(|v| **v).count();
     if dropped > 0 {
         crate::app_info!(

@@ -6105,7 +6105,9 @@ async function confirmReset(): Promise<void> {
     ],
     closeOnEscape: true,
   });
-  if (answer.action === 'reset') await resetSettings();
+  if (answer.action !== 'reset') return;
+  await resetSettings();
+  say(tr('Default settings restored.'));
 }
 
 async function confirmClear(
@@ -6404,7 +6406,9 @@ function AdjustmentRow(props: {title: string; slide: Slide}) {
           min={props.slide.min}
           max={props.slide.max}
           step={props.slide.step}
-          onChange={v => props.slide.onChange(Math.round(v))}
+          onChange={v =>
+            (props.slide.onPreview ?? props.slide.onChange)(Math.round(v))
+          }
           onChangeEnd={v => props.slide.onChange(Math.round(v))}
         />
         <Text
@@ -6443,6 +6447,7 @@ const adjustmentEntries = (): Entry[] => [
           max: PICTURE_LIMITS[index],
           step: 1,
           onChange: value => useAdjustment({index, value}),
+          onPreview: value => useAdjustment({index, value}, true),
         }}
       />
     ),
@@ -6460,6 +6465,7 @@ const adjustmentEntries = (): Entry[] => [
           step: 10,
           suffix: ' ms',
           onChange: v => useAdjustment({audioDelayMs: v}),
+          onPreview: v => useAdjustment({audioDelayMs: v}, true),
         }}
       />
     ),

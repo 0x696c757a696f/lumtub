@@ -69,6 +69,7 @@ export {
   rowHeight,
   slopFor,
   smoothWheel,
+  wheelGlide,
   space,
   STATE_LAYER,
   BUTTON_LAYER,

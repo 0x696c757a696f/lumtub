@@ -2075,6 +2075,7 @@ fn events(
                     }
                     SECOND_TEXT => {
                         let text = mpv::property_string(property, MAX_SUB_TEXT).unwrap_or_default();
+                        let text = crate::sub_style::own_text(&text);
                         if crate::sub_style::cant_draw(&text, true) {
                             emit("cantDraw", json!({}));
                         }

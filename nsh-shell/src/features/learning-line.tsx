@@ -68,9 +68,6 @@ export interface LearningLineProps {
   onSwipe?: (step: number) => void;
 }
 
-/** The second subtitle's line: what it says up to a blank line. */
-const cleaned = (text: string) => text.split(/\n\s*\n/)[0].trim();
-
 /** A line as one gap-free piece, for a language with no dictionary yet. */
 const plain = (text: string): WordView[] => [
   {
@@ -136,7 +133,7 @@ export function LearningLine(props: LearningLineProps) {
       sentence: props.text,
       first,
       last,
-      translation: cleaned(props.second),
+      translation: props.second,
       translationShown: true,
       anchor,
       resume: held,
@@ -161,7 +158,7 @@ export function LearningLine(props: LearningLineProps) {
         pointerEvents: 'box-none',
       }}
     >
-      <If when={cleaned(props.second)}>
+      <If when={props.second}>
         {text => {
           const line = () => (
             <SubtitleText

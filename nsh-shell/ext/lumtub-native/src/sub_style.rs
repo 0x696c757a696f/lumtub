@@ -778,6 +778,18 @@ pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
     out
 }
 
+/// What the second subtitle itself says of [text], its copy's line as mpv
+/// gives it: the first subtitle's unseen lines come after a blank one
+/// (`secondCopyOwnText`).
+pub(crate) fn own_text(text: &str) -> String {
+    let lines: Vec<&str> = text
+        .trim()
+        .lines()
+        .take_while(|line| !line.trim().is_empty())
+        .collect();
+    lines.join("\n")
+}
+
 /// The second subtitle's [cues] (start and end in ms, text) as an ASS file
 /// in its own look, its lines no wider than the picture. Its letters are
 /// [SECOND_EM] units, which `secondary-sub-scale` sizes to the player; with
@@ -1561,6 +1573,15 @@ mod tests {
             "{ass}"
         );
         assert!(ass.contains("paese\\Ne che un giorno"), "{ass}");
+    }
+
+    #[test]
+    fn the_second_subtitle_says_its_own_words_only() {
+        // As mpv tells a copy with the first subtitle's unseen lines.
+        assert_eq!(own_text("一行\n两行\n\u{a0}\nOne line\nTwo"), "一行\n两行");
+        assert_eq!(own_text("一行\n \nOne line"), "一行");
+        assert_eq!(own_text("Alone"), "Alone");
+        assert_eq!(own_text(""), "");
     }
 
     #[test]

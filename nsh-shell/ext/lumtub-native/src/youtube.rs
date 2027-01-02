@@ -7,9 +7,10 @@
 use std::collections::HashSet;
 use std::future::Future;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use lumtub_discover::search_words;
 use lumtub_extractor::{posts, quick};
 use lumtub_net::http;
 use lumtub_settings::synced_storage::MAX_FOLLOWS;
@@ -241,10 +242,11 @@ async fn channel_pages(ids: &[String], language: &str) -> Vec<ChannelPage> {
     pages
 }
 
-/// A search to ask YouTube: its words, or the continuation that reads it on.
+/// A search to ask YouTube: its words with their filters, or the
+/// continuation that reads it on.
 #[derive(Clone)]
 enum Searched {
-    Words(String),
+    Words(String, Option<String>),
     On(String),
 }
 
@@ -252,7 +254,6 @@ enum Searched {
 /// reads each on. Fails when none answered. `keep` picks the videos.
 async fn search_all(
     asks: Vec<Searched>,
-    params: Option<String>,
     language: &str,
     ask: (&str, Option<&str>),
     keep: &(dyn Fn(&Value, &VideoSummary) -> bool + Sync),
@@ -261,11 +262,11 @@ async fn search_all(
     let asks: Vec<_> = asks
         .into_iter()
         .map(|ask| {
-            let (query, on) = match &ask {
-                Searched::Words(query) => (query.as_str(), None),
-                Searched::On(token) => ("", Some(token.as_str())),
+            let (query, params, on) = match &ask {
+                Searched::Words(query, params) => (query.as_str(), params.as_deref(), None),
+                Searched::On(token) => ("", None, Some(token.as_str())),
             };
-            let body = search::request_in(query, on, params.as_deref(), hl, gl);
+            let body = search::request_in(query, on, params, hl, gl);
             tokio::spawn(async move { innertube("search", &web_headers(), &body).await })
         })
         .collect();
@@ -395,6 +396,15 @@ pub(crate) async fn post_innertube(
     headers: &[(String, String)],
     body: &Value,
 ) -> Result<Value, String> {
+    read_innertube(send_innertube(name, headers, body).await?).await
+}
+
+/// [body] posted to [name], answered with any status.
+async fn send_innertube(
+    name: &str,
+    headers: &[(String, String)],
+    body: &Value,
+) -> Result<reqwest::Response, String> {
     let mut request = http::client()
         .post(format!(
             "https://www.youtube.com/youtubei/v1/{name}?prettyPrint=false"
@@ -405,10 +415,14 @@ pub(crate) async fn post_innertube(
     for (key, value) in headers {
         request = request.header(key.as_str(), value.as_str());
     }
-    let response = request
+    request
         .send()
         .await
-        .map_err(|_| message("Couldn't connect. Check your network or proxy.", &[]))?;
+        .map_err(|_| message("Couldn't connect. Check your network or proxy.", &[]))
+}
+
+/// The JSON of an answer of InnerTube, at most [http::read_capped] of it.
+async fn read_innertube(response: reqwest::Response) -> Result<Value, String> {
     let status = response.status().as_u16();
     if status == 429 {
         return Err(message(
@@ -711,12 +725,27 @@ impl YouTube {
         let periods = plan.periods(filters.date);
         let words = plan.words_in(&language).filter(|_| !plan.lists_upcoming());
         let asked = periods.clone();
-        // A wider search goes over the first period only.
-        let params_of = move |stage: usize| {
-            let date = asked.get(stage).or(asked.first()).copied().unwrap_or(0);
-            search::Filters { date, ..filters }.params()
-        };
         let mixed = queries.len() > 1;
+        // Where no period is picked ("auto"), news keeps to the last week,
+        // each search of a mix by itself. Latest and live streams go by
+        // periods of their own.
+        let bounded = mode.is_live() || mode == search::Mode::Latest || plan.before_ai();
+        let own_periods: Vec<u8> = if period == "auto" && !bounded {
+            queries
+                .iter()
+                .map(|q| search::period_code(search_words::news_period(q).unwrap_or("any")))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        // A wider search goes over the first period only.
+        let params_of = move |stage: usize, at: usize| {
+            let date = asked.get(stage).or(asked.first()).copied().unwrap_or(0);
+            let filters = search::Filters { date, ..filters };
+            filters
+                .within(own_periods.get(at).copied().unwrap_or(0))
+                .params()
+        };
         let list = (!mixed).then(|| {
             format!(
                 "{queries:?} {mode:?} {period} {language} {tradition} {}",
@@ -846,15 +875,14 @@ impl YouTube {
                             _ if search == 0 => searched(queries.clone(), false).await,
                             _ => searched(vec![wider[search - 1].clone()], own).await,
                         };
-                        asks = put.iter().cloned().map(Searched::Words).collect();
+                        let each = put.iter().cloned().enumerate();
+                        asks = each
+                            .map(|(at, q)| Searched::Words(q, params_of(stage, at)))
+                            .collect();
                         words = Some((search, put));
                     }
-                    let found = search_all(
-                        asks.clone(),
-                        params_of(stage),
-                        &language,
-                        (&hl, gl.as_deref()),
-                        &|e, v| {
+                    let found =
+                        search_all(asks.clone(), &language, (&hl, gl.as_deref()), &|e, v| {
                             read.fetch_add(1, Ordering::Relaxed);
                             plan.admits(e, v)
                                 && !(stage < periods.len()
@@ -874,9 +902,8 @@ impl YouTube {
                                         strict,
                                     )
                                 })
-                        },
-                    )
-                    .await;
+                        })
+                        .await;
                     let found = match found {
                         Ok(found) => found,
                         Err(e) if shown.is_empty() => {
@@ -893,9 +920,8 @@ impl YouTube {
                         .map(|p| (p.videos, p.continuation))
                         .unzip();
                     let mut videos = search::interleave(videos);
-                    // The best are asked about first, as they show first.
                     if plan.listens() {
-                        plan.rank(&mut videos);
+                        plan.likely_first(&mut videos);
                     }
                     heard.add(videos, stage);
                     heard.spend(searching.elapsed());
@@ -940,7 +966,7 @@ impl YouTube {
                 .into_iter()
                 .filter_map(|ask| match ask {
                     Searched::On(token) => Some(token),
-                    Searched::Words(_) => None,
+                    Searched::Words(..) => None,
                 })
                 .collect();
             let on = Some(on.join("\n")).filter(|on| !on.is_empty());
@@ -949,11 +975,22 @@ impl YouTube {
             let ends = heard.late() || lost;
             let partial =
                 plan.listens() && goes_on && !ends && heard.found < explore_listening::ROUND;
-            let stopped = ends && goes_on && heard.found < fill;
+            let few = if plan.listens() {
+                explore_listening::GOES_ON
+            } else {
+                fill
+            };
+            let stopped = ends && goes_on && heard.found < few;
             if !partial {
                 plan.log_heard(&heard);
                 heard.begin_round();
             }
+            // The page says how many were asked about, not how many wait.
+            let read = if plan.listens() {
+                std::mem::take(&mut heard.checked)
+            } else {
+                read.into_inner() as usize
+            };
             let continuation = if plan.listens() && goes_on {
                 Some(explore_listening::keep(heard, on, turn))
             } else {
@@ -963,7 +1000,7 @@ impl YouTube {
                 videos: shown,
                 continuation,
                 stopped,
-                read: read.into_inner() as f64,
+                read: read as f64,
                 refused: plan.refused(),
                 partial,
             };
@@ -986,8 +1023,9 @@ impl YouTube {
         let language = short_tag(language);
         let topics = home_topics(seed.max(0.0) as u64, page.clamp(0.0, 10_000.0) as u64);
         on_core(async move {
-            let topics = topics.into_iter().map(Searched::Words).collect();
-            let pages = search_all(topics, None, &language, ("en", None), &|_, _| true).await?;
+            let topics = topics.into_iter();
+            let topics = topics.map(|t| Searched::Words(t, None)).collect();
+            let pages = search_all(topics, &language, ("en", None), &|_, _| true).await?;
             if pages.iter().all(|p| p.videos.is_empty()) {
                 return Err("No answer".to_owned());
             }
@@ -1826,33 +1864,127 @@ pub(crate) async fn player(id: &str) -> Result<Value, String> {
     player_as(id, asked_as, true).await
 }
 
-/// [player] for a list, which YouTube is asked a video at a time for
-/// (crate::list_lookups): none when it is not to be asked for now. A
-/// refusal stands, unless it was for want of any visitor: asking on as
-/// another would only keep YouTube refusing, playback included.
-pub(crate) async fn player_for_list(id: &str) -> Option<Value> {
-    if !crate::list_lookups::turn().await {
-        return None;
-    }
-    let asked_as = crate::visitor::for_list().await;
-    let renew = asked_as.is_none();
-    let answer = player_as(id, asked_as, renew).await.ok()?;
-    crate::list_lookups::answered(crate::visitor::bot_check(&answer));
-    Some(answer)
-}
-
-/// YouTube's apps besides the one a quick start asks as.
-#[derive(Clone, Copy)]
+/// Which of YouTube's apps a lookup for a list asks as: the one a quick
+/// start asks as, whose answers YouTube refuses least, the TV app or the
+/// website. One may tell what another leaves out.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum App {
+    #[default]
+    Quick,
     Tv,
     Web,
 }
 
-/// [player_for_list] asked as another of YouTube's apps.
-pub(crate) async fn player_for_list_as(id: &str, app: App) -> Option<Value> {
-    use lumtub_extractor::tv_account::{TV_CLIENT_VERSION, TV_USER_AGENT};
+impl App {
+    /// Every app, `first` first.
+    pub(crate) fn from_first(first: App) -> impl Iterator<Item = App> {
+        let others = [App::Quick, App::Tv, App::Web];
+        std::iter::once(first).chain(others.into_iter().filter(move |app| *app != first))
+    }
+}
+
+/// Why a lookup for a list brought nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Unanswered {
+    /// YouTube refuses, or none is to be asked for now: the video is not
+    /// to be asked about again, as another app either, which would only
+    /// keep YouTube refusing, playback included.
+    Refused,
+    Failed,
+}
+
+/// The fields of a `/player` answer that lookups for lists read, a few
+/// kilobytes of its few hundred (`VideoLanguages._fields`).
+const LIST_FIELDS: &str = "videoDetails.title,videoDetails.shortDescription,videoDetails.viewCount,\
+captions.playerCaptionsTracklistRenderer.captionTracks.baseUrl,\
+captions.playerCaptionsTracklistRenderer.captionTracks.languageCode,\
+captions.playerCaptionsTracklistRenderer.captionTracks.kind,\
+captions.playerCaptionsTracklistRenderer.captionTracks.name,\
+streamingData.adaptiveFormats.audioTrack,streamingData.adaptiveFormats.xtags,\
+microformat.playerMicroformatRenderer.publishDate,\
+playabilityStatus.status,playabilityStatus.reason";
+
+/// Whether YouTube still cuts answers down to [LIST_FIELDS] when asked.
+static LIST_MASK_WORKS: AtomicBool = AtomicBool::new(true);
+
+/// YouTube's `/player` answer for [id] asked for a list as `app`, a video
+/// at a time (crate::list_lookups), cut down to [LIST_FIELDS]. It is asked
+/// as the visitor YouTube's page names: without one, YouTube takes most
+/// lookups for a bot's. Where the page names none, whole answers are asked
+/// for, as the visitor a refusal names is only in those.
+pub(crate) async fn player_for_list(id: &str, app: App) -> Result<Value, Unanswered> {
+    let visitor = crate::visitor::for_list().await;
+    let masked = visitor.is_some() && LIST_MASK_WORKS.load(Ordering::Relaxed);
+    let mut answer = list_answer(id, app, visitor.as_ref(), masked).await?;
+    if visitor.is_none()
+        && crate::visitor::bot_check(&answer)
+        && let Some(named) = crate::visitor::from_refusal(&answer, None)
+    {
+        answer = list_answer(id, app, Some(&named), false).await?;
+    } else if masked && lacks_details(&answer) {
+        answer = list_answer(id, app, visitor.as_ref(), false).await?;
+        if !lacks_details(&answer) && LIST_MASK_WORKS.swap(false, Ordering::Relaxed) {
+            crate::app_warn!("The /player field mask left out the video; asking for whole answers");
+        }
+    }
+    let refused = crate::visitor::bot_check(&answer);
+    crate::list_lookups::answered(refused);
+    if refused {
+        return Err(Unanswered::Refused);
+    }
+    Ok(answer)
+}
+
+/// Whether `answer` says the video plays and yet not what it is called.
+fn lacks_details(answer: &Value) -> bool {
+    let status = &answer["playabilityStatus"]["status"];
+    (status.is_null() || status == "OK") && answer.pointer("/videoDetails/title").is_none()
+}
+
+/// One lookup for a list, once its turn comes.
+async fn list_answer(
+    id: &str,
+    app: App,
+    visitor: Option<&crate::visitor::Visitor>,
+    masked: bool,
+) -> Result<Value, Unanswered> {
     if !crate::list_lookups::turn().await {
-        return None;
+        return Err(Unanswered::Refused);
+    }
+    let (mut headers, mut body) = list_request(id, app);
+    if let Some(visitor) = visitor {
+        visitor.add(&mut headers, &mut body);
+    }
+    if masked {
+        headers.push(("X-Goog-FieldMask".to_owned(), LIST_FIELDS.to_owned()));
+    }
+    let failed = |e: String| {
+        crate::app_warn!("YouTube player failed: {}", plain(&e));
+        Unanswered::Failed
+    };
+    let response = send_innertube("player", &headers, &body)
+        .await
+        .map_err(failed)?;
+    match response.status().as_u16() {
+        429 => {
+            crate::list_lookups::answered(true);
+            Err(Unanswered::Refused)
+        }
+        // The mask itself is refused: the next lookups go without.
+        400 if masked => {
+            LIST_MASK_WORKS.store(false, Ordering::Relaxed);
+            crate::app_warn!("YouTube refused the /player field mask; asking for whole answers");
+            Err(Unanswered::Failed)
+        }
+        _ => read_innertube(response).await.map_err(failed),
+    }
+}
+
+/// The request [player_for_list] makes as `app`.
+fn list_request(id: &str, app: App) -> (Vec<(String, String)>, Value) {
+    use lumtub_extractor::tv_account::{TV_CLIENT_VERSION, TV_USER_AGENT};
+    if app == App::Quick {
+        return (quick_headers(), quick::request(id));
     }
     let mut headers = web_headers();
     let mut client = serde_json::json!({
@@ -1862,7 +1994,7 @@ pub(crate) async fn player_for_list_as(id: &str, app: App) -> Option<Value> {
         "timeZone": "UTC",
         "utcOffsetMinutes": 0,
     });
-    if let App::Tv = app {
+    if app == App::Tv {
         for (name, value) in &mut headers {
             match name.as_str() {
                 "User-Agent" => TV_USER_AGENT.clone_into(value),
@@ -1876,9 +2008,19 @@ pub(crate) async fn player_for_list_as(id: &str, app: App) -> Option<Value> {
         client["userAgent"] = TV_USER_AGENT.into();
     }
     let body = serde_json::json!({"context": {"client": client}, "videoId": id});
-    let answer = innertube("player", &headers, &body).await.ok()?;
-    crate::list_lookups::answered(crate::visitor::bot_check(&answer));
-    Some(answer)
+    (headers, body)
+}
+
+/// The headers the app a quick start asks as sends.
+fn quick_headers() -> Vec<(String, String)> {
+    quick::headers()
+        .as_object()
+        .map(|h| {
+            h.iter()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// YouTube's `/player` answer for [id] to the visitor `asked_as`; with
@@ -1888,14 +2030,7 @@ async fn player_as(
     asked_as: Option<crate::visitor::Visitor>,
     renew: bool,
 ) -> Result<Value, String> {
-    let mut headers: Vec<(String, String)> = quick::headers()
-        .as_object()
-        .map(|h| {
-            h.iter()
-                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut headers = quick_headers();
     let mut body = quick::request(id);
     if let Some(visitor) = &asked_as {
         visitor.add(&mut headers, &mut body);
@@ -2280,5 +2415,28 @@ mod tests {
         assert_eq!(YouTube::start_wait(Some(30.0), 0.0, 0.0), 30.0);
         assert_eq!(YouTube::start_wait(None, 1.0, 0.0), 60.0);
         assert_eq!(YouTube::start_wait(None, 9.0, 0.0), 120.0);
+    }
+
+    #[test]
+    fn the_app_that_told_last_is_asked_first() {
+        use super::App;
+        let order = |first| App::from_first(first).collect::<Vec<_>>();
+        assert_eq!(order(App::Quick), [App::Quick, App::Tv, App::Web]);
+        assert_eq!(order(App::Web), [App::Web, App::Quick, App::Tv]);
+    }
+
+    #[test]
+    fn a_cut_down_answer_must_still_name_the_video() {
+        use super::lacks_details;
+        use serde_json::json;
+        let ok = json!({"status": "OK"});
+        assert!(lacks_details(&json!({})));
+        assert!(lacks_details(&json!({"playabilityStatus": ok})));
+        assert!(!lacks_details(
+            &json!({"playabilityStatus": ok, "videoDetails": {"title": "T"}})
+        ));
+        assert!(!lacks_details(
+            &json!({"playabilityStatus": {"status": "ERROR"}})
+        ));
     }
 }

@@ -1597,6 +1597,37 @@ test('a filter menu opened while videos load stays open when they arrive', async
   await app.waitFor('text:Before generative AI');
 });
 
+test('news is from the last week until another time is picked', async () => {
+  const asked: string[] = [];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    modules: {
+      'lumtub-native': {
+        'YouTube.explore': (...args: unknown[]) => {
+          asked.push(args[2] as string);
+          return {
+            videos: [],
+            continuation: 'on',
+            stopped: true,
+            read: 1,
+            refused: false,
+          };
+        },
+      },
+    },
+  });
+  await app.press('role:tab[Explore]');
+  await app.press('label:Science >> nth=0');
+  await app.waitFor('role:button[Keep looking]');
+  expect(app.shows('text:This week')).toBe(false);
+  await app.press('label:News & current affairs >> nth=0');
+  // Any time is one press away.
+  await app.press('role:button[Without This week]');
+  await app.waitUntil(() => asked[asked.length - 1] === 'any');
+  expect(asked[asked.length - 2]).toBe('auto');
+  expect(app.shows('role:button[Without This week]')).toBe(false);
+});
+
 test('a zone goes on with wider searches, is looked further in, and says when YouTube refuses', async () => {
   type Options = {wider: string[]; anew: boolean; leftOut: string[]};
   const asked: Options[] = [];

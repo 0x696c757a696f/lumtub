@@ -16,7 +16,7 @@ use std::sync::LazyLock;
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
-use lumtub_extractor::filter::{Language, language_at, title_language};
+use lumtub_extractor::filter::{Language, language_at, reading, title_language};
 use lumtub_ffi::{give_json, outside};
 
 /// The zones' keywords in English. Translated one by one from Chinese they
@@ -351,6 +351,38 @@ pub fn language_of_region(gl: &str) -> Language {
 /// one: YouTube lists Chinese videos with their titles put into English.
 pub fn listed_in(title: &str, channel: &str, language: Language) -> bool {
     title_language(title) == language && (is_translated(title) || !is_translated(channel))
+}
+
+/// How soon a listed video is asked what it is spoken in, `language` being
+/// looked for: the lower, the likelier it is. Few can be asked at once and
+/// each costs a request, so the likely ones go first. It never decides: a
+/// listing's titles are often machine translations.
+pub fn doubt(title: &str, channel: &str, language: Language) -> u8 {
+    match reading(title) {
+        // A name of several words is mostly in the language of its videos;
+        // "The Art of Thinking" lists its English ones in every language.
+        (read, _) if read == language => {
+            let named = channel.split_whitespace().nth(1).is_some();
+            u8::from(!(named && title_language(channel) == language))
+        }
+        (_, false) => 2,
+        (_, true) => 3,
+    }
+}
+
+/// The upload period a search for news keeps to unless another is picked:
+/// "week", or "year" for its documentaries and investigations; none for a
+/// search that is not for news. Read from the zones' own words, before they
+/// are put into another language.
+pub fn news_period(query: &str) -> Option<&'static str> {
+    let query = query.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| query.contains(w));
+    if has(&["新闻纪录", "news documentary", "调查报道", "investigative"]) {
+        return Some("year");
+    }
+    let news = query.split_whitespace().any(|w| w == "news")
+        || has(&["新闻", "新聞", "时事", "時事", "社会热点"]);
+    news.then_some("week")
 }
 
 /// The phrases of the bundled file `text` in the language `target`
@@ -846,5 +878,40 @@ mod tests {
         assert!(bundled_in(file, "phrases").is_empty());
         assert!(bundled_in(file, "de").is_empty());
         assert!(bundled_in("not the file", "it").is_empty());
+    }
+
+    #[test]
+    fn likely_videos_are_asked_about_first() {
+        let doubt = |title, channel| doubt(title, channel, Language::Fr);
+        let sure = doubt(
+            "Les plus beaux villages de la France",
+            "Les voyages de Paul",
+        );
+        let titled = doubt("Les plus beaux villages de la France", "TravelTube");
+        let unread = doubt("Minecraft Speedrun", "TravelTube");
+        let other = doubt("Die schönsten Städte und ihre Geschichte", "TravelTube");
+        assert_eq!([sure, titled, unread, other], [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn only_searches_for_news_keep_to_a_period() {
+        for query in [
+            "新闻",
+            "社会热点",
+            "AI 新闻 AI news",
+            "Italy news",
+            "Vatican News 梵蒂冈",
+        ] {
+            assert_eq!(news_period(query), Some("week"), "{query}");
+        }
+        for query in [
+            "新闻纪录 news documentary",
+            "调查报道 investigative journalism",
+        ] {
+            assert_eq!(news_period(query), Some("year"), "{query}");
+        }
+        for query in ["科普", "newsies musical", "documentary 纪录片", ""] {
+            assert_eq!(news_period(query), None, "{query}");
+        }
     }
 }

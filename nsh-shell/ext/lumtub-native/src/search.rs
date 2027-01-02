@@ -192,6 +192,17 @@ impl Filters {
         Filters { quality, ..self }
     }
 
+    /// These filters with videos no older than the period `code` holds; 0
+    /// leaves them as they are.
+    pub(crate) fn within(self, code: u8) -> Filters {
+        let date = match (self.date, code) {
+            (date, 0) => date,
+            (0, code) => code,
+            (date, code) => date.min(code),
+        };
+        Filters { date, ..self }
+    }
+
     /// YouTube's search `params` (`searchParams`): a protobuf message, the
     /// sort order in field 1 and the filters in message field 2 (upload
     /// date 1, type 2, duration 3, live 8), base64-encoded; none when
@@ -572,6 +583,15 @@ pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_search_keeps_to_the_shorter_of_two_periods() {
+        let date = |own, code| Filters::of(Mode::Popular, own, 0).within(code).date;
+        assert_eq!(date(0, 3), 3);
+        assert_eq!(date(5, 3), 3);
+        assert_eq!(date(2, 3), 2);
+        assert_eq!(date(4, 0), 4);
+    }
 
     #[test]
     fn explore_params_match_the_flutter_app() {

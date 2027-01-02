@@ -34,7 +34,7 @@ use crate::learning_video::remember;
 use crate::search::VideoSummary;
 use crate::subtitle_files::download;
 use crate::subtitles::Track;
-use crate::youtube::{App, message, on_core, player_for_list, player_for_list_as};
+use crate::youtube::{App, Unanswered, message, on_core, player_for_list};
 
 /// New videos one pass fetches subtitles of at most, per round, before it
 /// waits for the learner to ask for more: a budget of requests, not a limit
@@ -262,14 +262,13 @@ async fn subtitles(
     // Each of YouTube's apps in turn, as one may give subtitles another
     // holds back (`_subtitles`).
     let mut answered = false;
-    for app in [None, Some(App::Tv), Some(App::Web)] {
-        let player = match app {
-            None => player_for_list(id).await,
-            Some(app) => player_for_list_as(id, app).await,
+    for app in App::from_first(App::Quick) {
+        let player = match player_for_list(id, app).await {
+            Ok(player) => player,
+            Err(Unanswered::Failed) => continue,
+            Err(Unanswered::Refused) => break,
         };
-        let Some(player) = player else { continue };
-        // A bot check's answer says nothing of the video.
-        answered |= !crate::visitor::bot_check(&player);
+        answered = true;
         let tracks = languages::own_tracks(&player);
         match track_in(&tracks, language) {
             // The same in every app's answer where it gives any.

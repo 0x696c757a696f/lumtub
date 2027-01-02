@@ -1,0 +1,649 @@
+zh	1 day		1天前
+zh	1 year		1年前
+zh	2 week		2周前
+zh	1 month		1个月前
+zh	4 hour		4小时前
+zh	21 minute		21分钟前
+zh	1 day	live	直播时间：1天前
+zh	3 week	live	直播时间：3周前
+ja	1 year		1 年前
+ja	1 day		1 日前
+ja	1 month		1 か月前
+ja	2 week		2 週間前
+ja	21 minute		21 分前
+ja	6 hour		6 時間前
+ja	1 year	live	1 年前 に配信済み
+ja	1 day	live	1 日前 に配信済み
+ko	1 year		1년 전
+ko	1 day		1일 전
+ko	2 week		2주 전
+ko	1 month		1개월 전
+ko	21 minute		21분 전
+ko	4 hour		4시간 전
+ko	1 day	live	스트리밍 시간: 1일 전
+ko	3 week	live	스트리밍 시간: 3주 전
+es	1 year		hace 1 año
+es	1 day		hace 1 día
+es	1 month		hace 1 mes
+es	2 year		hace 2 años
+es	2 day		hace 2 días
+es	2 month		hace 2 meses
+es	4 hour		hace 4 horas
+es	2 week		hace 2 semanas
+es	21 minute		hace 21 minutos
+es	1 year	live	Emitido hace 1 año
+es	1 day	live	Emitido hace 1 día
+fr	1 year		il y a 1 an
+fr	2 year		il y a 2 ans
+fr	1 day		il y a 1 jour
+fr	1 month		il y a 1 mois
+fr	2 day		il y a 2 jours
+fr	2 hour		il y a 2 heures
+fr	2 week		il y a 2 semaines
+fr	1 day	live	Diffusé il y a 1 jour
+fr	2 month	live	Diffusé il y a 2 mois
+de	1 day		vor 1 Tag
+de	1 year		vor 1 Jahr
+de	1 month		vor 1 Monat
+de	2 day		vor 2 Tagen
+de	2 year		vor 2 Jahren
+de	2 week		vor 2 Wochen
+de	2 month		vor 2 Monaten
+de	4 hour		vor 4 Stunden
+de	50 minute		vor 50 Minuten
+de	1 day	live	vor 1 Tag gestreamt
+de	1 year	live	vor 1 Jahr gestreamt
+pt	1 year		há 1 ano
+pt	1 day		há 1 dia
+pt	1 month		há 1 mês
+pt	2 year		há 2 anos
+pt	2 day		há 2 dias
+pt	2 month		há 2 meses
+pt	4 hour		há 4 horas
+pt	2 week		há 2 semanas
+pt	40 minute		há 40 minutos
+pt	1 year	live	Transmitido há 1 ano
+pt	1 day	live	Transmitido há 1 dia
+ru	1 year		1 год назад
+ru	2 day		2 дня назад
+ru	5 year		5 лет назад
+ru	1 day		1 день назад
+ru	2 year		2 года назад
+ru	21 hour		21 час назад
+ru	3 hour		3 часа назад
+ru	5 day		5 дней назад
+ru	1 month		1 месяц назад
+ru	5 hour		5 часов назад
+ru	2 month		2 месяца назад
+ru	2 week		2 недели назад
+ru	29 minute		29 минут назад
+ru	5 month		5 месяцев назад
+ru	1 hour	live	Трансляция закончилась 1 час назад
+ru	2 day	live	Трансляция закончилась 2 дня назад
+ar	2 year		قبل سنتين
+ar	2 month		قبل شهرين
+ar	2 day		قبل يومين
+ar	11 year		قبل 11 سنة
+ar	3 month		قبل 3 أشهر
+ar	3 day		قبل 3 أيام
+ar	15 hour		قبل 15 ساعة
+ar	3 year		قبل 3 سنوات
+ar	4 hour		قبل 4 ساعات
+ar	2 week		قبل أسبوعين
+ar	11 month		قبل 11 شهرًا
+ar	11 day		قبل 11 يومًا
+ar	3 week		قبل 3 أسابيع
+ar	40 minute		قبل 40 دقيقة
+ar	1 month		قبل شهر واحد
+ar	1 day		قبل يوم واحد
+ar	1 year		قبل سنة واحدة
+ar	2 month	live	تم البث قبل شهرين
+ar	2 day	live	تم البث قبل يومين
+hi	1 day		1 दिन पहले
+hi	1 month		1 माह पहले
+hi	1 year		1 वर्ष पहले
+hi	3 hour		3 घंटे पहले
+hi	48 minute		48 मिनट पहले
+hi	2 week		2 सप्ताह पहले
+hi	1 day	live	1 दिन पहले स्ट्रीम किया गया
+hi	2 month	live	2 माह पहले स्ट्रीम किया गया
+th	1 year		1 ปีที่แล้ว
+th	1 day		1 วันที่ผ่านมา
+th	1 month		1 เดือนที่ผ่านมา
+th	21 minute		21 นาทีที่ผ่านมา
+th	2 week		2 สัปดาห์ที่ผ่านมา
+th	4 hour		4 ชั่วโมงที่ผ่านมา
+th	6 year	live	สตรีมแล้วเมื่อ 6 ปีที่แล้ว
+th	1 day	live	สตรีมแล้วเมื่อ 1 วันที่ผ่านมา
+vi	1 year		1 năm trước
+vi	4 hour		4 giờ trước
+vi	1 day		1 ngày trước
+vi	2 week		2 tuần trước
+vi	1 month		1 tháng trước
+vi	54 minute		54 phút trước
+vi	1 hour	live	Phát trực tiếp 1 giờ trước
+vi	6 year	live	Phát trực tiếp 6 năm trước
+it	3 hour		3 ore fa
+it	1 year		1 anno fa
+it	1 month		1 mese fa
+it	2 year		2 anni fa
+it	2 month		2 mesi fa
+it	1 day		1 giorno fa
+it	2 day		2 giorni fa
+it	21 minute		21 minuti fa
+it	2 week		2 settimane fa
+it	1 hour	live	Trasmesso in streaming 1 ora fa
+it	2 hour	live	Trasmesso in streaming 2 ore fa
+nl	1 day		1 dag geleden
+nl	3 hour		3 uur geleden
+nl	1 year		1 jaar geleden
+nl	1 month		1 maand geleden
+nl	2 day		2 dagen geleden
+nl	2 week		2 weken geleden
+nl	2 month		2 maanden geleden
+nl	21 minute		21 minuten geleden
+nl	1 day	live	Gestreamd: 1 dag geleden
+nl	1 hour	live	Gestreamd: 1 uur geleden
+tr	1 month		1 ay önce
+tr	1 day		1 gün önce
+tr	1 year		1 yıl önce
+tr	4 hour		4 saat önce
+tr	2 week		2 hafta önce
+tr	2 month	live	2 ay önce yayınlandı
+tr	1 day	live	1 gün önce yayınlandı
+id	4 hour		4 jam yang lalu
+id	1 day		1 hari yang lalu
+id	1 month		1 bulan yang lalu
+id	1 year		1 tahun yang lalu
+id	2 week		2 minggu yang lalu
+id	23 minute		23 menit yang lalu
+id	1 hour	live	Streaming 1 jam yang lalu
+id	1 day	live	Streaming 1 hari yang lalu
+ms	4 hour		4 jam lalu
+ms	1 day		1 hari lalu
+ms	1 month		1 bulan lalu
+ms	1 year		1 tahun lalu
+ms	2 week		2 minggu lalu
+ms	22 minute		22 minit lalu
+ms	1 hour	live	Distrim pada 1 jam lalu
+ms	1 day	live	Distrim pada 1 hari lalu
+fil	1 day		1 araw ang nakalipas
+fil	1 year		1 taon ang nakalipas
+fil	3 hour		3 oras ang nakalipas
+fil	1 month		1 buwan ang nakalipas
+fil	2 week		2 linggo ang nakalipas
+fil	50 minute		50 minuto ang nakalipas
+fil	1 day	live	Nai-stream 1 araw ang nakalipas
+fil	1 hour	live	Nai-stream 1 oras ang nakalipas
+pl	1 year		1 rok temu
+pl	2 day		2 dni temu
+pl	5 year		5 lat temu
+pl	2 year		2 lata temu
+pl	1 day		1 dzień temu
+pl	50 minute		50 minut temu
+pl	6 hour		6 godzin temu
+pl	1 month		1 miesiąc temu
+pl	4 hour		4 godziny temu
+pl	54 minute		54 minuty temu
+pl	2 month		2 miesiące temu
+pl	2 week		2 tygodnie temu
+pl	5 month		5 miesięcy temu
+pl	1 year	live	Transmisja odbyła się 1 rok temu
+pl	2 day	live	Transmisja odbyła się 2 dni temu
+uk	1 year		1 рік тому
+uk	2 day		2 дні тому
+uk	1 day		1 день тому
+uk	2 year		2 роки тому
+uk	5 day		5 днів тому
+uk	2 week		2 тижні тому
+uk	5 year		5 років тому
+uk	6 hour		6 годин тому
+uk	1 month		1 місяць тому
+uk	2 month		2 місяці тому
+uk	3 hour		3 години тому
+uk	21 hour		21 годину тому
+uk	40 minute		40 хвилин тому
+uk	5 month		5 місяців тому
+uk	22 minute		22 хвилини тому
+uk	2 day	live	Трансляція відбулася 2 дні тому
+uk	1 day	live	Трансляція відбулася 1 день тому
+cs	2 day		před 2 dny
+cs	1 day		před 1 dnem
+cs	2 year		před 2 lety
+cs	1 year		před 1 rokem
+cs	2 week		před 2 týdny
+cs	2 month		před 2 měsíci
+cs	1 month		před 1 měsícem
+cs	4 hour		před 4 hodinami
+cs	22 minute		před 22 minutami
+cs	2 day	live	Vysíláno před 2 dny
+cs	1 day	live	Vysíláno před 1 dnem
+ro	1 year		acum 1 an
+ro	1 day		acum 1 zi
+ro	2 year		acum 2 ani
+ro	4 hour		acum 4 ore
+ro	1 month		acum 1 lună
+ro	2 day		acum 2 zile
+ro	4 month		acum 4 luni
+ro	20 hour		acum 20 de ore
+ro	21 year		acum 21 de ani
+ro	2 week		acum 2 săptămâni
+ro	22 minute		acum 22 de minute
+ro	1 day	live	Transmis live acum 1 zi
+ro	1 hour	live	Transmis live acum 1 oră
+hu	1 year		1 évvel ezelőtt
+hu	1 day		1 nappal ezelőtt
+hu	2 week		2 héttel ezelőtt
+hu	4 hour		4 órával ezelőtt
+hu	1 month		1 hónappal ezelőtt
+hu	1 year	live	Streamelve 1 évvel ezelőtt
+hu	1 day	live	Streamelve 1 nappal ezelőtt
+el	2 year		πριν από 2 έτη
+el	1 year		πριν από 1 έτος
+el	1 month		πριν από 1 μήνα
+el	4 hour		πριν από 4 ώρες
+el	1 day		πριν από 1 ημέρα
+el	2 month		πριν από 2 μήνες
+el	2 day		πριν από 2 ημέρες
+el	22 minute		πριν από 22 λεπτά
+el	2 week		πριν από 2 εβδομάδες
+el	1 hour	live	Μεταδόθηκε πριν από 1 ώρα
+el	6 year	live	Μεταδόθηκε πριν από 6 έτη
+sv	1 year		för 1 år sedan
+sv	1 day		för 1 dag sedan
+sv	1 month		för 1 månad sedan
+sv	2 day		för 2 dagar sedan
+sv	2 week		för 2 veckor sedan
+sv	3 hour		för 3 timmar sedan
+sv	2 month		för 2 månader sedan
+sv	22 minute		för 22 minuter sedan
+sv	1 day	live	Streamat för 1 dag sedan
+sv	1 hour	live	Streamat för 1 timme sedan
+no	1 year		for 1 år siden
+no	1 day		for 1 døgn siden
+no	2 week		for 2 uker siden
+no	1 month		for 1 måned siden
+no	3 hour		for 3 timer siden
+no	2 month		for 2 måneder siden
+no	38 minute		for 38 minutter siden
+no	1 year	live	Strømmet for 1 år siden
+no	1 day	live	Strømmet for 1 døgn siden
+da	1 year		for 1 år siden
+da	1 day		for 1 dag siden
+da	1 hour		for 1 time siden
+da	2 day		for 2 dage siden
+da	2 week		for 2 uger siden
+da	1 month		for 1 måned siden
+da	4 hour		for 4 timer siden
+da	2 month		for 2 måneder siden
+da	22 minute		for 22 minutter siden
+da	1 day	live	Blev streamet for 1 dag siden
+da	1 hour	live	Blev streamet for 1 time siden
+fi	1 day		1 päivä sitten
+fi	1 year		1 vuosi sitten
+fi	2 day		2 päivää sitten
+fi	2 year		2 vuotta sitten
+fi	6 hour		6 tuntia sitten
+fi	2 week		2 viikkoa sitten
+fi	1 month		1 kuukausi sitten
+fi	2 month		2 kuukautta sitten
+fi	22 minute		22 minuuttia sitten
+fi	1 day	live	Striimattu 1 päivä sitten
+fi	1 hour	live	Striimattu 1 tunti sitten
+iw	1 year		לפני שנה
+iw	3 day		לפני 3 ימים
+iw	3 year		לפני 3 שנים
+iw	4 hour		לפני 4 שעות
+iw	2 year		לפני שנתיים
+iw	22 minute		לפני 22 דקות
+iw	3 month		לפני 3 חודשים
+iw	3 week		לפני 3 שבועות
+iw	1 month		לפני חודש (1)
+iw	2 day		לפני יומיים (2)
+iw	2 month		לפני חודשיים (2)
+iw	1 day		לפני יום אחד (1)
+iw	2 week		לפני שבועיים (2)
+iw	3 day	live	שודר לפני 3 ימים
+iw	3 hour	live	שודר לפני 3 שעות
+fa	1 day		1 روز پیش
+fa	1 year		1 سال پیش
+fa	1 month		1 ماه پیش
+fa	2 week		2 هفته پیش
+fa	4 hour		4 ساعت پیش
+fa	22 minute		22 دقیقه پیش
+fa	1 day	live	پخش جریانی 1 روز پیش انجام شد
+fa	2 month	live	پخش جریانی 2 ماه پیش انجام شد
+ur	1 day		1 دن پہلے
+ur	1 year		1 سال پہلے
+ur	2 day		2 دنوں پہلے
+ur	2 week		2 ہفتے پہلے
+ur	22 minute		22 منٹ پہلے
+ur	1 month		1 مہینہ پہلے
+ur	2 month		2 مہینے پہلے
+ur	4 hour		4 گھنٹے پہلے
+ur	1 day	live	سلسلہ بندی کا وقت 1 دن پہلے
+ur	1 year	live	سلسلہ بندی کا وقت 1 سال پہلے
+bn	1 day		1 দিন আগে
+bn	1 month		1 মাস আগে
+bn	4 hour		4 ঘণ্টা আগে
+bn	8 minute		8 মিনিট আগে
+bn	1 year		1 বছর পূর্বে
+bn	2 week		2 সপ্তাহ আগে
+bn	1 day	live	1 দিন আগে এ স্ট্রীম হয়েছে
+bn	2 month	live	2 মাস আগে এ স্ট্রীম হয়েছে
+ta	1 day		1 நாளுக்கு முன்
+ta	3 hour		3 மணிநேரம் முன்
+ta	1 year		1 ஆண்டிற்கு முன்
+ta	1 month		1 மாதத்துக்கு முன்
+ta	2 day		2 நாட்களுக்கு முன்
+ta	2 year		2 ஆண்டுகளுக்கு முன்
+ta	2 month		2 மாதங்களுக்கு முன்
+ta	2 week		2 வாரங்களுக்கு முன்
+ta	22 minute		22 நிமிடங்களுக்கு முன்
+ta	1 day	live	ஸ்ட்ரீம் செய்யப்பட்டது: 1 நாளுக்கு முன்
+ta	1 hour	live	ஸ்ட்ரீம் செய்யப்பட்டது: 1 மணிநேரம் முன்
+te	1 month		1 నెల క్రితం
+te	1 day		1 రోజు క్రితం
+te	2 month		2 నెలల క్రితం
+te	6 hour		6 గంటల క్రితం
+te	2 day		2 రోజుల క్రితం
+te	2 week		2 వారాల క్రితం
+te	1 year		1 సంవత్సరం క్రితం
+te	22 minute		22 నిమిషాల క్రితం
+te	2 year		2 సంవత్సరాల క్రితం
+te	1 hour	live	1 గంట క్రితం స్ట్రీమ్ అయ్యింది
+te	1 day	live	1 రోజు క్రితం స్ట్రీమ్ అయ్యింది
+af	1 day		1 dag gelede
+af	2 day		2 dae gelede
+af	4 hour		4 uur gelede
+af	1 year		1 jaar gelede
+af	2 week		2 weke gelede
+af	1 month		1 maand gelede
+af	2 month		2 maande gelede
+af	22 minute		22 minute gelede
+af	1 day	live	Gestroom 1 dag gelede
+af	1 hour	live	Gestroom 1 uur gelede
+am	1 day		ከ1 ቀን በፊት
+am	1 month		ከ1 ወር በፊት
+am	1 hour		ከ1 ሰዓት በፊት
+am	1 year		ከ1 ዓመት በፊት
+am	2 day		ከ2 ቀናት በፊት
+am	2 month		ከ2 ወራት በፊት
+am	2 year		ከ2 ዓመታት በፊት
+am	4 hour		ከ4 ሰዓቶች በፊት
+am	2 week		ከ2 ሳምንታት በፊት
+am	50 minute		ከ50 ደቂቃዎች በፊት
+am	1 day	live	የተለቀቀው ከ1 ቀን በፊት
+am	1 hour	live	የተለቀቀው ከ1 ሰዓት በፊት
+az	1 month		1 ay əvvəl
+az	1 year		1 il əvvəl
+az	1 day		1 gün əvvəl
+az	6 hour		6 saat əvvəl
+az	2 week		2 həftə əvvəl
+az	22 minute		22 dəqiqə əvvəl
+az	1 year	live	Yayım vaxtı: 1 il əvvəl
+az	2 month	live	Yayım vaxtı: 2 ay əvvəl
+be	1 year		1 год таму
+be	2 day		2 дні таму
+be	2 year		2 гады таму
+be	5 day		5 дзён таму
+be	1 day		1 дзень таму
+be	1 month		1 месяц таму
+be	2 week		2 тыдні таму
+be	5 year		5 гадоў таму
+be	2 month		2 месяцы таму
+be	6 hour		6 гадзін таму
+be	3 hour		3 гадзіны таму
+be	40 minute		40 хвілін таму
+be	5 month		5 месяцаў таму
+be	21 hour		21 гадзіну таму
+be	22 minute		22 хвіліны таму
+be	2 day	live	Трансляцыя адбывалася 2 дні таму
+be	5 day	live	Трансляцыя адбывалася 5 дзён таму
+bg	1 day		преди 1 ден
+bg	2 day		преди 2 дни
+bg	6 hour		преди 6 часа
+bg	1 month		преди 1 месец
+bg	1 year		преди 1 година
+bg	2 year		преди 2 години
+bg	2 month		преди 2 месеца
+bg	2 week		преди 2 седмици
+bg	50 minute		преди 50 минути
+bg	1 day	live	Предавано поточно преди 1 ден
+bg	1 hour	live	Предавано поточно преди 1 час
+et	1 month		1 kuu eest
+et	1 year		1 aasta eest
+et	1 day		1 päeva eest
+et	4 hour		4 tunni eest
+et	2 week		2 nädala eest
+et	22 minute		22 minuti eest
+et	2 month	live	Otseülekanne toimus 2 kuu eest
+et	1 day	live	Otseülekanne toimus 1 päeva eest
+eu	1 day		duela 1 egun
+eu	1 year		duela 1 urte
+eu	2 week		duela 2 aste
+eu	3 hour		duela 3 ordu
+eu	22 minute		duela 22 minutu
+eu	1 month		duela 1 hilabete
+eu	1 day	live	duela 1 egun igorri zen zuzenean
+eu	1 hour	live	duela 1 ordu igorri zen zuzenean
+gl	1 year		hai 1 ano
+gl	1 day		hai 1 día
+gl	1 month		hai 1 mes
+gl	2 year		hai 2 anos
+gl	2 day		hai 2 días
+gl	2 month		hai 2 meses
+gl	4 hour		hai 4 horas
+gl	2 week		hai 2 semanas
+gl	22 minute		hai 22 minutos
+gl	1 day	live	Emitiuse hai 1 día
+gl	1 hour	live	Emitiuse hai 1 hora
+gu	1 day		1 દિવસ પહેલાં
+gu	1 year		1 વર્ષ પહેલાં
+gu	3 hour		3 કલાક પહેલાં
+gu	1 month		1 મહિના પહેલાં
+gu	50 minute		50 મિનિટ પહેલાં
+gu	2 week		2 અઠવાડિયા પહેલાં
+gu	1 hour	live	1 કલાક પહેલાં સ્ટ્રીમ કરાયેલો
+gu	1 day	live	1 દિવસ પહેલાં સ્ટ્રીમ કરાયેલો
+hy	1 day		1 օր առաջ
+hy	4 hour		4 ժամ առաջ
+hy	1 month		1 ամիս առաջ
+hy	1 year		1 տարի առաջ
+hy	2 week		2 շաբաթ առաջ
+hy	22 minute		22 րոպե առաջ
+hy	1 day	live	Հեռարձակումն ավարտվել է 1 օր առաջ
+hy	1 hour	live	Հեռարձակումն ավարտվել է 1 ժամ առաջ
+is	1 year		fyrir 1 ári
+is	1 day		fyrir 1 degi
+is	2 year		fyrir 2 árum
+is	2 day		fyrir 2 dögum
+is	2 week		fyrir 2 vikum
+is	1 month		fyrir 1 mánuði
+is	2 month		fyrir 2 mánuðum
+is	22 minute		fyrir 22 mínútum
+is	1 day	live	Streymt fyrir 1 degi
+is	21 hour		fyrir 21 klukkustund
+is	2 day	live	Streymt fyrir 2 dögum
+is	4 hour		fyrir 4 klukkustundum
+ka	1 day		1 დღის წინ
+ka	1 month		1 თვის წინ
+ka	1 year		1 წლის წინ
+ka	2 week		2 კვირის წინ
+ka	22 minute		22 წუთის წინ
+ka	3 hour		3 საათის წინ
+ka	1 day	live	სტრიმინგი შესრულდა 1 დღის წინ
+ka	2 month	live	სტრიმინგი შესრულდა 2 თვის წინ
+km	1 month		1 ខែមុន
+km	1 day		1 ថ្ងៃ​មុន
+km	3 hour		3 ម៉ោង​មុន
+km	1 year		1 ឆ្នាំ​មុន
+km	22 minute		22 នាទី​មុន
+km	2 week		2 សប្ដាហ៍​មុន
+km	2 month	live	បាន​ផ្សាយផ្ទាល់ 2 ខែមុន
+km	1 day	live	បាន​ផ្សាយផ្ទាល់ 1 ថ្ងៃ​មុន
+kn	1 day		1 ದಿನದ ಹಿಂದೆ
+kn	1 month		1 ತಿಂಗಳ ಹಿಂದೆ
+kn	1 year		1 ವರ್ಷದ ಹಿಂದೆ
+kn	2 day		2 ದಿನಗಳ ಹಿಂದೆ
+kn	2 week		2 ವಾರಗಳ ಹಿಂದೆ
+kn	2 year		2 ವರ್ಷಗಳ ಹಿಂದೆ
+kn	3 hour		3 ಗಂಟೆಗಳ ಹಿಂದೆ
+kn	2 month		2 ತಿಂಗಳುಗಳ ಹಿಂದೆ
+kn	22 minute		22 ನಿಮಿಷಗಳ ಹಿಂದೆ
+kn	1 hour	live	1 ಗಂಟೆ ಹಿಂದೆ ಸ್ಟ್ರೀಮ್ ಮಾಡಲಾಗಿದೆ
+kn	1 day	live	1 ದಿನದ ಹಿಂದೆ ಸ್ಟ್ರೀಮ್ ಮಾಡಲಾಗಿದೆ
+lo	1 year		1 ປີກ່ອນ
+lo	1 day		1 ມື້ກ່ອນ
+lo	1 month		1 ເດືອນກ່ອນ
+lo	2 week		2 ອາທິດກ່ອນ
+lo	51 minute		51 ນາທີກ່ອນ
+lo	3 hour		3 ຊົ່ວໂມງກ່ອນ
+lo	1 day	live	ຖ່າຍທອດເມື່ອ 1 ມື້ກ່ອນ
+lo	17 minute	live	ຖ່າຍທອດເມື່ອ 17 ນາທີກ່ອນ
+lt	1 day		prieš 1 dieną
+lt	1 year		prieš 1 metus
+lt	10 year		prieš 10 metų
+lt	1 month		prieš 1 mėnesį
+lt	12 day		prieš 12 dienų
+lt	2 day		prieš 2 dienas
+lt	41 minute		prieš 41 minutę
+lt	10 month		prieš 10 mėnesių
+lt	10 hour		prieš 10 valandų
+lt	2 month		prieš 2 mėnesius
+lt	2 week		prieš 2 savaites
+lt	21 hour		prieš 21 valandą
+lt	4 hour		prieš 4 valandas
+lt	55 minute		prieš 55 minutes
+lt	1 day	live	Perduota srautu prieš 1 dieną
+lt	11 day	live	Perduota srautu prieš 11 dienų
+lv	1 year		pirms 1 gada
+lv	1 day		pirms 1 dienas
+lv	1 month		pirms 1 mēneša
+lv	2 day		pirms 2 dienām
+lv	2 year		pirms 2 gadiem
+lv	2 week		pirms 2 nedēļām
+lv	4 hour		pirms 4 stundām
+lv	2 month		pirms 2 mēnešiem
+lv	21 hour		pirms 21 stundas
+lv	22 minute		pirms 22 minūtēm
+lv	41 minute		pirms 41 minūtes
+lv	1 day	live	Straumēts: pirms 1 dienas
+lv	2 day	live	Straumēts: pirms 2 dienām
+mk	1 day		пред 1 ден
+mk	2 day		пред 2 дена
+mk	21 hour		пред 21 час
+mk	4 hour		пред 4 часа
+mk	1 month		пред 1 месец
+mk	1 year		пред 1 година
+mk	2 year		пред 2 години
+mk	2 month		пред 2 месеци
+mk	2 week		пред 2 седмици
+mk	1 day	live	Стримувано пред 1 ден
+mk	2 day	live	Стримувано пред 2 дена
+ml	1 month		1 മാസം മുമ്പ്
+ml	1 year		1 വർഷം മുമ്പ്
+ml	2 week		2 ആഴ്ച മുമ്പ്
+ml	1 day		1 ദിവസം മുമ്പ്
+ml	4 hour		4 മണിക്കൂർ മുമ്പ്
+ml	22 minute		22 മിനിറ്റ് മുമ്പ്
+ml	2 month	live	2 മാസം മുമ്പ് സ്‌ട്രീം ചെയ്തു
+ml	3 week	live	3 ആഴ്ച മുമ്പ് സ്‌ട്രീം ചെയ്തു
+mn	1 month		1 сарын өмнө
+mn	1 year		1 жилийн өмнө
+mn	1 day		1 өдрийн өмнө
+mn	4 hour		4 цагийн өмнө
+mn	51 minute		51 минутын өмнө
+mn	2 week		2 долоо хоногийн өмнө
+mn	2 month	live	2 сарын өмнө дамжууллаа
+mn	1 hour	live	1 цагийн өмнө дамжууллаа
+mr	1 day		1 दिवसापूर्वी
+mr	1 year		1 वर्षापूर्वी
+mr	6 hour		6 तासांपूर्वी
+mr	2 day		2 दिवसांपूर्वी
+mr	2 year		2 वर्षांपूर्वी
+mr	1 month		1 महिन्यापूर्वी
+mr	2 week		2 आठवड्यांपूर्वी
+mr	2 month		2 महिन्यांपूर्वी
+mr	1 hour	live	1 तासापूर्वी वाजता प्रवाहित केला
+mr	1 day	live	1 दिवसापूर्वी वाजता प्रवाहित केला
+my	1 month		ပြီးခဲ့သည့် 1 လ
+my	1 day		ပြီးခဲ့သည့် 1 ရက်
+my	2 week		ပြီးခဲ့သည့် 2 ပတ်
+my	1 year		ပြီးခဲ့သည့် 1 နှစ်
+my	4 hour		ပြီးခဲ့သည့် 4 နာရီ
+my	23 minute		ပြီးခဲ့သည့် 23 မိနစ်
+my	2 month	live	ပြီးခဲ့သည့် 2 လ က ထုတ်လွှင့်ခဲ့သည်
+my	1 day	live	ပြီးခဲ့သည့် 1 ရက် က ထုတ်လွှင့်ခဲ့သည်
+ne	1 year		1 वर्ष अघि
+ne	1 day		1 दिन पहिले
+ne	1 month		1 महिना पहिले
+ne	2 week		2 हप्ता पहिले
+ne	6 hour		6 घण्टा पहिले
+ne	51 minute		51 मिनेट पहिले
+ne	1 day	live	1 दिन पहिले स्ट्रिम गरिएको
+ne	1 hour	live	1 घण्टा पहिले स्ट्रिम गरिएको
+pa	1 day		1 ਦਿਨ ਪਹਿਲਾਂ
+pa	1 year		1 ਸਾਲ ਪਹਿਲਾਂ
+pa	3 hour		3 ਘੰਟੇ ਪਹਿਲਾਂ
+pa	1 month		1 ਮਹੀਨਾ ਪਹਿਲਾਂ
+pa	2 month		2 ਮਹੀਨੇ ਪਹਿਲਾਂ
+pa	2 week		2 ਹਫ਼ਤੇ ਪਹਿਲਾਂ
+pa	51 minute		51 ਮਿੰਟ ਪਹਿਲਾਂ
+pa	1 day	live	1 ਦਿਨ ਪਹਿਲਾਂ ਸਟ੍ਰੀਮ ਕੀਤਾ ਗਿਆ
+pa	1 year	live	1 ਸਾਲ ਪਹਿਲਾਂ ਸਟ੍ਰੀਮ ਕੀਤਾ ਗਿਆ
+si	1 day		දින 1කට පෙර
+si	4 hour		පැය 4කට පෙර
+si	1 month		මාස 1කට පෙර
+si	1 year		වසර 1කට පෙර
+si	2 week		සති 2කට පෙර
+si	23 minute		මිනිත්තු 23කට පෙර
+si	1 day	live	ප්‍රවාහය කළේ දින 1කට පෙර
+si	1 hour	live	ප්‍රවාහය කළේ පැය 1කට පෙර
+sk	1 day		pred 1 dňom
+sk	1 year		pred 1 rokom
+sk	2 day		pred 2 dňami
+sk	2 year		pred 2 rokmi
+sk	1 month		pred 1 mesiacom
+sk	2 month		pred 2 mesiacmi
+sk	2 week		pred 2 týždňami
+sk	4 hour		pred 4 hodinami
+sk	41 minute		pred 41 minútami
+sk	1 day	live	Streamované pred 1 dňom
+sk	2 day	live	Streamované pred 2 dňami
+sq	1 year		1 vit më parë
+sq	4 hour		4 orë më parë
+sq	1 day		1 ditë më parë
+sq	1 month		1 muaj më parë
+sq	2 week		2 javë më parë
+sq	2 year		2 vjet më parë
+sq	23 minute		23 minuta më parë
+sq	1 hour	live	Transmetuar 1 orë më parë
+sq	1 day	live	Transmetuar 1 ditë më parë
+sw	1 year		mwaka 1 uliopita
+sw	1 month		mwezi 1 uliopita
+sw	4 hour		saa 4 zilizopita
+sw	1 day		siku 1 iliyopita
+sw	2 year		miaka 2 iliyopita
+sw	2 month		miezi 2 iliyopita
+sw	2 day		siku 2 zilizopita
+sw	2 week		wiki 2 zilizopita
+sw	23 minute		dakika 23 zilizopita
+sw	1 hour	live	Ilitiririshwa saa 1 iliyopita
+sw	2 hour	live	Ilitiririshwa saa 2 zilizopita
+uz	1 month		1 oy oldin
+uz	1 day		1 kun oldin
+uz	1 year		1 yil oldin
+uz	3 hour		3 soat oldin
+uz	2 week		2 hafta oldin
+uz	23 minute		23 daqiqa oldin
+uz	2 month	live	Translatsiya 2 oy oldin tugagan
+uz	1 day	live	Translatsiya 1 kun oldin tugagan
+zh-TW	1 day		1 天前
+zh-TW	1 year		1 年前
+zh-TW	2 week		2 週前
+zh-TW	1 month		1 個月前
+zh-TW	3 hour		3 小時前
+zh-TW	41 minute		41 分鐘前
+zh-TW	1 day	live	直播時間：1 天前
+zh-TW	1 year	live	直播時間：1 年前

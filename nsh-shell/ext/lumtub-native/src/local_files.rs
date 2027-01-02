@@ -49,8 +49,9 @@ fn copy_whole(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<(
 const FOR_DOWNLOADS: [&str; 2] = ["temp", "yt-dlp"];
 /// What Lumtub learned about videos and channels, kept beside the cache
 /// folders: languages heard, facts, pictures, AI labels.
-const LOOKUPS: [&str; 9] = [
+const LOOKUPS: [&str; 10] = [
     "heard_languages_2.json",
+    "heard_languages_text.json",
     "text_languages.json",
     "video_facts.json",
     "channel_avatars.json",

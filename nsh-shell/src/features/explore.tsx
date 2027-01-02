@@ -702,7 +702,9 @@ const picked = signal<Partial<Record<ExploreSectionId, string>>>({});
 const subKey = signal<string | null>(null);
 const innerKey = signal<string | null>(null);
 const mode = signal('popular');
-const period = signal('any');
+/** The upload period picked; 'auto' until then, which keeps news recent
+ * (`Explore.newsPeriod`) and is any time for the rest. */
+const period = signal('auto');
 const duration = signal('any');
 
 /** Explore (lib/ui/pages/explore_page.dart): videos and live streams by
@@ -807,6 +809,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
       ? [{value: BEFORE_AI, label: 'Before generative AI'}]
       : []),
   ];
+  /** The period in effect. The mixed "All" says any time: only the news in
+   * it is kept recent. */
+  const shownPeriod = computed(() => {
+    if (period() !== 'auto') return period();
+    return zone().mix ? 'any' : Explore.newsPeriod(queries()[0] ?? '');
+  });
   const pickWhen = (value: string) => {
     exploreBeforeAi.set(value === BEFORE_AI);
     period.set(value === BEFORE_AI ? 'any' : value);
@@ -851,10 +859,12 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           },
         ]
       : []),
-    ...(counted() && period() !== 'any'
+    ...(counted() && shownPeriod() !== 'any'
       ? [
           {
-            label: tr(PERIODS.find(p => p.value === period())?.label ?? ''),
+            label: tr(
+              PERIODS.find(p => p.value === shownPeriod())?.label ?? '',
+            ),
             take: () => period.set('any'),
             uncounted: true,
           },
@@ -1006,7 +1016,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     </HeadingLine>
   );
   const subtitle = () => {
-    const when = tr(PERIODS.find(p => p.value === period())?.label ?? '');
+    const when = tr(PERIODS.find(p => p.value === shownPeriod())?.label ?? '');
     if (zone().mix && mode() === 'popular')
       return tr(
         'All · most watched {0} across the zones, at most 2 per channel',
@@ -1048,7 +1058,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
           lead="calendar"
           changed={!counted() && beforeAi()}
           items={whens().map(p => ({value: p.value, title: tr(p.label)}))}
-          value={beforeAi() ? BEFORE_AI : period()}
+          value={beforeAi() ? BEFORE_AI : shownPeriod()}
           onChange={pickWhen}
         />
       </If>
@@ -1316,7 +1326,7 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
         ? period()
         : section() === 'frontier' && mode() === 'curated' && !beforeAi()
           ? 'year'
-          : 'any',
+          : 'auto',
       continuation,
       language(),
       tradition(),

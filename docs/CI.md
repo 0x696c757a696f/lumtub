@@ -8,7 +8,7 @@ and pull request.
 | Started by | What Build makes |
 | --- | --- |
 | a pull request that changes something a package carries | the tests, and the Linux and Windows x64 packages |
-| a push to `main` that does | every package; a prerelease `v<version>-<tree>-nsh` once Linux, Windows and Android passed, the iPhone and Mac packages added when they are done |
+| a push to `main` that does | every package; a prerelease `v<version>-<tree>-nsh` once Linux, Windows and Android passed, the iPhone and Mac packages added when they are done; none while the version is the released one |
 | Run workflow | every package, and nothing published |
 | Run workflow with `formal`, then with `packages_run` | a formal release ([RELEASING.md](RELEASING.md)) |
 

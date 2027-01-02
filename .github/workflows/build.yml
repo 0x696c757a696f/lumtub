@@ -1461,7 +1461,9 @@ jobs:
   # finds it. The "release" environment, which holds the update signing key,
   # takes only v* tags: this job tags the commit v<version>-nsh and starts
   # this workflow on that tag with this run's packages, which the prerelease
-  # job signs and publishes.
+  # job signs and publishes. A version that is out as a formal release gets
+  # none: its packages have that release's version code, so Android would not
+  # install them over it. The next ones come with the next version number.
   tag:
     name: Tag the prerelease
     needs: [windows, windows-tests, windows-packages, linux, android]
@@ -1470,6 +1472,8 @@ jobs:
     permissions:
       contents: write
       actions: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1478,16 +1482,23 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Tag and start the prerelease
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           base=$(sed -n 's/^  "version": *"\([0-9][0-9.]*\)".*/\1/p' nsh-shell/nsh.json)
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" == "v$base-"* ]]; then
+            echo "::notice::$base is released as $latest: no prerelease until the version goes up"
+            exit 0
+          fi
           tag="v$base-$(git rev-parse --short=7 "HEAD^{tree}")-nsh"
           [[ "$tag" =~ ^v[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
           if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
           fi
           gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$tag" -f packages_run="$GITHUB_RUN_ID"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   # The formal release, started by hand on main: the tag has no suffix.
   release-tag:
@@ -1753,7 +1764,7 @@ jobs:
   late-ios:
     name: Add ios to the prerelease
     needs: [ios, tag]
-    if: ${{ !cancelled() && needs.tag.result == 'success' }}
+    if: ${{ !cancelled() && needs.tag.outputs.tag != '' }}
     runs-on: ubuntu-24.04
     permissions:
       actions: write
@@ -1791,7 +1802,7 @@ jobs:
   late-macos:
     name: Add macos to the prerelease
     needs: [macos, macos-start, tag]
-    if: ${{ !cancelled() && needs.tag.result == 'success' }}
+    if: ${{ !cancelled() && needs.tag.outputs.tag != '' }}
     runs-on: ubuntu-24.04
     permissions:
       actions: write

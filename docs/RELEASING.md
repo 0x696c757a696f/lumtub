@@ -1,7 +1,8 @@
 # Releasing Lumtub
 
 Every push to `main` whose packages pass their tests is published as a test
-build: a prerelease with the tag `v<version>-<tree>-nsh`.
+build: a prerelease with the tag `v<version>-<tree>-nsh`. Once a version is out as a
+formal release, pushes make no more of them until the version goes up.
 
 A formal release is started by hand (GitHub › Actions › **Build** › **Run
 workflow** on `main`), in the steps of

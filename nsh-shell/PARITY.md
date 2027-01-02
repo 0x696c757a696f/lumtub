@@ -124,8 +124,15 @@ they are fixed in 0.3.1 except these:
 | A theme change cross-fades whole | NSH gives an app no picture of the current frame; the page's background fades, words and bars switch |
 | Skin patterns leave when frames run late | NSH reports no frame times; asking for frames would wake an idle app |
 | The picture cache moves with "Cache location" | NSH fixes its folder before the app starts |
+| The picture cache may grow to 512 MiB | NSH keeps at most 256 MiB and has no setting for it |
+| `af=` and `vf=` lines of an own mpv.conf | refused on purpose: a filter graph can read and write files |
 | Blur behind the window on Linux | needs the compositors' own protocols in NSH |
+| Android phones and tablets cannot show the wallpaper behind the window (Window transparency) | NSH gives an app no see-through activity window |
 | Licence texts of the Rust and npm packages | no package carries them; LICENSE, NOTICE and libmpv's are shown |
+
+A second reading, function by function, for the release after 0.3.6 found
+about 125 more, fixed there. They had been missed because the first one
+asked whether a feature exists, not whether it does the same.
 
 What this taught: a list of functions says what exists, not what is
 called; constants, time limits and state kept per video only show when

@@ -1,4 +1,4 @@
-import {cleanup, PanResponder, platform, View} from 'nsh';
+import {cleanup, effect, PanResponder, platform, untracked, View} from 'nsh';
 import {Phone} from 'lumtub-native';
 import {tr} from '../app/l10n';
 import {clock} from '../app/clock';
@@ -19,6 +19,8 @@ const STEPS_WITHIN = 600;
 
 /** What the gestures read and change of the player. */
 export interface TouchPlayer {
+  /** Which video it is; changes when another takes its place. */
+  video: () => string;
   /** Where it is and how long the video is, in seconds. */
   position: () => number;
   length: () => number;
@@ -77,6 +79,8 @@ export function TouchSurface(props: {player: TouchPlayer}) {
   let carry = 0;
   let lastDy = 0;
   let held: number | undefined;
+  /** The hold ended under a finger still down: letting go is no tap. */
+  let dropped = false;
   let spread = 0;
   let pinched = 0;
 
@@ -91,16 +95,27 @@ export function TouchSurface(props: {player: TouchPlayer}) {
     if (holdTimer) clearTimeout(holdTimer);
     holdTimer = undefined;
   };
-  cleanup(() => {
-    stopTimers();
-    if (tapTimer) clearTimeout(tapTimer);
-    clearTimeout(stepsEnd);
-  });
   const release = () => {
     if (held === undefined) return;
     p.holdSpeed(held);
     held = undefined;
   };
+  // Another video, or this surface gone: the held speed is not theirs.
+  let shown: string | undefined;
+  effect(() => {
+    const video = p.video();
+    const changed = video !== shown;
+    shown = video;
+    if (!changed || held === undefined) return;
+    untracked(release);
+    dropped = true;
+  });
+  cleanup(() => {
+    stopTimers();
+    release();
+    if (tapTimer) clearTimeout(tapTimer);
+    clearTimeout(stepsEnd);
+  });
   const stepSide = () => {
     clearTimeout(stepsEnd);
     stepsEnd = setTimeout(() => (stepped = 0), STEPS_WITHIN);
@@ -164,6 +179,7 @@ export function TouchSurface(props: {player: TouchPlayer}) {
       !(platform.os === 'ios' && e.pageX <= BACK_EDGE),
     onPanResponderGrant: e => {
       axis = '';
+      dropped = false;
       to = undefined;
       carry = 0;
       lastDy = 0;
@@ -189,7 +205,7 @@ export function TouchSurface(props: {player: TouchPlayer}) {
         pinched = distance(e.touches);
         return;
       }
-      if (spread > 0 || held !== undefined) return;
+      if (spread > 0 || held !== undefined || dropped) return;
       if (!axis && Math.max(Math.abs(g.dx), Math.abs(g.dy)) > SLOP) {
         stopTimers();
         axis = Math.abs(g.dx) > Math.abs(g.dy) ? 'sideways' : 'upDown';
@@ -210,6 +226,7 @@ export function TouchSurface(props: {player: TouchPlayer}) {
     },
     onPanResponderRelease: (_, g) => {
       stopTimers();
+      if (dropped) return;
       if (held !== undefined) return release();
       if (spread > 0) {
         const fit = Phone.pinchFit(pinched / spread, p.fit());

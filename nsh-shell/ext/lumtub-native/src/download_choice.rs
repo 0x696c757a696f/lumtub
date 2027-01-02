@@ -33,6 +33,40 @@ struct Read {
     formats: Formats,
     preference: Vec<Codec>,
     subtitles: Vec<Track>,
+    /// The speech recognition subtitle kept for a video without any.
+    speech: Mutex<Option<Track>>,
+}
+
+impl Read {
+    /// The subtitles the video can be saved with.
+    fn tracks(&self) -> Vec<Track> {
+        if !self.subtitles.is_empty() {
+            return self.subtitles.clone();
+        }
+        let speech = self.speech.lock().expect("lock poisoned by a panic");
+        speech.clone().into_iter().collect()
+    }
+}
+
+/// Looks for a speech recognition subtitle of video [id] when it has none of
+/// its own; one may have been made since the streams were read.
+async fn find_speech(id: &str) {
+    let Some(read) = read_of(id).filter(|r| r.subtitles.is_empty()) else {
+        return;
+    };
+    let asked = id.to_owned();
+    let found = http::runtime()
+        .spawn_blocking(move || crate::speech::kept(&asked))
+        .await
+        .ok()
+        .flatten();
+    let track = found.map(|(language, url)| Track {
+        language,
+        name: String::new(),
+        url,
+        kind: Kind::Speech,
+    });
+    *read.speech.lock().expect("lock poisoned by a panic") = track;
 }
 
 /// The videos read last, newest last.
@@ -250,9 +284,10 @@ impl DownloadFormats {
             return Err(message("This video isn't available", &[]));
         }
         if read_of(&id).is_some() {
+            find_speech(&id).await;
             return Ok(true);
         }
-        let settings = stream::settings(0, 0, 0);
+        let settings = stream::settings(&[], 0);
         let preference = if settings.strategy == Strategy::Quality {
             Vec::new()
         } else {
@@ -262,7 +297,7 @@ impl DownloadFormats {
         let info = on_core(async move {
             let route = proxy::route().await;
             // Signed in where the video is refused without the account.
-            crate::account::info(&asked, &settings, route.ytdlp.as_deref())
+            crate::account::recent_info(&asked, &settings, route.ytdlp.as_deref())
                 .await
                 .map(|(info, _)| info)
         })
@@ -282,18 +317,22 @@ impl DownloadFormats {
             return Err(message("No downloadable formats found", &[]));
         }
         let subtitles = crate::subtitles::from_info(&info);
-        let mut read = READ.lock().expect("lock poisoned by a panic");
-        read.retain(|(v, _)| *v != id);
-        read.push((
-            id,
-            Arc::new(Read {
-                formats,
-                preference,
-                subtitles,
-            }),
-        ));
-        let extra = read.len().saturating_sub(KEPT);
-        read.drain(..extra);
+        {
+            let mut read = READ.lock().expect("lock poisoned by a panic");
+            read.retain(|(v, _)| *v != id);
+            read.push((
+                id.clone(),
+                Arc::new(Read {
+                    formats,
+                    preference,
+                    subtitles,
+                    speech: Mutex::default(),
+                }),
+            ));
+            let extra = read.len().saturating_sub(KEPT);
+            read.drain(..extra);
+        }
+        find_speech(&id).await;
         Ok(true)
     }
 
@@ -352,7 +391,7 @@ impl DownloadFormats {
         let read = read_of(&id)?;
         let remembered = crate::downloads::remembered("subtitles");
         Some(download_extras::offer(
-            &read.subtitles,
+            &read.tracks(),
             &wants,
             remembered.as_ref(),
         ))
@@ -394,15 +433,15 @@ pub(crate) async fn cover_bytes(id: &str) -> Result<Vec<u8>, String> {
     }
     let mut reached = false;
     for name in ["maxresdefault", "sddefault", "hqdefault"] {
-        let Some(bytes) = fetched(&format!("https://i.ytimg.com/vi/{id}/{name}.jpg")).await else {
+        let Some(answer) = answered(&format!("https://i.ytimg.com/vi/{id}/{name}.jpg")).await
+        else {
             continue;
         };
         reached = true;
-        // YouTube answers a missing size with a small placeholder.
-        if bytes.len() < MIN_COVER {
-            continue;
+        // YouTube answers a missing size with a 404 or a small placeholder.
+        if let Some(bytes) = answer.filter(|b| b.len() >= MIN_COVER) {
+            return Ok(bytes);
         }
-        return Ok(bytes);
     }
     Err(if reached {
         message("This video has no cover image", &[])
@@ -416,7 +455,7 @@ pub(crate) async fn cover_bytes(id: &str) -> Result<Vec<u8>, String> {
 
 /// The subtitles of video [id] read before.
 pub(crate) fn tracks(id: &str) -> Vec<Track> {
-    read_of(id).map(|r| r.subtitles.clone()).unwrap_or_default()
+    read_of(id).map(|r| r.tracks()).unwrap_or_default()
 }
 
 /// Smaller answers are YouTube's placeholder for a missing size.
@@ -429,6 +468,7 @@ fn offered(id: &str, want: &str) -> Vec<Track> {
     let Some(read) = read_of(id) else {
         return Vec::new();
     };
+    let tracks = read.tracks();
     let want = want.to_lowercase();
     let speaks = |t: &Track| {
         let language = t.language.to_lowercase();
@@ -436,34 +476,34 @@ fn offered(id: &str, want: &str) -> Vec<Track> {
             || language.starts_with(&format!("{want}-"))
             || want.starts_with(&format!("{language}-"))
     };
-    let own = read
-        .subtitles
+    let own = tracks
         .iter()
         .any(|t| t.kind != Kind::Translated && speaks(t));
     let translation = (!own)
         .then(|| {
-            read.subtitles
+            tracks
                 .iter()
                 .find(|t| t.kind == Kind::Translated && speaks(t))
         })
         .flatten();
     translation
         .into_iter()
-        .chain(read.subtitles.iter().filter(|t| t.kind != Kind::Translated))
+        .chain(tracks.iter().filter(|t| t.kind != Kind::Translated))
         .cloned()
         .collect()
 }
 
-/// [url]'s body, none when it cannot be fetched.
-pub(crate) async fn fetched(url: &str) -> Option<Vec<u8>> {
+/// What the server of [url] answered: none when it was not reached, and no
+/// body when it refused or has nothing there.
+async fn answered(url: &str) -> Option<Option<Vec<u8>>> {
     let url = url.to_owned();
     http::runtime()
         .spawn(async move {
             let response = http::client().get(&url).send().await.ok()?;
             if !response.status().is_success() {
-                return None;
+                return Some(None);
             }
-            http::read_capped(response).await
+            http::read_capped(response).await.map(Some)
         })
         .await
         .ok()
@@ -568,6 +608,7 @@ mod tests {
                 formats: formats(),
                 preference: vec![Codec::H264],
                 subtitles: Vec::new(),
+                speech: Mutex::default(),
             }),
         ));
     }

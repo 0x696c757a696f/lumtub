@@ -24,14 +24,21 @@ const RATE: u32 = 22_050;
 /// The largest frame read back, in bytes.
 const MAX_FRAME: u64 = 8 * 1024 * 1024;
 
-/// The player that opened a video last.
-static PLAYER: Mutex<Weak<Mpv>> = Mutex::new(Weak::new());
+/// The player that opened a video last, and the video's id (empty when it
+/// has none).
+static PLAYER: Mutex<(Weak<Mpv>, String)> = Mutex::new((Weak::new(), String::new()));
 /// One card's media is taken at a time.
 static TAKING: Mutex<()> = Mutex::new(());
 
-/// Notes that [mpv] opens a video.
-pub(crate) fn playing(mpv: &Arc<Mpv>) {
-    *PLAYER.lock().expect("lock poisoned by a panic") = Arc::downgrade(mpv);
+/// Notes that [mpv] opens the video [id].
+pub(crate) fn playing(mpv: &Arc<Mpv>, id: &str) {
+    *PLAYER.lock().expect("lock poisoned by a panic") = (Arc::downgrade(mpv), id.to_owned());
+}
+
+/// Whether the player's picture can be of the card's [video]: not when both
+/// are named and differ.
+fn same_video(playing: &str, video: &str) -> bool {
+    playing.is_empty() || video.is_empty() || playing == video
 }
 
 /// Where the sound of the line of the card [key] is kept in the folder [data].
@@ -50,9 +57,15 @@ pub(crate) fn frame_of(data: &Path, key: &str) -> PathBuf {
 /// the card [key], on a thread of its own: nothing when that video does not
 /// play, and no sound when the cache no longer holds the line.
 pub(crate) fn keep(data: PathBuf, key: &str, video: &str, at_ms: f64) {
-    let Some(mpv) = PLAYER.lock().expect("lock poisoned by a panic").upgrade() else {
+    let (mpv, playing) = {
+        let player = PLAYER.lock().expect("lock poisoned by a panic");
+        (player.0.upgrade(), player.1.clone())
+    };
+    let Some(mpv) = mpv else {
         return;
     };
+    // A card of another video's line keeps that video's cover.
+    let shown = same_video(&playing, video);
     let at = at_ms / 1000.0;
     let line = crate::learning_study::line_around(video, at);
     let (frame, sound) = (frame_of(&data, key), sound_of(&data, key));
@@ -60,7 +73,9 @@ pub(crate) fn keep(data: PathBuf, key: &str, video: &str, at_ms: f64) {
         .name("word media".into())
         .spawn(move || {
             let _one = TAKING.lock().expect("lock poisoned by a panic");
-            keep_frame(&mpv, &frame, at);
+            if shown {
+                keep_frame(&mpv, &frame, at);
+            }
             let Some((start, end)) = line else { return };
             let packets = sound.with_extension("mkv");
             let seconds = dump(&mpv, start, end, &packets);
@@ -162,6 +177,13 @@ impl WordMedia {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_frame_is_taken_of_the_cards_own_video_only() {
+        assert!(same_video("abc", "abc"));
+        assert!(same_video("", "abc"));
+        assert!(!same_video("abc", "def"));
+    }
 
     #[test]
     fn a_cards_media_is_named_as_the_flutter_app_names_it() {

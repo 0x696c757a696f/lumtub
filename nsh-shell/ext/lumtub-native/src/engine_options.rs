@@ -30,11 +30,8 @@ pub(crate) fn options(chosen: &Settings) -> Vec<(String, String)> {
         out.push(("hwdec-threads", threads.into()));
     }
     #[cfg(target_os = "linux")]
-    {
-        let var = |name: &str| std::env::var(name).ok();
-        if !engine::pipewire_socket(var).is_some_and(|s| std::path::Path::new(&s).exists()) {
-            out.push(("ao", engine::AO_WITHOUT_PIPEWIRE.into()));
-        }
+    if let Some(outputs) = audio_outputs() {
+        out.push(("ao", outputs.into()));
     }
     if light {
         out.extend(crate::rendering::FAST.map(|(name, value)| (name, value.to_owned())));
@@ -49,6 +46,15 @@ pub(crate) fn options(chosen: &Settings) -> Vec<(String, String)> {
     out.into_iter()
         .map(|(name, value)| (name.to_owned(), value))
         .collect()
+}
+
+/// The audio outputs libmpv may open, none for any: without a PipeWire
+/// server its PipeWire output can crash, also when it only lists devices.
+#[cfg(target_os = "linux")]
+pub(crate) fn audio_outputs() -> Option<&'static str> {
+    let var = |name: &str| std::env::var(name).ok();
+    let served = engine::pipewire_socket(var).is_some_and(|s| std::path::Path::new(&s).exists());
+    (!served).then_some(engine::AO_WITHOUT_PIPEWIRE)
 }
 
 /// lumtub-player's cache sizes; a device with little memory keeps only a

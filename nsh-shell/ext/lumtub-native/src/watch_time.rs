@@ -84,10 +84,8 @@ fn save(kept: &mut Kept) -> Result<(), String> {
     if let Some(folder) = file.parent() {
         std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     }
-    let temp = file.with_extension("json.tmp");
     let text = json!({ "days": kept.days, "names": kept.names }).to_string();
-    std::fs::write(&temp, text).map_err(|e| e.to_string())?;
-    std::fs::rename(&temp, &file).map_err(|e| e.to_string())
+    crate::learning_store::write_atomic(&file, &text).map_err(|e| e.to_string())
 }
 
 /// A day of the span: what `WatchStats.days` holds.
@@ -134,8 +132,13 @@ pub struct WatchTime;
 #[module]
 impl WatchTime {
     /// Adds [seconds] of [channel] (its key, named [name]) to [day]
-    /// (`YYYY-MM-DD`, local) and writes the file.
-    pub fn add(channel: String, name: String, seconds: f64, day: String) -> Result<(), String> {
+    /// (`YYYY-MM-DD`, local) and writes the file, off the interface's thread.
+    pub async fn add(
+        channel: String,
+        name: String,
+        seconds: f64,
+        day: String,
+    ) -> Result<(), String> {
         if !(1.0..=86_400.0).contains(&seconds)
             || channel.is_empty()
             || channel.len() > MAX_TEXT
@@ -143,7 +146,7 @@ impl WatchTime {
         {
             return Ok(());
         }
-        with_kept(|kept| {
+        let count = move |kept: &mut Kept| {
             let entry = kept
                 .days
                 .entry(day)
@@ -159,7 +162,11 @@ impl WatchTime {
                 );
             }
             save(kept)
-        })
+        };
+        lumtub_net::http::runtime()
+            .spawn_blocking(move || with_kept(count))
+            .await
+            .map_err(|e| e.to_string())?
     }
 
     /// The totals over the last [span] days up to [today] (`YYYY-MM-DD`).

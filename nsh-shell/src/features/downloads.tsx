@@ -171,6 +171,13 @@ export function DownloadsPage(props: {onOpen: (video: VideoSummary) => void}) {
     list.set(Downloads.list());
   };
   const drop = async (item: DownloadItem) => {
+    // One that nothing was saved for goes at once; one with part of a file
+    // is asked about, as a mis-tap could lose hours of downloading.
+    if (item.status !== 'done' && item.downloaded <= 0) {
+      Downloads.remove(item.id, true);
+      list.set(Downloads.list());
+      return;
+    }
     const answer = await AlertDialog.show({
       title: tr('Delete this download?'),
       description: tr(
@@ -392,14 +399,13 @@ function DownloadRow(props: {
         {/* A paused one read from the disk does not know how far it was. */}
         <If
           when={
-            active() || (props.item.status === 'paused' && !!props.item.total)
+            props.item.status === 'downloading' ||
+            (props.item.status === 'paused' && !!props.item.total)
           }
         >
           <ProgressBar
             value={fraction()}
-            indeterminate={
-              props.item.status === 'queued' || (active() && !props.item.total)
-            }
+            indeterminate={!props.item.total}
             label={props.item.title}
           />
         </If>

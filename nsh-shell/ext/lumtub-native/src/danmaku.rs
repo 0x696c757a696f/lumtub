@@ -1,6 +1,6 @@
 //! 弹幕: the chat flying over the picture (lib/danmaku.dart
 //! `DanmakuOverlay`), laid out by lumtub_core and drawn by libmpv as an ASS
-//! overlay a few dozen times a second, with the emoji pictures of a message
+//! overlay at the display's rate, with the emoji pictures of a message
 //! (`danmaku_pictures`) drawn over the gaps its text leaves for them. A replay's messages fly at their
 //! place in the video; a live stream's at the times they were sent, on a
 //! clock that stops while paused.
@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread::JoinHandle;
+use std::thread::{JoinHandle, Thread};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lumtub_player::danmaku::{self, Danmaku, HEIGHT, WIDTH};
@@ -20,8 +20,26 @@ use crate::sub_style;
 
 /// The overlay's id among libmpv's OSD overlays.
 const OVERLAY: &str = "61";
-/// How often the overlay is drawn again.
+/// How often the overlay is drawn again when the display's rate is unknown.
 const FRAME: Duration = Duration::from_millis(16);
+/// Slower looks at a paused video for pictures still being fetched, before
+/// it is left as it is: about 5 s.
+const LOOKS: u32 = 40;
+/// The most unpaid messages of one live batch that fly (`_danmakuPerFlush`).
+const PER_FLUSH: usize = 40;
+
+/// The drawing threads, which rest while nothing of theirs can change.
+static DRAWING: Mutex<Vec<Thread>> = Mutex::new(Vec::new());
+
+/// Something the bullets show may have changed in the player: paused or
+/// playing, the moment shown or the picture's size.
+pub(crate) fn wake() {
+    DRAWING
+        .lock()
+        .expect("lock poisoned by a panic")
+        .iter()
+        .for_each(Thread::unpark);
+}
 /// Later than this past on time, a live message flies at once.
 const MOST_BEHIND_MS: f64 = 15_000.0;
 /// The most messages taken from one `danmakuAdd`.
@@ -40,6 +58,34 @@ const PICTURE_SCALE: f64 = 1.1;
 /// The most pictures drawn at once: each is one overlay (libmpv numbers
 /// them 0 to 63).
 const MOST_PICTURES: usize = 24;
+
+/// A frame of the display's [fps], every second one past 120 a second, where
+/// more would only cost power; [FRAME] when libmpv cannot tell it.
+fn frame_time(fps: Option<f64>) -> Duration {
+    fps.filter(|fps| fps.is_finite() && *fps > 0.0)
+        .map_or(FRAME, |fps| {
+            let fps = if fps > 121.0 { fps / 2.0 } else { fps };
+            Duration::from_secs_f64(1.0 / fps.clamp(30.0, 120.0))
+        })
+}
+
+/// The messages of a busy live batch that fly: every paid one and the
+/// newest [PER_FLUSH] others, in order (`_busiest`).
+fn busiest(list: &[JsonValue]) -> Vec<&JsonValue> {
+    let mut others = 0;
+    let mut kept: Vec<&JsonValue> = list
+        .iter()
+        .rev()
+        .filter(|m| {
+            m.get("kind").and_then(JsonValue::as_str) != Some("message") || {
+                others += 1;
+                others <= PER_FLUSH
+            }
+        })
+        .collect();
+    kept.reverse();
+    kept
+}
 
 /// When a live message flies (`LiveDanmakuTiming`): at its own time, so a
 /// batch fetched at once keeps the gaps it was sent with. The least
@@ -185,12 +231,31 @@ impl Bullets {
                 .spawn(move || draw(&mpv, &stop, &state))
                 .ok()
         };
+        if let Some(thread) = &thread {
+            DRAWING
+                .lock()
+                .expect("lock poisoned by a panic")
+                .push(thread.thread().clone());
+        }
         Bullets { state, thread }
+    }
+
+    /// Has the drawing thread look again.
+    fn changed(&self) {
+        if let Some(thread) = &self.thread {
+            thread.thread().unpark();
+        }
     }
 
     /// Waits for the drawing thread, once stop is set.
     pub(crate) fn join(&mut self) {
         if let Some(thread) = self.thread.take() {
+            let id = thread.thread().id();
+            DRAWING
+                .lock()
+                .expect("lock poisoned by a panic")
+                .retain(|t| t.id() != id);
+            thread.thread().unpark();
             let _ = thread.join();
         }
     }
@@ -209,6 +274,8 @@ impl Bullets {
         let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
         let mut state = self.state.lock().expect("lock poisoned by a panic");
         *state = State::default();
+        // It waits for the lock, so it sees the whole change.
+        self.changed();
         if !on {
             return;
         }
@@ -249,6 +316,7 @@ impl Bullets {
         if state.layout.is_none() {
             return;
         }
+        self.changed();
         let wall = wall_ms();
         let text_of = |m: &JsonValue, key: &str| {
             m.get(key)
@@ -258,7 +326,12 @@ impl Bullets {
         };
         let sent = |m: &JsonValue| m.get("sentUsec").and_then(JsonValue::as_f64);
         let mut taken = Vec::new();
-        for m in &list[..list.len().min(MAX_ADDED)] {
+        let list: Vec<&JsonValue> = if state.live {
+            busiest(list)
+        } else {
+            list.iter().collect()
+        };
+        for m in list.into_iter().take(MAX_ADDED) {
             let id = text_of(m, "id");
             if !state.added.insert(id.clone()) {
                 continue;
@@ -413,10 +486,12 @@ fn arrange(layout: &Danmaku, rich: &HashMap<u32, Rich>, ass: &str) -> (String, V
 
 /// Puts the pictures that are ready over their gaps, as libmpv overlays
 /// from 0 up, and takes away the ones left over from the frame before
-/// ([shown] of them). The overlays' places are in the OSD's pixels.
-fn draw_pictures(mpv: &Mpv, placed: &[Placement], size: f64, shown: &mut usize) {
+/// ([shown] of them). The overlays' places are in the OSD's pixels. Whether
+/// one of them is not fetched yet.
+fn draw_pictures(mpv: &Mpv, placed: &[Placement], size: f64, shown: &mut usize) -> bool {
     let osd = |name: &str| mpv.int64(name).filter(|n| *n > 0);
     let mut count = 0;
+    let mut missing = false;
     if let (Some(width), Some(height)) = (osd("osd-width"), osd("osd-height")) {
         let (across, down) = (width as f64 / WIDTH, height as f64 / HEIGHT);
         let side = size * PICTURE_SCALE * down;
@@ -426,6 +501,7 @@ fn draw_pictures(mpv: &Mpv, placed: &[Placement], size: f64, shown: &mut usize) 
             }
             let side_px = (side.round() as i64).clamp(1, 256) as u32;
             let Some(bitmap) = pictures::ready(&p.url, side_px) else {
+                missing = true;
                 continue;
             };
             // Centred on its gap, which is one text height wide, and on
@@ -458,6 +534,7 @@ fn draw_pictures(mpv: &Mpv, placed: &[Placement], size: f64, shown: &mut usize) 
         mpv.command(&["overlay-remove", &id.to_string()]);
     }
     *shown = count;
+    missing
 }
 
 /// The moment a replay shows: mpv's position, which steps once a frame of
@@ -511,8 +588,23 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
     let mut sent = String::new();
     let mut replay = ReplayClock::default();
     let mut still = false;
+    // Nothing can change until [wake] or a command says so.
+    let mut rest = false;
+    let mut looks = 0;
     while !stop.load(Ordering::SeqCst) {
-        std::thread::sleep(FRAME);
+        if rest {
+            rest = false;
+            std::thread::park();
+            // The time rested is not time played, and the pictures may
+            // have a new size to go to.
+            last = Instant::now();
+            sent.clear();
+        } else {
+            std::thread::sleep(frame_time(mpv.double("display-fps")));
+        }
+        if stop.load(Ordering::SeqCst) {
+            break;
+        }
         let elapsed = last.elapsed().as_secs_f64() * 1000.0;
         last = Instant::now();
         let (frame, size) = {
@@ -556,10 +648,7 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
         match frame {
             Some((events, placed)) => {
                 if shown && placed.is_empty() && events == sent {
-                    // Nothing moves on a paused video: looked at less often.
-                    if still {
-                        std::thread::sleep(FRAME * 6);
-                    }
+                    rest = still;
                     continue;
                 }
                 let (w, h) = (WIDTH.to_string(), HEIGHT.to_string());
@@ -574,16 +663,23 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
                     "no",
                     "no",
                 ]);
-                draw_pictures(mpv, &placed, size, &mut pictures_shown);
+                let missing = draw_pictures(mpv, &placed, size, &mut pictures_shown);
                 sent = events;
                 shown = true;
+                // Nothing moves on a paused video: left as it is, after a
+                // few slower looks for pictures still on their way.
+                looks = if still && missing { looks + 1 } else { 0 };
+                rest = still && (!missing || looks > LOOKS);
+                if still && !rest {
+                    std::thread::sleep(FRAME * 7);
+                }
             }
             None if shown => {
                 mpv.command(&["osd-overlay", OVERLAY, "none", ""]);
                 draw_pictures(mpv, &[], 0.0, &mut pictures_shown);
                 shown = false;
             }
-            None => std::thread::sleep(FRAME * 3),
+            None => rest = true,
         }
     }
 }
@@ -728,6 +824,34 @@ mod tests {
         ]));
         assert!(mpv.command(&["overlay-remove", "0"]));
         mpv.destroy();
+    }
+
+    #[test]
+    fn a_busy_live_batch_flies_the_paid_and_the_newest_others() {
+        let list: Vec<JsonValue> = (0..100)
+            .map(|n| {
+                let kind = if n == 3 { "paidMessage" } else { "message" };
+                serde_json::json!({"id": n, "kind": kind})
+            })
+            .collect();
+        let ids: Vec<i64> = busiest(&list)
+            .iter()
+            .filter_map(|m| m["id"].as_i64())
+            .collect();
+        assert_eq!(ids.len(), PER_FLUSH + 1);
+        assert_eq!(&ids[..3], [3, 60, 61]);
+        assert_eq!(ids.last(), Some(&99));
+    }
+
+    #[test]
+    fn a_frame_follows_the_display() {
+        assert_eq!(frame_time(None), FRAME);
+        assert_eq!(frame_time(Some(0.0)), FRAME);
+        assert_eq!(
+            frame_time(Some(120.0)),
+            Duration::from_secs_f64(1.0 / 120.0)
+        );
+        assert_eq!(frame_time(Some(144.0)), Duration::from_secs_f64(1.0 / 72.0));
     }
 
     #[test]

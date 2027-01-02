@@ -6,10 +6,23 @@
 
 use std::ffi::c_void;
 use std::fs::File;
+use std::path::Path;
 
 use memmap2::Mmap;
 
 use lumtub_ffi::text;
+
+/// Maps the file at `path` for reading; none when it cannot be opened.
+///
+/// # Safety
+/// The file must not be changed while it is mapped; the app writes a new
+/// file and renames it instead.
+pub unsafe fn map(path: &Path) -> Option<impl AsRef<[u8]> + Send + Sync + use<>> {
+    let file = File::open(path).ok()?;
+    // SAFETY: the file is only read through the map, and the caller does not
+    // change it while it is mapped, per this function's `# Safety`.
+    unsafe { Mmap::map(&file) }.ok()
+}
 
 /// Maps the file at the UTF-8 path `path` (`len` bytes) for reading.
 /// Null when it cannot be opened or is empty. Give the handle to

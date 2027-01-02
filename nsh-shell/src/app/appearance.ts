@@ -303,7 +303,11 @@ export function offeredFonts(): {value: string; title: string}[] {
       ),
     },
     {value: 'Inter', title: tr('Inter (built-in)')},
-    {value: 'Noto Sans CJK SC', title: tr('Noto Sans CJK SC (built-in)')},
+    // The app no longer carries this face; offered only while it is the
+    // one kept, so that the choice is not lost.
+    ...(font() === 'Noto Sans CJK SC'
+      ? [{value: 'Noto Sans CJK SC', title: 'Noto Sans CJK SC'}]
+      : []),
     {value: 'system', title: tr('System default')},
     {value: 'Microsoft YaHei UI', title: tr('Microsoft YaHei')},
     {value: 'DengXian', title: tr('DengXian')},

@@ -92,6 +92,7 @@ impl MediaControls {
         let _ = controls.SetIsStopEnabled(true);
         let _ = controls.SetIsNextEnabled(false);
         let _ = controls.SetIsPreviousEnabled(false);
+        let seek_emit = Arc::clone(&emit);
         let pressed = {
             let mpv = Arc::clone(&mpv);
             controls
@@ -111,7 +112,10 @@ impl MediaControls {
                         }
                         SystemMediaTransportControlsButton::Stop => {
                             mpv.set_property("pause", "yes");
-                            mpv.command(&["seek", "0", "absolute"]);
+                            // A split live cannot go back to its start.
+                            if !crate::reconnect::split() {
+                                mpv.command(&["seek", "0", "absolute"]);
+                            }
                         }
                         SystemMediaTransportControlsButton::Next => {
                             emit("button", json!({"button": "next"}));
@@ -132,7 +136,7 @@ impl MediaControls {
             >::new(move |_, args| {
                 if let Some(args) = args.as_ref() {
                     let at = args.RequestedPlaybackPosition()?.Duration as f64 / TICKS;
-                    mpv.command(&["seek", &format!("{:.3}", at.max(0.0)), "absolute"]);
+                    crate::reconnect::seek(&mpv, &*seek_emit, at.max(0.0));
                 }
                 Ok(())
             }))

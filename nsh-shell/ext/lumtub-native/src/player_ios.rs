@@ -68,6 +68,9 @@ pub(crate) fn register(components: &Components) {
     // What the subtitle fonts have is read ahead, off the UI thread.
     lumtub_net::http::runtime().spawn_blocking(crate::sub_style::fallbacks);
     crate::screen_hdr::prime();
+    // Before the first video, which may be a local file that asks nothing of
+    // the hardware first.
+    lumtub_player::hw_decode::register_supplemental();
     components.register(
         "lumtub.player",
         Rc::new(|context: ComponentContext| -> Box<dyn NativeComponent> {

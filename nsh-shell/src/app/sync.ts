@@ -65,8 +65,8 @@ export function startSync(): void {
   void follow();
   // What was changed last goes out before the system may stop the app.
   effect(() => {
-    if (lifecycle() === 'background' && LearningSync.view().on)
-      LearningSync.flush();
+    // Also writes the last grade, sync or no sync.
+    if (lifecycle() === 'background') LearningSync.flush();
   });
   effect(() => {
     // The user's quit key and menu, which quit by themselves otherwise.

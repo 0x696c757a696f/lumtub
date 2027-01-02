@@ -10,6 +10,8 @@ use std::time::Duration;
 
 use base64::Engine;
 use lumtub_net::http;
+use nsh_core::access::Access;
+use nsh_core::image::{DEFAULT_DISK_CACHE_SIZE, DiskCache, Lookup};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
@@ -49,6 +51,16 @@ impl AnkiError {
                 &[],
             ),
             AnkiError::Said(detail) => message("Anki said: {0}", &[detail]),
+        }
+    }
+}
+
+/// For the log: no words or paths of the learner's.
+impl std::fmt::Display for AnkiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AnkiError::NotRunning => f.write_str("Anki did not answer"),
+            AnkiError::Said(detail) => f.write_str(detail),
         }
     }
 }
@@ -229,11 +241,41 @@ fn chosen(keys: &[String]) -> Vec<Word> {
         .collect()
 }
 
-/// The picture of a video for its notes: the bytes and whether they are
-/// WebP; none when it cannot be had.
-async fn picture_of(video: &str) -> Option<(Vec<u8>, bool)> {
+/// Where NSH keeps the pictures it has shown. Only on the engine's thread.
+fn picture_cache() -> Option<DiskCache> {
+    let folder = nsh_core::cache_dir()?.join("images");
+    DiskCache::open(folder, DEFAULT_DISK_CACHE_SIZE)
+}
+
+/// The picture at `url` as `cache` holds it, however old: a video's cover
+/// hardly changes.
+fn cached_picture(cache: &DiskCache, url: &str) -> Option<Vec<u8>> {
+    let access = Access::all();
+    let data = match cache.lookup(url, &access) {
+        Lookup::Fresh(data) => data,
+        Lookup::Stale(_) => cache.complete(url, &access, Err(String::new())).ok()?,
+        Lookup::Miss => return None,
+    };
+    Some(data.bytes().to_vec())
+}
+
+/// The picture of a video for its notes, from the cache of pictures shown
+/// first: the bytes and whether they are WebP; none when it cannot be had.
+async fn picture_of(video: &str, cache: Option<&DiskCache>) -> Option<(Vec<u8>, bool)> {
+    let url = format!("https://i.ytimg.com/vi/{video}/mqdefault.jpg");
+    let kept = match cache {
+        Some(cache) => {
+            let (cache, url) = (cache.clone(), url.clone());
+            let work = move || cached_picture(&cache, &url);
+            http::runtime().spawn_blocking(work).await.ok().flatten()
+        }
+        None => None,
+    };
+    if let Some(bytes) = kept {
+        return Some(with_format(bytes));
+    }
     let response = http::client()
-        .get(format!("https://i.ytimg.com/vi/{video}/mqdefault.jpg"))
+        .get(url)
         .timeout(Duration::from_secs(15))
         .send()
         .await
@@ -242,8 +284,13 @@ async fn picture_of(video: &str) -> Option<(Vec<u8>, bool)> {
     let bytes = http::read_capped(response)
         .await
         .filter(|b| !b.is_empty())?;
+    Some(with_format(bytes))
+}
+
+/// `bytes` with whether they are WebP.
+fn with_format(bytes: Vec<u8>) -> (Vec<u8>, bool) {
     let webp = bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP";
-    Some((bytes, webp))
+    (bytes, webp)
 }
 
 /// A field as CSV holds it: quoted when it has a comma, quote or line
@@ -309,11 +356,15 @@ impl LearningExport {
     /// Writes the words as an Anki package to hand out, with the
     /// sound of each line and the picture of each video; its path.
     pub async fn anki_file() -> Result<String, String> {
+        let cache = picture_cache();
         let words = chosen(&[]);
         let scratch = std::env::temp_dir().join(format!("lumtub-apkg-{}", std::process::id()));
         std::fs::create_dir_all(&scratch).map_err(|e| e.to_string())?;
-        let made = anki_package(&words, &scratch).await;
+        let made = anki_package(&words, &scratch, cache).await;
         let _ = std::fs::remove_dir_all(&scratch);
+        if let Err(e) = &made {
+            crate::app_warn!("Could not write the Anki file: {e}");
+        }
         let path = made?;
         LearningLog::add("ankiFile".into(), words.len() as f64, String::new());
         Ok(path)
@@ -322,8 +373,12 @@ impl LearningExport {
     /// Sends the words named (all, when none) into Anki through
     /// AnkiConnect; how many were new there.
     pub async fn anki_send(keys: Vec<String>) -> Result<f64, String> {
+        let cache = picture_cache();
         let words = chosen(&keys);
-        let added = send(&words).await.map_err(|e| e.text(true))?;
+        let added = send(&words, cache).await.map_err(|e| {
+            crate::app_warn!("Could not send words to Anki: {e}");
+            e.text(true)
+        })?;
         if added > 0 {
             LearningLog::add("ankiSend".into(), added as f64, String::new());
         }
@@ -331,7 +386,11 @@ impl LearningExport {
     }
 }
 
-async fn anki_package(words: &[Word], scratch: &std::path::Path) -> Result<String, String> {
+async fn anki_package(
+    words: &[Word],
+    scratch: &std::path::Path,
+    cache: Option<DiskCache>,
+) -> Result<String, String> {
     let out = download("lumtub-vocabulary.apkg")?;
     let folder = state().data();
     let mut media: Vec<Value> = Vec::new();
@@ -354,7 +413,7 @@ async fn anki_package(words: &[Word], scratch: &std::path::Path) -> Result<Strin
         } else if !e.video().is_empty() {
             if !pictures.contains_key(e.video()) {
                 let mut name = String::new();
-                if let Some((bytes, webp)) = picture_of(e.video()).await {
+                if let Some((bytes, webp)) = picture_of(e.video(), cache.as_ref()).await {
                     name = picture_name(e.video(), webp);
                     let path = scratch.join(&name);
                     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
@@ -374,12 +433,16 @@ async fn anki_package(words: &[Word], scratch: &std::path::Path) -> Result<Strin
             "templates": [{"name": CARD_NAME, "front": FRONT, "back": BACK}], "css": css()},
         "deck": {"id": DECK_ID, "name": DECK_NAME}, "notes": notes, "media": media});
     let package = serde_json::from_value(package).map_err(|e| e.to_string())?;
-    lumtub_learning::anki::write(&package)?;
+    // It reads every sound and picture and packs them: off this thread.
+    lumtub_net::http::runtime()
+        .spawn_blocking(move || lumtub_learning::anki::write(&package))
+        .await
+        .map_err(|e| e.to_string())??;
     Ok(out.display().to_string())
 }
 
 /// Sends `words` as new notes to the Lumtub deck; how many Anki took.
-async fn send(words: &[Word]) -> Result<usize, AnkiError> {
+async fn send(words: &[Word], cache: Option<DiskCache>) -> Result<usize, AnkiError> {
     if words.is_empty() {
         return Ok(0);
     }
@@ -430,12 +493,14 @@ async fn send(words: &[Word]) -> Result<usize, AnkiError> {
             continue;
         }
         if !pictures.contains_key(e.video()) {
-            let file = picture_of(e.video()).await.map(|(bytes, webp)| {
-                (
-                    base64::engine::general_purpose::STANDARD.encode(bytes),
-                    picture_name(e.video(), webp),
-                )
-            });
+            let file = picture_of(e.video(), cache.as_ref())
+                .await
+                .map(|(bytes, webp)| {
+                    (
+                        base64::engine::general_purpose::STANDARD.encode(bytes),
+                        picture_name(e.video(), webp),
+                    )
+                });
             pictures.insert(e.video().to_owned(), file);
         }
         if let Some((bytes, name)) = &pictures[e.video()] {

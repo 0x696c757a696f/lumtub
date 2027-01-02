@@ -70,21 +70,25 @@ export function titleFor(video: {
   return brandingOf(video.id)?.title || video.title;
 }
 
-/** YouTube's own picture of [video], at the size Settings chose. */
-export function ownThumbnail(video: {thumbnail: string}): string {
+/** YouTube's own picture of [video], at the size Settings chose; [small],
+ * for a row's little picture, at the least one, which costs the least memory
+ * and data. */
+export function ownThumbnail(
+  video: {thumbnail: string},
+  small?: boolean,
+): string {
   return video.thumbnail.replace(
     /\/(mq|hq|sd|maxres)default\.jpg$/,
-    `/${thumbnailFile()}.jpg`,
+    `/${small ? 'mqdefault' : thumbnailFile()}.jpg`,
   );
 }
 
 /** The thumbnail to show for video [id]. */
-export function thumbnailFor(video: {
-  id: string;
-  thumbnail: string;
-  kind?: string;
-}): string {
-  const own = ownThumbnail(video);
+export function thumbnailFor(
+  video: {id: string; thumbnail: string; kind?: string},
+  small?: boolean,
+): string {
+  const own = ownThumbnail(video, small);
   if (!deArrowThumbnails() || !video.id || video.kind === 'playlist')
     return own;
   return brandingOf(video.id)?.thumbnail || own;

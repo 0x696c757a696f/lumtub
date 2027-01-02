@@ -3,8 +3,10 @@
 // settings, the followed channels and the videos of the playlists, and
 // everything learnt, without watch history. The Rust side (`BackupZip`) reads
 // and merges a picked file, so nothing on this device is lost.
+import {touchFirst} from './form';
 import {saveExport} from './save-export';
 import {Picker, Storage} from 'nsh';
+import {FileDialog} from 'nsh/desktop';
 import {BackupZip} from 'lumtub-native';
 import {tr, trFileMessage} from './l10n';
 import {SETTINGS_KEYS, takeUpStored} from './local-data';
@@ -53,28 +55,47 @@ async function read(
 /** Asks for a backup and brings it in; Lumtub then starts again with it.
  * What went wrong or what was added, or none when the pick was cancelled. */
 export async function importBackup(): Promise<string | null> {
-  let picked;
-  try {
-    picked = await Picker.pickFiles({
-      filters: [{name: 'Lumtub', extensions: ['zip', 'json']}],
-      maxSize: MAX_FILE,
-    });
-  } catch (error) {
-    return tr("Couldn't read file: {0}", trFileMessage(error));
+  // A desktop's dialog names the file, which is then read where it lies; a
+  // phone's picker hands over its bytes only.
+  const path = touchFirst
+    ? undefined
+    : await FileDialog.openFile({
+        filters: [{name: 'Lumtub', extensions: ['zip', 'json']}],
+      }).catch(() => undefined);
+  if (path === null) return null;
+  let bytes: File | undefined;
+  if (path === undefined) {
+    let picked;
+    try {
+      picked = await Picker.pickFiles({
+        filters: [{name: 'Lumtub', extensions: ['zip', 'json']}],
+        maxSize: MAX_FILE,
+      });
+    } catch (error) {
+      return tr("Couldn't read file: {0}", trFileMessage(error));
+    }
+    const file = picked[0];
+    if (!file) return null;
+    if (!file.file) return tr("This isn't a backup exported by Lumtub");
+    bytes = file.file;
   }
-  const file = picked[0];
-  if (!file) return null;
-  if (!file.file) return tr("This isn't a backup exported by Lumtub");
   const here: Record<string, string> = {};
   await read(MERGED, here);
   let got;
   try {
-    got = await BackupZip.import(
-      new Uint8Array(await file.file.arrayBuffer()),
-      JSON.stringify(here),
-      KEPT,
-      tr('Playlist'),
-    );
+    got = bytes
+      ? await BackupZip.import(
+          new Uint8Array(await bytes.arrayBuffer()),
+          JSON.stringify(here),
+          KEPT,
+          tr('Playlist'),
+        )
+      : await BackupZip.importFile(
+          path ?? '',
+          JSON.stringify(here),
+          KEPT,
+          tr('Playlist'),
+        );
   } catch {
     return tr("This isn't a backup exported by Lumtub");
   }

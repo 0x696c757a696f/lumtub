@@ -5,6 +5,7 @@
 import {cleanup, effect, resource, signal, Text, untracked, View} from 'nsh';
 import {type BookCard, Shadow, WordMedia} from 'lumtub-native';
 import {tr} from '../app/l10n';
+import {linePlayer} from '../app/line-player';
 import {say} from '../app/say';
 import {
   Button,
@@ -66,10 +67,11 @@ export function LineSound(props: {
     const mine = (serial += 1);
     const current = () => mine === serial;
     stage.set('comparing');
-    const line = await WordMedia.play(props.card.key, 100);
+    const volume = linePlayer()?.volume() ?? 100;
+    const line = await WordMedia.play(props.card.key, volume);
     await wait(line * 1000 + PAUSE);
     if (!current()) return;
-    Shadow.hear(TAKE, 100);
+    Shadow.hear(TAKE, volume);
     await wait(Shadow.lengthOf(TAKE) * 1000 + PAUSE);
     if (current()) stage.set('idle');
   };

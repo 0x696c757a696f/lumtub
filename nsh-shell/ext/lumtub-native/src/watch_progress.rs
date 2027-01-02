@@ -12,7 +12,7 @@ use serde_json::Value;
 /// The most videos remembered (`_maxProgress`).
 const MAX_PROGRESS: usize = 500;
 /// Past this share of a video it counts as watched to the end.
-const FINISHED: f64 = 0.95;
+pub(crate) const FINISHED: f64 = 0.95;
 /// Earlier than this, in seconds, a video starts from the beginning.
 const RESUME_FROM: f64 = 10.0;
 

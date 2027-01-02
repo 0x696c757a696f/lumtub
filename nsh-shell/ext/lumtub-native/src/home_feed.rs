@@ -173,6 +173,9 @@ struct Feed {
     dry_until: Option<Instant>,
     /// Counts readings of the sources; an older one's result is dropped.
     generation: u64,
+    /// The sources still running behind the first page; true once their
+    /// videos topped the page up.
+    rest: Option<tokio::task::JoinHandle<bool>>,
 }
 
 impl Feed {
@@ -297,6 +300,12 @@ impl Feed {
             .min(ITEMS_MOST.saturating_sub(self.items.len()));
         self.items.extend(self.queue.drain(..count));
         count > 0
+    }
+
+    /// A page that came out short, its first sources giving little, is
+    /// filled from what is ranked once all answered; whether any came.
+    fn top_up(&mut self) -> bool {
+        self.items.len() < PAGE && self.append_page()
     }
 
     /// 换一批: a new page from the videos already gathered, without those
@@ -595,27 +604,32 @@ async fn read_sources(ask: ForYouAsk, how: Gather, language: String) -> Result<F
     let left_out = feed.left_out(how);
     let ranked = home::rank(&ask, &tastes, &candidates, 0, &left_out);
     if ranked.videos.is_empty() {
+        let mut lanes = [0; 4];
+        for candidate in &candidates {
+            lanes[candidate.lane % 4] += 1;
+        }
         crate::app_warn!(
-            "The home feed came out empty: {} candidates, {} watched",
+            "The home feed came out empty: {} candidates ({lanes:?} by lane), {} watched",
             candidates.len(),
             ask.history.len()
         );
     }
     feed.take_in(how, candidates, ranked, now_ms());
     let view = feed.view(&ask);
-    drop(feed);
     // The sources still running are ranked into the pages after this one.
-    if !reads.is_empty() {
+    feed.rest = (!reads.is_empty()).then(|| {
         tokio::spawn(async move {
             let (mut found, mut failure) = (Vec::new(), None);
             while read_next(&mut reads, &mut found, &mut failure).await {}
             let mut feed = self::feed();
-            if feed.generation == generation {
-                feed.add_candidates(found);
-                feed.rerank(&ask);
+            if feed.generation != generation {
+                return false;
             }
-        });
-    }
+            feed.add_candidates(found);
+            feed.rerank(&ask);
+            feed.top_up()
+        })
+    });
     Ok(view)
 }
 
@@ -793,6 +807,16 @@ impl HomeFeed {
         on_core(read_sources(ask, Gather::named(&how), language)).await
     }
 
+    /// Waits for the sources still running behind the page [HomeFeed::gather]
+    /// gave; the feed again when they topped up a short page, else none.
+    pub async fn settled(ask: ForYouAsk) -> Option<ForYou> {
+        let rest = feed().rest.take()?;
+        on_core(async move { Ok(rest.await.unwrap_or(false).then(|| feed().view(&ask))) })
+            .await
+            .ok()
+            .flatten()
+    }
+
     /// The video `id` was left at `position` of `duration` seconds: what the
     /// feed shows after learning from it.
     pub async fn learn(
@@ -904,6 +928,16 @@ mod tests {
                 .collect(),
             ..ForYouAsk::default()
         }
+    }
+
+    #[test]
+    fn a_short_page_is_topped_up_once_and_a_full_one_left() {
+        let mut feed = gathered(3);
+        feed.queue = items_of(ranking("b", PAGE)).collect();
+        assert!(feed.top_up());
+        assert_eq!(feed.items.len(), 3 + PAGE);
+        feed.queue = items_of(ranking("c", 2)).collect();
+        assert!(!feed.top_up());
     }
 
     #[test]

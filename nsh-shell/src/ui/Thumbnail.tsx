@@ -57,6 +57,8 @@ export function Thumbnail(props: {
   video: Pick<VideoSummary, 'id' | 'thumbnail'>;
   /** The largest there is, for a picture as wide as the page. */
   large?: boolean;
+  /** A row's little picture, 320 wide whatever Settings says. */
+  small?: boolean;
   class?: string;
 }) {
   const failures = signal(0);
@@ -64,8 +66,8 @@ export function Thumbnail(props: {
     failures();
     const own = props.large
       ? `https://i.ytimg.com/vi/${props.video.id}/maxresdefault.jpg`
-      : ownThumbnail(props.video);
-    const first = props.large ? own : thumbnailFor(props.video);
+      : ownThumbnail(props.video, props.small);
+    const first = props.large ? own : thumbnailFor(props.video, props.small);
     const least = own.replace(/\/(maxres|sd)default\.jpg$/, '/hqdefault.jpg');
     return pictureAmong(
       smallerFirst([first, own, least]),

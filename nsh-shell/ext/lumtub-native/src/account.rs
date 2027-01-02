@@ -602,7 +602,7 @@ impl Actor {
 
     async fn playlist_items(&self, id: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
         match self {
-            Actor::Web => web::playlist_items(id, language).await,
+            Actor::Web => web::playlist_copy(id, language).await,
             Actor::Google(token) => Api { token }.playlist_items(id).await.map_err(api_error),
         }
     }
@@ -686,6 +686,11 @@ fn blocks() -> MutexGuard<'static, Blocked> {
     let mut blocked = BLOCKED.lock().expect("lock poisoned by a panic");
     blocked.load();
     blocked
+}
+
+/// Whether YouTube took this network for a bot a short while ago.
+pub(crate) fn recently_blocked() -> bool {
+    blocks().recently_blocked(Instant::now())
 }
 
 /// YouTube took this network for a bot just now. The pause is kept across
@@ -775,12 +780,132 @@ fn members_only(id: &str) -> bool {
     ids.iter().any(|kept| kept == id)
 }
 
+/// The most answers of yt-dlp kept, and their size together.
+const ANSWERS_KEPT: usize = 3;
+const ANSWERS_MOST: usize = 8 << 20;
+/// An answer this close to its addresses' expiry is not used any more.
+const EXPIRY_MARGIN: u64 = 300;
+/// How long an answer that names no expiry is used.
+const UNDATED: u64 = 3600;
+
+/// One of yt-dlp's answers, in memory only: its addresses are never stored.
+struct Answer {
+    id: String,
+    proxy: Option<String>,
+    info: Value,
+    /// Seconds since 1970.
+    until: u64,
+    bytes: usize,
+}
+
+/// yt-dlp's last answers, newest last.
+#[derive(Default)]
+struct Answers(VecDeque<Answer>);
+
+impl Answers {
+    fn keep(&mut self, id: &str, proxy: Option<&str>, info: &Value, now: u64) {
+        self.0.retain(|a| a.id != id && a.until > now);
+        let bytes = weight(info);
+        if bytes > ANSWERS_MOST {
+            return;
+        }
+        self.0.push_back(Answer {
+            id: id.to_owned(),
+            proxy: proxy.map(str::to_owned),
+            info: info.clone(),
+            until: usable_until(info, now),
+            bytes,
+        });
+        while self.0.len() > ANSWERS_KEPT
+            || self.0.iter().map(|a| a.bytes).sum::<usize>() > ANSWERS_MOST
+        {
+            self.0.pop_front();
+        }
+    }
+
+    fn get(&mut self, id: &str, proxy: Option<&str>, now: u64) -> Option<Value> {
+        self.0.retain(|a| a.until > now);
+        self.0
+            .iter()
+            .find(|a| a.id == id && a.proxy.as_deref() == proxy)
+            .map(|a| a.info.clone())
+    }
+}
+
+/// About the bytes [value] holds.
+fn weight(value: &Value) -> usize {
+    size_of::<Value>()
+        + match value {
+            Value::String(s) => s.len(),
+            Value::Array(list) => list.iter().map(weight).sum(),
+            Value::Object(map) => map.iter().map(|(k, v)| k.len() + weight(v)).sum(),
+            _ => 0,
+        }
+}
+
+/// Until when the addresses of [info], had at [now], are used.
+fn usable_until(info: &Value, now: u64) -> u64 {
+    ["requested_formats", "formats"]
+        .iter()
+        .filter_map(|key| info.get(*key)?.as_array()?.first()?.get("url")?.as_str())
+        .find_map(|url| {
+            let (_, query) = url.split_once('?')?;
+            query
+                .split('&')
+                .find_map(|pair| pair.strip_prefix("expire="))?
+                .parse::<u64>()
+                .ok()
+        })
+        .map_or(now + UNDATED, |at| at.saturating_sub(EXPIRY_MARGIN))
+}
+
+static ANSWERS: LazyLock<Mutex<Answers>> = LazyLock::new(Mutex::default);
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+/// Video [id] as [info] answered it a while ago, else asked now: for the
+/// download dialog and casting, which need not ask what playing just did.
+pub(crate) async fn recent_info(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+) -> Result<(Value, Option<String>), String> {
+    let kept = ANSWERS
+        .lock()
+        .expect("lock poisoned by a panic")
+        .get(id, proxy, unix_now());
+    match kept {
+        Some(answer) => Ok((answer, None)),
+        None => info(id, settings, proxy).await,
+    }
+}
+
+/// Video [id] as yt-dlp's JSON answer, asked now, and what to tell the user
+/// about it.
+pub(crate) async fn info(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+) -> Result<(Value, Option<String>), String> {
+    let answer = ask_info(id, settings, proxy).await?;
+    ANSWERS
+        .lock()
+        .expect("lock poisoned by a panic")
+        .keep(id, proxy, &answer.0, unix_now());
+    Ok(answer)
+}
+
 /// Video [id] as yt-dlp's JSON answer, and what to tell the user about it.
 /// A members-only video, and a video taken for a bot while "Ask again with
 /// my account when blocked" is on, is asked again with the browser
 /// sign-in's cookies, and for 30 minutes after a refusal such videos are
 /// asked that way from the start.
-pub(crate) async fn info(
+async fn ask_info(
     id: &str,
     settings: &Settings,
     proxy: Option<&str>,
@@ -2150,6 +2275,26 @@ mod tests {
         let mut other = Some("another".to_owned());
         clear_not_saved(&mut other);
         assert_eq!(other.as_deref(), Some("another"));
+    }
+
+    #[test]
+    fn answers_are_reused_until_they_expire_and_three_at_most() {
+        let dated = json!({"formats": [{"url": "https://x.example/v?a=1&expire=2000"}]});
+        assert_eq!(usable_until(&dated, 100), 2000 - EXPIRY_MARGIN);
+        assert_eq!(usable_until(&json!({}), 100), 100 + UNDATED);
+        let mut kept = Answers::default();
+        kept.keep("a", None, &dated, 100);
+        assert!(kept.get("a", None, 100).is_some());
+        assert!(kept.get("a", Some("socks5://p"), 100).is_none());
+        assert!(kept.get("a", None, 1900).is_none());
+        for id in ["a", "b", "c", "d"] {
+            kept.keep(id, None, &json!({}), 100);
+        }
+        assert!(kept.get("a", None, 100).is_none());
+        assert!(kept.get("d", None, 100).is_some());
+        let huge = Value::String("x".repeat(ANSWERS_MOST));
+        kept.keep("e", None, &huge, 100);
+        assert!(kept.get("e", None, 100).is_none());
     }
 
     #[test]

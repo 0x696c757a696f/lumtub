@@ -8,6 +8,8 @@
 use lumtub_net::{hashes, http};
 use nsh_core::prelude::*;
 use serde_json::Value;
+use std::collections::VecDeque;
+use std::sync::Mutex;
 use std::time::Duration;
 
 /// The categories that may be skipped (`sponsorCategoryNames`).
@@ -27,6 +29,31 @@ pub(crate) const MAX_SEGMENTS: usize = 200;
 /// would land where playing on lands anyway.
 const END_MARGIN: f64 = 0.5;
 const TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The most answers of SponsorBlock kept, the oldest out first.
+const KNOWN: usize = 200;
+
+/// SponsorBlock's answers of this session, so replaying or going back to a
+/// video, or downloading it, asks once.
+static KNOWN_SEGMENTS: Mutex<VecDeque<(String, Vec<SkipSegment>)>> = Mutex::new(VecDeque::new());
+
+fn known(key: &str) -> Option<Vec<SkipSegment>> {
+    KNOWN_SEGMENTS
+        .lock()
+        .expect("lock poisoned by a panic")
+        .iter()
+        .find(|(k, _)| k == key)
+        .map(|(_, segments)| segments.clone())
+}
+
+fn keep(key: String, segments: Vec<SkipSegment>) {
+    let mut kept = KNOWN_SEGMENTS.lock().expect("lock poisoned by a panic");
+    kept.retain(|(k, _)| *k != key);
+    if kept.len() >= KNOWN {
+        kept.pop_front();
+    }
+    kept.push_back((key, segments));
+}
 
 /// A part of a video to skip, in seconds.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -143,16 +170,21 @@ impl Extras {
     /// [CATEGORIES]); none when nothing is marked or the server cannot be
     /// reached, so playing never waits on it.
     pub async fn skip_segments(id: String, categories: Vec<String>) -> Vec<SkipSegment> {
-        let categories: Vec<String> = categories
+        let mut categories: Vec<String> = categories
             .into_iter()
             .filter(|c| CATEGORIES.contains(&c.as_str()))
             .collect();
+        categories.sort_unstable();
         if !crate::search::is_video_id(&id) || categories.is_empty() {
             return Vec::new();
         }
         if let Some(mut saved) = crate::local_video::segments(&id).await {
             saved.retain(|s| categories.contains(&s.category));
             return saved;
+        }
+        let key = format!("{id} {}", categories.join(","));
+        if let Some(segments) = known(&key) {
+            return segments;
         }
         // The names are of [CATEGORIES]: letters and `_`, so only the JSON
         // around them needs escaping in the address.
@@ -174,11 +206,17 @@ impl Extras {
                 .send()
                 .await
                 .ok()?;
-            if !response.status().is_success() {
+            // 404: no video with this prefix has segments, which is an
+            // answer too; a failure is asked again.
+            let found = if response.status().as_u16() == 404 {
+                Vec::new()
+            } else if response.status().is_success() {
+                read(&http::read_capped(response).await?, &id, &categories)
+            } else {
                 return None;
-            }
-            let body = http::read_capped(response).await?;
-            Some(read(&body, &id, &categories))
+            };
+            keep(key, found.clone());
+            Some(found)
         };
         http::runtime()
             .spawn(work)
@@ -328,5 +366,14 @@ mod tests {
             }]
         );
         assert!(read(b"not json", "dQw4w9WgXcQ", &["sponsor".to_owned()]).is_empty());
+    }
+
+    #[test]
+    fn a_sessions_answers_are_kept_up_to_a_cap() {
+        for i in 0..=KNOWN {
+            keep(format!("kept-{i}"), Vec::new());
+        }
+        assert_eq!(known("kept-0"), None);
+        assert_eq!(known(&format!("kept-{KNOWN}")), Some(Vec::new()));
     }
 }

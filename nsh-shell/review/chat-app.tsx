@@ -36,6 +36,7 @@ function Chat() {
           ticker: signal([]),
           fresh: signal({serial: 0, lines: []}),
           replay: signal(false),
+          paid: signal(false),
           more: signal(false),
           views: signal(false),
           restricted: signal<string | null>(null),

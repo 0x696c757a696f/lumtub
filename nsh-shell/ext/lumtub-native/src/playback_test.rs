@@ -149,6 +149,31 @@ pub(crate) fn resident_mb() -> u64 {
     }
 }
 
+/// The memory only Lumtub uses, in MB: [resident_mb] on Windows counts the
+/// graphics driver's and other shared pages too.
+#[cfg(windows)]
+pub(crate) fn private_mb() -> Option<u64> {
+    use windows_sys::Win32::System::ProcessStatus::{
+        K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    // SAFETY: all-zero is a valid `PROCESS_MEMORY_COUNTERS_EX`.
+    let mut counters: PROCESS_MEMORY_COUNTERS_EX = unsafe { std::mem::zeroed() };
+    counters.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+    // SAFETY: the current process pseudo-handle and a counters struct of
+    // the size it says, which the call fills; the longer struct starts as
+    // the one the call names.
+    let read = unsafe {
+        K32GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut counters).cast(), counters.cb)
+    };
+    (read != 0).then_some(counters.PrivateUsage as u64 >> 20)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn private_mb() -> Option<u64> {
+    None
+}
+
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) fn resident_mb() -> u64 {
     // SAFETY: all-zero is a valid `mach_task_basic_info`.
@@ -318,8 +343,8 @@ async fn sample(codec: Codec, seconds: u64, cancelled: Arc<AtomicBool>) -> Playb
         error,
         ..PlaybackSample::default()
     };
-    let (width, height) = stream::screen();
-    let mut settings = stream::settings(width, height, HEIGHT);
+    let displays = crate::displays::sizes();
+    let mut settings = stream::settings(&displays, HEIGHT);
     settings.disabled = [Codec::Av1, Codec::Vp9, Codec::H264, Codec::Vp8]
         .into_iter()
         .filter(|c| *c != codec)

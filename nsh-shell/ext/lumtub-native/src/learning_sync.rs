@@ -464,6 +464,7 @@ fn snapshot(kind: &str) -> Option<Value> {
 
 /// Everything learnt, as the files hold it now.
 pub(crate) fn snapshots() -> Map<String, Value> {
+    crate::learning_review::flush_schedule();
     let kinds = STORES.iter().map(|(kind, ..)| *kind);
     kinds
         .filter_map(|kind| Some((kind.to_owned(), snapshot(kind)?)))
@@ -544,6 +545,8 @@ pub(crate) fn absorb(merged: &Map<String, Value>, taken: &Map<String, Value>) ->
             continue;
         };
         let mut s = state();
+        // A grade still on its way to disk is merged, not overwritten.
+        crate::learning_review::write(s.schedule.unwritten());
         let now = snapshot(kind).filter(|now| Some(now) != taken.get(kind));
         meanwhile |= now.is_some();
         if entry["changed"].as_array().is_none_or(Vec::is_empty) {
@@ -850,6 +853,7 @@ impl LearningSync {
 
     /// Whether something was changed here since the last sync.
     pub async fn unsent() -> bool {
+        crate::learning_review::flush_schedule();
         if link().storage.is_empty() {
             return false;
         }
@@ -865,6 +869,7 @@ impl LearningSync {
 
     /// Sends what changed now, for the app goes out of sight.
     pub fn flush() {
+        crate::learning_review::flush_schedule();
         HURRY.store(true, Ordering::SeqCst);
         touched();
     }

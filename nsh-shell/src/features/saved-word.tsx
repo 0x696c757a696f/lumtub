@@ -155,7 +155,7 @@ export function hearCard(card: BookCard) {
   // A video playing, in the mini player too, waits under the line.
   const player = linePlayer();
   if (player?.playing()) player.pause(true);
-  return WordMedia.play(card.key, 100);
+  return WordMedia.play(card.key, player?.volume() ?? 100);
 }
 
 const open = signal<BookCard | undefined>(undefined);

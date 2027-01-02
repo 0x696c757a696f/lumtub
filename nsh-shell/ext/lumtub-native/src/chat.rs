@@ -3,12 +3,12 @@
 //! `live_chat/get_live_chat` (or `get_live_chat_replay`) is followed answer
 //! by answer, signed out. The page takes what came in since it last asked.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, LazyLock, Mutex, Once};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lumtub_extractor::live_chat::{self, Answer, Kind};
 use nsh_core::prelude::*;
@@ -24,7 +24,10 @@ const MAX_REPLAY_MESSAGES: usize = 200_000;
 /// The most messages waiting for the page; older ones go first.
 const MAX_WAITING: usize = 5_000;
 /// The most messages of a live chat the page keeps; a replay keeps all.
-const MAX_LIVE: usize = 5_000;
+const MAX_LIVE: usize = 2_000;
+/// The ids of a replay remembered to drop what comes again; a live chat
+/// remembers twice what the page keeps.
+const SEEN_REPLAY: usize = 20_000;
 /// The most Super Chats pinned over a live chat.
 const MAX_PINNED: usize = 50;
 /// Waits between a live chat's requests, whatever YouTube asks.
@@ -39,10 +42,14 @@ const LONGEST_MOMENT: usize = 80;
 /// How often, and how much at once, yt-dlp's chat file is read.
 const TAIL_EVERY: Duration = Duration::from_millis(400);
 const TAIL_READ: u64 = 1 << 20;
+/// Tries of deleting that file, [TAIL_EVERY] apart.
+const DELETE_TRIES: u32 = 12;
 /// A chat line is a few kilobytes; one longer than this is skipped.
 const MAX_LINE: usize = 16 << 20;
 /// The longest yt-dlp follows a live chat.
 const LONGEST_RUN: Duration = Duration::from_secs(12 * 60 * 60);
+/// A replay that brings nothing for this long is taken as hung.
+const REPLAY_QUIET: Duration = Duration::from_secs(2 * 60);
 
 /// One chat message as the page shows it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -79,6 +86,14 @@ pub struct Pinned {
     pub until: f64,
 }
 
+/// The lines one page of comments gives, and where the next one is.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Moments {
+    pub lines: Vec<ChatLine>,
+    /// What [Chat::moments] takes for the next page; empty after the last.
+    pub more: String,
+}
+
 /// What came in since the page last asked.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct ChatUpdate {
@@ -104,6 +119,8 @@ pub struct ChatUpdate {
     pub error: Option<String>,
     /// The video has no public chat.
     pub none: bool,
+    /// The chat answered, if only with nothing.
+    pub answered: bool,
 }
 
 #[derive(Default)]
@@ -117,8 +134,14 @@ struct Follow {
     done: bool,
     error: Option<String>,
     none: bool,
+    answered: bool,
     /// A message came in.
     received: bool,
+    /// The ids taken, the oldest first: an answer may bring one again.
+    seen: HashSet<String>,
+    seen_order: VecDeque<String>,
+    /// How many different messages came in.
+    total: usize,
 }
 
 struct Open {
@@ -204,6 +227,7 @@ fn nothing() -> ChatUpdate {
         done: true,
         error: None,
         none: false,
+        answered: false,
     }
 }
 
@@ -301,7 +325,26 @@ impl Follow {
     /// Adds [messages] for the page, the oldest going first past the cap.
     fn add(&mut self, messages: &[ChatLine]) {
         self.received |= !messages.is_empty();
-        self.messages.extend_from_slice(messages);
+        let cap = if self.replay {
+            SEEN_REPLAY
+        } else {
+            2 * MAX_LIVE
+        };
+        for m in messages {
+            if !m.id.is_empty() {
+                if !self.seen.insert(m.id.clone()) {
+                    continue;
+                }
+                self.seen_order.push_back(m.id.clone());
+                if self.seen_order.len() > cap
+                    && let Some(old) = self.seen_order.pop_front()
+                {
+                    self.seen.remove(&old);
+                }
+            }
+            self.messages.push(m.clone());
+            self.total += 1;
+        }
         let over = self.messages.len().saturating_sub(MAX_WAITING);
         self.messages.drain(..over);
     }
@@ -361,10 +404,13 @@ impl Tail {
 async fn through_ytdlp(id: &str, stop: &AtomicBool, state: &Mutex<Follow>) -> Result<(), String> {
     let tools = ytdlp::tools().await?;
     let route = proxy::route().await;
-    let folder = tools
-        .cache
-        .with_file_name("chat-run")
-        .join(NEXT.fetch_add(1, Ordering::Relaxed).to_string());
+    let runs = tools.cache.with_file_name("chat-run");
+    // What an earlier start left: its numbers come again in this one.
+    static CLEARED: Once = Once::new();
+    CLEARED.call_once(|| {
+        let _ = std::fs::remove_dir_all(&runs);
+    });
+    let folder = runs.join(NEXT.fetch_add(1, Ordering::Relaxed).to_string());
     std::fs::create_dir_all(&folder).map_err(|e| e.kind().to_string())?;
     let mut command = tools.command(route.ytdlp.as_deref());
     command.args([
@@ -386,8 +432,9 @@ async fn through_ytdlp(id: &str, stop: &AtomicBool, state: &Mutex<Follow>) -> Re
         .arg("--")
         .arg(format!("https://www.youtube.com/watch?v={id}"));
     let file = folder.join(format!("{id}.live_chat.json"));
-    let mut run = std::pin::pin!(ytdlp::output(command, LONGEST_RUN));
+    let mut run = Box::pin(ytdlp::output(command, LONGEST_RUN));
     let (mut tail, mut ended, mut count) = (Tail::default(), None, 0);
+    let (mut replay, mut heard) = (false, Instant::now());
     while !stop.load(Ordering::Relaxed) && count < MAX_REPLAY_MESSAGES {
         let wait = tokio::time::sleep(TAIL_EVERY);
         if ended.is_none() {
@@ -407,13 +454,29 @@ async fn through_ytdlp(id: &str, stop: &AtomicBool, state: &Mutex<Follow>) -> Re
                 f.replay =
                     !lines.contains(r#""isLive":true"#) && !lines.contains(r#""isLive": true"#);
             }
+            replay = f.replay;
             f.add(&messages);
+            heard = Instant::now();
         }
         if ended.is_some() && !read && lines.is_empty() {
             break;
         }
+        if replay && heard.elapsed() > REPLAY_QUIET {
+            crate::app_warn!("the chat replay brought nothing more and is ended");
+            break;
+        }
     }
-    let _ = std::fs::remove_dir_all(&folder);
+    // Stops yt-dlp if it still runs; Windows deletes its file only once it
+    // is gone.
+    drop(run);
+    for _ in 0..DELETE_TRIES {
+        match std::fs::remove_dir_all(&folder) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                tokio::time::sleep(TAIL_EVERY).await;
+            }
+            _ => break,
+        }
+    }
     let received = count > 0;
     match ended {
         Some(Err(e)) if !received => Err(e),
@@ -445,6 +508,11 @@ async fn follow(
             return Ok(());
         };
         let replay = opened.replay;
+        crate::app_info!(
+            "chat: reading the chat of {id} ({}, {})",
+            if replay { "replay" } else { "live" },
+            if all { "all messages" } else { "top chat" }
+        );
         let endpoint = if replay {
             "live_chat/get_live_chat_replay"
         } else {
@@ -496,6 +564,7 @@ async fn follow(
             let authors = std::mem::take(&mut answer.removed_authors);
             let restricted = answer.restricted.clone().or_else(|| restricted.clone());
             with(&mut |f| {
+                f.answered = true;
                 f.add(&messages);
                 f.removed.extend(removed.iter().cloned());
                 f.removed_authors.extend(authors.iter().cloned());
@@ -554,8 +623,15 @@ async fn follow(
     };
     with(&mut |f| {
         f.done = true;
-        if let Err(e) = &result {
-            f.error = Some(e.clone());
+        match &result {
+            Err(e) => {
+                crate::app_warn!("chat: the chat of {id} stopped: {e}");
+                f.error = Some(e.clone());
+            }
+            Ok(()) if f.replay && !stop.load(Ordering::Relaxed) => {
+                crate::app_info!("chat: replay of {id}: {} messages", f.total);
+            }
+            Ok(()) => {}
         }
     });
 }
@@ -604,6 +680,7 @@ impl Chat {
             done: f.done,
             error: f.error.clone(),
             none: f.none,
+            answered: f.answered,
             ..nothing()
         };
         drop(f);
@@ -615,27 +692,35 @@ impl Chat {
         update
     }
 
-    /// The lines of video [id]'s first comments that name a moment of it,
-    /// as bullet chat flying at that moment, for a video [seconds] long
-    /// (0 when unknown) without a chat (lib/comment_danmaku.dart).
+    /// The lines of a page of video [id]'s first comments that name a moment
+    /// of it, as bullet chat flying at that moment, for a video [seconds]
+    /// long (0 when unknown) without a chat (lib/comment_danmaku.dart).
+    /// [more] is the last page's [Moments::more], empty for the first.
     pub async fn moments(
         id: String,
         seconds: f64,
         language: String,
-    ) -> Result<Vec<ChatLine>, String> {
-        let mut read = Vec::new();
-        let mut page = crate::youtube::YouTube::comments(id, false, language.clone()).await?;
-        for i in 0..COMMENT_PAGES {
-            read.append(&mut page.comments);
-            let Some(next) = page.continuation.take().filter(|_| i + 1 < COMMENT_PAGES) else {
-                break;
-            };
-            match crate::youtube::YouTube::more_comments(next, false, language.clone()).await {
-                Ok(more) => page = more,
-                Err(_) => break,
-            }
-        }
-        Ok(timed_comments(&read, seconds))
+        more: String,
+    ) -> Result<Moments, String> {
+        // `<pages read>:<YouTube's own mark>`.
+        let (read, page) = match more.split_once(':') {
+            Some((read, next)) => (
+                read.parse().unwrap_or(COMMENT_PAGES),
+                crate::youtube::YouTube::more_comments(next.to_owned(), false, language).await?,
+            ),
+            None => (
+                0,
+                crate::youtube::YouTube::comments(id, false, language).await?,
+            ),
+        };
+        Ok(Moments {
+            lines: timed_comments(&page.comments, seconds),
+            more: page
+                .continuation
+                .filter(|_| read + 1 < COMMENT_PAGES)
+                .map(|next| format!("{}:{next}", read + 1))
+                .unwrap_or_default(),
+        })
     }
 
     /// Stops reading chat [number].
@@ -725,8 +810,14 @@ fn timed_comments(comments: &[crate::comments::CommentRow], length: f64) -> Vec<
         if lines.is_empty() || lines.len() > 3 {
             continue;
         }
+        let emojis: BTreeMap<String, String> = comment
+            .emojis
+            .iter()
+            .map(|e| (e.text.clone(), e.picture.clone()))
+            .collect();
         for (i, (at, text)) in lines.into_iter().enumerate() {
             found.push(ChatLine {
+                parts: crate::emoji_pictures::split(&text, &emojis),
                 id: format!("comment:{}:{i}", comment.id),
                 kind: "message".to_owned(),
                 text,
@@ -739,7 +830,6 @@ fn timed_comments(comments: &[crate::comments::CommentRow], length: f64) -> Vec<
                 color: None,
                 ticker_seconds: None,
                 sticker: String::new(),
-                parts: Vec::new(),
             });
         }
     }
@@ -805,6 +895,21 @@ mod tests {
         let mut replay = update(true, vec![said(0, "a", None)]);
         shown.take(&mut replay, &[], &[], 0.0);
         assert_eq!((replay.dropped, replay.repinned), (0.0, false));
+    }
+
+    #[test]
+    fn a_message_that_comes_again_is_taken_once() {
+        let mut follow = Follow::default();
+        follow.add(&[said(1, "a", None), said(2, "b", None)]);
+        follow.add(&[said(2, "b", None), said(3, "c", None)]);
+        let ids: Vec<&str> = follow.messages.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!((ids, follow.total), (vec!["1", "2", "3"], 3));
+        let many: Vec<ChatLine> = (10..10 + 2 * MAX_LIVE)
+            .map(|n| said(n, "d", None))
+            .collect();
+        follow.add(&many);
+        assert_eq!(follow.seen.len(), 2 * MAX_LIVE);
+        assert_eq!(follow.seen_order.len(), 2 * MAX_LIVE);
     }
 
     #[test]

@@ -50,11 +50,13 @@
 //! the picture, then the event thread is told to stop and waited for (at
 //! most [STOP_WAIT]), then the media controls go, then libmpv is destroyed.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use lumtub_player::recovery;
 use nsh_core::JsonValue;
 use serde_json::json;
 
@@ -152,11 +154,13 @@ const DRAW_CHECKS_SOON: u32 = 8;
 const DRAW_CHECK_EVERY: Duration = Duration::from_secs(5);
 
 /// How often the memory in use is read while a video plays, how often it
-/// is noted in the log, and the growth since the last note that brings one
-/// at once (lib/app/picture_health.dart `_logMemory`).
+/// is noted in the log, and the change since the last note that brings one
+/// at once (lib/app/picture_health.dart `_logMemory`). The first look comes
+/// early: opening a 4K video takes the most.
+const MEMORY_FIRST_LOOK: Duration = Duration::from_secs(3);
 const MEMORY_LOOK_EVERY: Duration = Duration::from_secs(10);
 const MEMORY_NOTE_EVERY: Duration = Duration::from_secs(300);
-const MEMORY_NOTE_GROWTH_MB: u64 = 256;
+const MEMORY_NOTE_CHANGE_MB: u64 = 256;
 
 /// Tags of the observed properties.
 const PAUSE: u64 = 1;
@@ -369,6 +373,9 @@ pub(crate) struct Running {
     /// Whether silence is skipped, and the viewer's own speed.
     silence: Silence,
     stops: Stops,
+    /// The options libmpv has of what Settings chose; empty in a
+    /// measurement, which keeps its own.
+    applied: Mutex<Vec<(String, String)>>,
     /// The statistics are being read.
     stats_reading: Arc<AtomicBool>,
     /// The video held until its translated subtitles are loaded.
@@ -475,43 +482,57 @@ impl SkipParts {
     }
 }
 
+/// The options every player has and those that follow from what Settings
+/// chose, the later of a name winning.
+fn options(chosen: &crate::playback::Settings) -> Vec<(String, String)> {
+    let fixed = OPTIONS.into_iter().chain(TONE_MAPPING.iter().copied());
+    let own = |(name, value): (&str, String)| (name.to_owned(), value);
+    fixed
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .chain(chosen.options().into_iter().map(own))
+        .chain(crate::engine_options::options(chosen))
+        .chain(crate::sub_style::style().options().into_iter().map(own))
+        .chain(crate::tuning::tuning().options())
+        .collect()
+}
+
+/// The options that are not as [before] any more in [now], each with the
+/// value that wins; none for one that is gone.
+fn changed<'a>(
+    before: &'a [(String, String)],
+    now: &'a [(String, String)],
+) -> Vec<(&'a str, Option<&'a str>)> {
+    let last = |list: &'a [(String, String)]| -> BTreeMap<&'a str, &'a str> {
+        list.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect()
+    };
+    let (before, now) = (last(before), last(now));
+    let gone = before.keys().filter(|name| !now.contains_key(*name));
+    now.iter()
+        .filter(|(name, value)| before.get(*name) != Some(value))
+        .map(|(name, value)| (*name, Some(*value)))
+        .chain(gone.map(|name| (*name, None)))
+        .collect()
+}
+
 /// Creates libmpv with [OPTIONS] and the platform's [video] options, and
 /// its event thread; none when libmpv is missing or refuses to start.
 pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<Running> {
     let mpv = Mpv::new()?;
     let measured = crate::bench::mpv_options();
     let chosen = crate::playback::settings();
-    let mut chosen_options: Vec<(String, String)> = chosen
-        .options()
-        .into_iter()
-        .map(|(name, value)| (name.to_owned(), value))
-        .collect();
-    chosen_options.extend(crate::engine_options::options(&chosen));
-    chosen_options.extend(
-        crate::sub_style::style()
-            .options()
-            .into_iter()
-            .map(|(name, value)| (name.to_owned(), value)),
-    );
-    chosen_options.extend(crate::tuning::tuning().options());
-    let options = video
+    let applied = options(&chosen);
+    let all = video
         .iter()
         .map(|(name, value)| (*name, value.as_str()))
-        .chain(OPTIONS)
-        .chain(TONE_MAPPING.iter().copied())
         .chain(
-            chosen_options
+            applied
                 .iter()
-                .map(|(name, value)| (name.as_str(), value.as_str())),
-        )
-        .chain(
-            measured
-                .iter()
+                .chain(&measured)
                 .map(|(name, value)| (name.as_str(), value.as_str())),
         );
     let custom = crate::tuning::tuning().custom_names();
     let mut refused = Vec::new();
-    for (name, value) in options {
+    for (name, value) in all {
         if !mpv.option(name, value) {
             if custom.iter().any(|c| c.as_str() == name) {
                 refused.push(name.to_owned());
@@ -550,7 +571,7 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
     mpv.observe(ASPECT, "video-params/aspect", mpv::FORMAT_DOUBLE);
     mpv.observe(ROTATE, "video-params/rotate", mpv::FORMAT_DOUBLE);
     mpv.observe(VID, "vid", mpv::FORMAT_NONE);
-    mpv.log_messages("warn");
+    mpv.log_messages(log_level());
     let mpv = Arc::new(mpv);
     LIVE.lock()
         .expect("lock poisoned by a panic")
@@ -617,6 +638,11 @@ pub(crate) fn start(video: &[(&str, String)], emit: Emit, told: Told) -> Option<
         stops,
         unseen,
         stats_reading: Arc::new(AtomicBool::new(false)),
+        applied: Mutex::new(if measured.is_empty() {
+            applied
+        } else {
+            Vec::new()
+        }),
         held: Arc::default(),
     })
 }
@@ -633,6 +659,17 @@ pub(crate) fn hush_all() {
     }
 }
 
+/// Has every player open its audio output again, after iOS lent the audio
+/// session to the microphone.
+#[cfg(target_os = "ios")]
+pub(crate) fn reload_audio() {
+    for mpv in LIVE.lock().expect("lock poisoned by a panic").iter() {
+        if let Some(mpv) = mpv.upgrade() {
+            mpv.command(&["ao-reload"]);
+        }
+    }
+}
+
 /// Whether a player has not been taken down yet.
 #[cfg(windows)]
 pub(crate) fn any_live() -> bool {
@@ -640,6 +677,16 @@ pub(crate) fn any_live() -> bool {
         .expect("lock poisoned by a panic")
         .iter()
         .any(|mpv| mpv.strong_count() > 0)
+}
+
+/// How much libmpv tells: what it does as well while Lumtub's log keeps
+/// everything.
+fn log_level() -> &'static str {
+    if crate::app_log::kept(log::Level::Debug) {
+        "info"
+    } else {
+        "warn"
+    }
 }
 
 /// Reports the state the player starts in when libmpv is missing.
@@ -664,6 +711,9 @@ impl Running {
             .expect("lock poisoned by a panic")
             .list
             .clear();
+        if source.is_some() {
+            self.take_settings();
+        }
         // A new video starts at the viewer's speed, not in silence.
         if let Some(back) = self
             .silence
@@ -714,6 +764,7 @@ impl Running {
             ] {
                 self.mpv.set_property(name, value);
             }
+            crate::scrobble::begin();
         }
         // A video opened again after a failure goes on where it stopped;
         // a live one at its live edge.
@@ -751,7 +802,7 @@ impl Running {
         }
         let options = options.join(",");
         self.state("loading", None);
-        crate::learning_media::playing(&self.mpv);
+        crate::learning_media::playing(&self.mpv, &addresses.id);
         #[cfg(windows)]
         crate::libmpv_copies::starting();
         // mpv 0.38 put an index before the options; the distributions'
@@ -764,6 +815,35 @@ impl Running {
         {
             self.state("error", Some("Did not start"));
         }
+    }
+
+    /// Gives libmpv what Settings changed since the last video, as the page
+    /// keeps one player from video to video.
+    fn take_settings(&self) {
+        self.mpv.log_messages(log_level());
+        let mut applied = self.applied.lock().expect("lock poisoned by a panic");
+        if applied.is_empty() {
+            return;
+        }
+        let now = options(&crate::playback::settings());
+        let changes = changed(&applied, &now);
+        for (name, value) in &changes {
+            let value = match value {
+                Some(value) => (*value).to_owned(),
+                None => self
+                    .mpv
+                    .string(&format!("option-info/{name}/default-value"), 4096)
+                    .unwrap_or_default(),
+            };
+            if !self.mpv.set_property(name, &value) {
+                crate::app_warn!("player: mpv refused {name} between videos");
+            }
+        }
+        if !changes.is_empty() {
+            let names: Vec<&str> = changes.iter().map(|(name, _)| *name).collect();
+            crate::app_info!("player: settings changed: {}", names.join(", "));
+        }
+        *applied = now;
     }
 
     /// Plays silent stretches faster [on], or no longer.
@@ -822,30 +902,9 @@ impl Running {
         }
     }
 
-    /// Goes to [seconds]. Outside what a split live stream has fetched,
-    /// forward opens it again at its newest moment, and backward stays
-    /// where it is and says so (`PlaybackControls.seek`).
+    /// Goes to [seconds], as every seek does (`reconnect::seek`).
     fn seek(&self, seconds: f64) {
-        let held = || {
-            self.mpv
-                .string("demuxer-cache-state", MAX_CACHE_STATE)
-                .is_some_and(|state| lumtub_player::playback_relay::holds(&state, seconds))
-        };
-        if crate::reconnect::split() && !held() {
-            if seconds > self.mpv.double("time-pos").unwrap_or(0.0) {
-                (self.emit)("reconnect", json!({"at": ""}));
-            } else {
-                let text = crate::youtube::message(
-                    "This live stream cannot go back further at this quality",
-                    &[],
-                );
-                (self.emit)("notice", json!({"text": text}));
-            }
-            return;
-        }
-        // A new seek replaces a pending one inside mpv.
-        self.mpv
-            .command(&["seek", &format!("{seconds:.3}"), "absolute"]);
+        crate::reconnect::seek(&self.mpv, &*self.emit, seconds);
     }
 
     /// Goes `seconds` on from where it is, back when negative. mpv adds up
@@ -1412,6 +1471,8 @@ struct Seen {
     last_timeline: Option<Instant>,
     /// A decoded picture has been seen.
     pictured: bool,
+    /// What decides the picture's look was logged.
+    traced: bool,
     rate: f64,
     watch: crate::reconnect::Watch,
 }
@@ -1448,12 +1509,19 @@ struct Lightening {
 }
 
 impl Lightening {
+    /// Whether the fast scaling draws: the strategy's, or the one switched
+    /// to in a player that may [lighten].
+    fn fast(&self, lighten: bool) -> bool {
+        !self.allowed && lighten || crate::formats::strategy() == "lowResource"
+    }
+
     /// While a video plays, switches to the lighter scaling once for good
     /// when the processor decodes a tall picture or drawing a frame takes
-    /// most of its time ([crate::rendering]).
-    fn check(&mut self, mpv: &Mpv, playing: bool) {
+    /// most of its time ([crate::rendering]); whether it switched now, either
+    /// way.
+    fn check(&mut self, mpv: &Mpv, playing: bool) -> bool {
         if !playing || Instant::now() < self.next {
-            return;
+            return false;
         }
         if !self.allowed {
             self.next = Instant::now() + DRAW_CHECK_EVERY;
@@ -1472,8 +1540,9 @@ impl Lightening {
                 self.allowed = true;
                 self.looks = 0;
                 crate::app_info!("Scaling back to normal");
+                return true;
             }
-            return;
+            return false;
         }
         self.looks += 1;
         self.next = Instant::now()
@@ -1485,7 +1554,7 @@ impl Lightening {
         // Only the automatic strategy lightens, and no scaling or debanding
         // the viewer chose since the player was made.
         if crate::formats::strategy() != "auto" || !crate::playback::settings().lightenable() {
-            return;
+            return false;
         }
         let mut decoding = false;
         // On battery at once, as the Flutter app; else once drawing is slow.
@@ -1507,7 +1576,7 @@ impl Lightening {
                 .string("vo-passes", crate::rendering::MAX_PASSES)
                 .and_then(|passes| crate::rendering::slow_drawing(&passes, fps))
             else {
-                return;
+                return false;
             };
             format!("player: frames take {draw:.1} ms to draw")
         };
@@ -1531,6 +1600,7 @@ impl Lightening {
             }
         }
         crate::app_info!("{why}; scaling switched to the fast kind");
+        true
     }
 }
 
@@ -1547,7 +1617,7 @@ impl MemoryNote {
     fn new() -> Self {
         let now = Instant::now();
         MemoryNote {
-            look: now + MEMORY_LOOK_EVERY,
+            look: now + MEMORY_FIRST_LOOK,
             next: now,
             noted: 0,
             most: 0,
@@ -1562,7 +1632,7 @@ impl MemoryNote {
         self.look = now + MEMORY_LOOK_EVERY;
         let holds = crate::playback_test::resident_mb();
         self.most = self.most.max(holds);
-        if holds == 0 || (now < self.next && holds < self.noted + MEMORY_NOTE_GROWTH_MB) {
+        if holds == 0 || (now < self.next && holds.abs_diff(self.noted) < MEMORY_NOTE_CHANGE_MB) {
             return;
         }
         self.next = now + MEMORY_NOTE_EVERY;
@@ -1578,7 +1648,9 @@ impl MemoryNote {
             .filter(|name| mpv.int64(name).is_some())
             .count();
         crate::app_info!(
-            "player: the app holds {holds} MB, {} MB at most; the cache {} MB, {} MB of it ahead; pictures {} MB; {}x{} {} with {} as {}, drawn {}x{}; {subtitles} subtitles",
+            "player: the app holds {holds} MB{}, {} MB at most; the cache {} MB, {} MB of it ahead; pictures {} MB; {}x{} {} with {} as {}, drawn {}x{}; {subtitles} subtitles",
+            crate::playback_test::private_mb()
+                .map_or_else(String::new, |own| format!(" ({own} MB its own)")),
             self.most,
             mib("total-bytes"),
             mib("fw-bytes"),
@@ -1608,6 +1680,8 @@ fn cache_bytes(state: &str, key: &str) -> Option<u64> {
 
 /// The most of mpv's lines logged for one video.
 const MPV_LINES: usize = 200;
+/// As many while the log keeps everything.
+const MPV_LINES_DEBUG: usize = 2000;
 
 /// mpv's own warnings and errors in the log, a repeated line once.
 #[derive(Default)]
@@ -1626,13 +1700,18 @@ impl MpvLines {
             return false;
         };
         let text = without_paths(text.trim());
-        if level != "warn" && !prefix.contains("sub") && text != self.last {
+        if matches!(&*level, "error" | "fatal") && !prefix.contains("sub") && text != self.last {
             if self.errors.len() >= KEPT_ERRORS {
                 self.errors.pop_front();
             }
             self.errors.push_back(text.clone());
         }
-        if text == self.last || self.count >= MPV_LINES {
+        let most = if crate::app_log::kept(log::Level::Debug) {
+            MPV_LINES_DEBUG
+        } else {
+            MPV_LINES
+        };
+        if text == self.last || self.count >= most {
             return false;
         }
         self.count += 1;
@@ -1641,7 +1720,7 @@ impl MpvLines {
         let expected = cfg!(windows) && text == "Failed to query swap chain's output information";
         let behind = text.starts_with("Audio/Video desynchronisation");
         self.last = text;
-        if expected {
+        if expected || !matches!(&*level, "warn" | "error" | "fatal") {
             crate::app_debug!("{line}");
         } else if level == "warn" {
             crate::app_warn!("{line}");
@@ -1650,6 +1729,47 @@ impl MpvLines {
         }
         behind
     }
+}
+
+/// How far into a video what decides its look is logged: the first frames
+/// of a picture are drawn by then.
+const LOOK_AFTER: f64 = 5.0;
+
+/// What decides the picture's look, for the log: how its colours are coded
+/// and reach the screen, the warm light over them, and whether the shaders
+/// of picture enhancement run, which is only on a picture scaled up.
+fn look(mpv: &Mpv) -> String {
+    let text = |name: &str| mpv.string(name, 64).unwrap_or_else(|| "?".to_owned());
+    let mut line = format!(
+        "player: colours {} {}, {}, {}, pixels {}/{}, output {}, screen {:.1} times white, warm light {:.2}",
+        text("video-params/colormatrix"),
+        text("video-params/colorlevels"),
+        text("video-params/primaries"),
+        text("video-params/gamma"),
+        text("video-params/hw-pixelformat"),
+        text("video-out-params/pixelformat"),
+        text("current-vo"),
+        crate::screen_hdr::screen().headroom,
+        crate::warm::warmth(),
+    );
+    let tier = crate::playback::settings().upscaling;
+    if tier != crate::upscale::TIERS[0] {
+        let passes = mpv
+            .string("vo-passes", crate::rendering::MAX_PASSES)
+            .unwrap_or_default();
+        line.push_str(&format!(
+            "; enhancement {tier}: {} drawing passes for {} lines in {}{}",
+            crate::rendering::slowest(&passes, usize::MAX).len(),
+            text("video-params/h"),
+            text("osd-height"),
+            if text("glsl-shaders").is_empty() {
+                ", no shaders"
+            } else {
+                ""
+            }
+        ));
+    }
+    line
 }
 
 /// What the picture that fell behind is and where its time goes, for the
@@ -1754,6 +1874,11 @@ fn stopped(refused: bool, said: &MpvLines, emit: &(dyn Fn(&str, JsonValue) + Sen
     } else {
         cause(&said.errors).unwrap_or("Something went wrong; please try again")
     };
+    // Nothing is asked for ahead for a while after "too many requests".
+    use lumtub_extractor::failure::{FailureKind, classify};
+    if classify(&[message]).kind == FailureKind::RateLimited {
+        crate::ahead::pause();
+    }
     emit("state", json!({"state": "error", "message": message}));
 }
 
@@ -1790,6 +1915,30 @@ fn remake_output(
         "notice",
         json!({"text": crate::youtube::message(text, &[])}),
     );
+}
+
+/// Crops the picture as [fast] scaling or the full one needs it, when that
+/// is not the [crop] it has.
+fn fit_crop(mpv: &Mpv, crop: &mut String, fast: bool) {
+    let now = padding_crop(mpv, fast);
+    if now != *crop && mpv.set_property("video-crop", &now) {
+        *crop = now;
+    }
+}
+
+/// Makes the video's decoder again after the system took it away, unless
+/// it [renewed] one just now.
+fn renew_decoder(mpv: &Mpv, renewed: &mut Option<Instant>) -> bool {
+    let now = Instant::now();
+    if renewed.is_some_and(|at| now.duration_since(at) < recovery::RENEWAL) {
+        return false;
+    }
+    *renewed = Some(now);
+    crate::app_warn!("player: the system took the video decoder; making it again");
+    mpv.set_property("vid", "no");
+    mpv.set_property("vid", "auto");
+    mpv.command(&["seek", "0", "relative+exact"]);
+    true
 }
 
 /// The `video-crop` for the picture now decoded, empty for none.
@@ -1845,12 +1994,16 @@ fn events(
     };
     // When the video output was made again, the last 10 minutes of it.
     let mut remade: Vec<Instant> = Vec::new();
+    // When a new decoder was made for one the system took.
+    let mut renewed: Option<Instant> = None;
     let mut frozen = crate::picture_health::Frozen::default();
     let mut memory = MemoryNote::new();
     let mut parking = crate::parking::Parking::default();
     while !stop.load(Ordering::SeqCst) {
         let playing = seen.last_state == "playing";
-        light.check(mpv, playing);
+        if light.check(mpv, playing) {
+            fit_crop(mpv, &mut crop, light.fast(lighten));
+        }
         memory.check(mpv, playing);
         let idle = unseen.load(Ordering::Relaxed) && seen.rests();
         parking.check(mpv, idle);
@@ -1920,34 +2073,38 @@ fn events(
             mpv::EVENT_SHUTDOWN => break,
             mpv::EVENT_VIDEO_RECONFIG => {
                 told(mpv, Moment::Reconfigured);
-                // The strategy's fast scaling and the one lightened to.
-                let fast = !light.allowed && lighten || crate::formats::strategy() == "lowResource";
-                let now = padding_crop(mpv, fast);
-                if now != crop && mpv.set_property("video-crop", &now) {
-                    crop = now;
-                }
+                fit_crop(mpv, &mut crop, light.fast(lighten));
                 continue;
             }
             mpv::EVENT_LOG_MESSAGE if !event.data.is_null() => {
                 if said.log(event) {
                     crate::app_info!("{}", behind(mpv));
                 }
-                if let Some((_, _, text)) = mpv::log_message(event)
-                    && text.contains("Mapping hardware decoded surface failed")
-                {
-                    remake_output(mpv, &mut remade, emit);
-                }
-                if let Some((prefix, _, text)) = mpv::log_message(event)
-                    && seen.last_state != "error"
-                    && !seen.watch.said(
-                        &prefix,
-                        &text,
-                        seen.loaded && seen.last_state == "playing",
-                        emit,
-                    )
-                {
-                    stopped(seen.watch.was_refused(), &said, emit);
-                    seen.last_state = "error";
+                if let Some((prefix, _, text)) = mpv::log_message(event) {
+                    if recovery::graphics_lost(&text) {
+                        remake_output(mpv, &mut remade, emit);
+                    }
+                    if !audio_only
+                        && recovery::decoder_lost(&text)
+                        && renew_decoder(mpv, &mut renewed)
+                    {
+                        seen.watch.decoder_renewed();
+                    }
+                    // The lost decoder's last errors.
+                    let late = prefix == "vd"
+                        && renewed.is_some_and(|at| at.elapsed() < recovery::RENEWAL);
+                    if !late
+                        && seen.last_state != "error"
+                        && !seen.watch.said(
+                            &prefix,
+                            &text,
+                            seen.loaded && seen.last_state == "playing",
+                            emit,
+                        )
+                    {
+                        stopped(seen.watch.was_refused(), &said, emit);
+                        seen.last_state = "error";
+                    }
                 }
                 continue;
             }
@@ -1986,7 +2143,10 @@ fn events(
                 let flag = mpv::property_flag(property);
                 let number = mpv::property_double(property);
                 match event.reply_userdata {
-                    PAUSE => seen.paused = flag.unwrap_or(false),
+                    PAUSE => {
+                        seen.paused = flag.unwrap_or(false);
+                        crate::danmaku::wake();
+                    }
                     CACHE_WAIT => seen.waiting = flag.unwrap_or(false),
                     SEEKING => seen.seeking = flag.unwrap_or(false),
                     EOF => {
@@ -2003,6 +2163,16 @@ fn events(
                     }
                     TIME => {
                         seen.position = number.unwrap_or(0.0);
+                        if seen.pictured && !seen.traced && !audio_only && !seen.paused {
+                            seen.traced = seen.position >= LOOK_AFTER;
+                            if seen.traced {
+                                crate::app_info!("{}", look(mpv));
+                            }
+                        }
+                        // A paused video was moved: its bullets too.
+                        if seen.paused {
+                            crate::danmaku::wake();
+                        }
                         #[cfg(windows)]
                         if seen.loaded && !seen.seeking && seen.position >= 1.0 {
                             crate::libmpv_copies::played();
@@ -2089,6 +2259,7 @@ fn events(
                         continue;
                     }
                     OSD_SIZE => {
+                        crate::danmaku::wake();
                         place_second(mpv);
                         continue;
                     }
@@ -2169,6 +2340,31 @@ fn events(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_what_settings_changed_is_given_between_videos() {
+        let list = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+            pairs
+                .iter()
+                .map(|(n, v)| ((*n).into(), (*v).into()))
+                .collect()
+        };
+        let before = list(&[
+            ("scale", "spline36"),
+            ("scale", "bilinear"),
+            ("deband", "no"),
+        ]);
+        assert!(changed(&before, &before).is_empty());
+        let now = list(&[("scale", "spline36"), ("cache", "yes")]);
+        assert_eq!(
+            changed(&before, &now),
+            [
+                ("cache", Some("yes")),
+                ("scale", Some("spline36")),
+                ("deband", None),
+            ]
+        );
+    }
 
     #[test]
     fn a_paused_video_that_seeks_still_rests() {

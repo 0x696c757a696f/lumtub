@@ -454,7 +454,7 @@ impl Joined {
             .handle()
             .block_on(crate::account::info(
                 &self.video,
-                &stream::settings(0, 0, 0),
+                &stream::settings(&[], 0),
                 self.ytdlp_proxy.as_deref(),
             ));
         let Ok((fresh, _)) = fresh else {
@@ -619,10 +619,10 @@ async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
         words,
         sound,
     } = want;
-    let settings = stream::settings(0, 0, 0);
+    let settings = stream::settings(&[], 0);
     let route = proxy::route().await;
     // As playback does: signed in when YouTube refuses without.
-    let info = match crate::account::info(&id, &settings, route.ytdlp.as_deref()).await {
+    let info = match crate::account::recent_info(&id, &settings, route.ytdlp.as_deref()).await {
         Ok((info, _)) => Some(info),
         Err(e) => {
             crate::app_warn!("Cast: yt-dlp could not resolve: {e}");

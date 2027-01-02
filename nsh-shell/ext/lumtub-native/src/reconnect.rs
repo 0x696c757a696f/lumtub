@@ -10,6 +10,7 @@ use lumtub_player::playback_relay::{self, Route};
 use lumtub_player::recovery::{self, DecodeErrors, Recovery, ResumePoint};
 use serde_json::json;
 
+use crate::mpv::Mpv;
 use crate::search::clock;
 
 /// What outlives one file: the attempts, the video they are for and where
@@ -30,6 +31,8 @@ struct Shared {
     refusals: u32,
     /// Whether its address is one the TV app was given.
     tv: bool,
+    /// How the file open now is read, for the log.
+    how: &'static str,
     /// Until when quick start addresses are not asked for: they were refused
     /// for a new visitor too.
     quick_off: Option<Instant>,
@@ -74,6 +77,7 @@ impl Shared {
             reopening: false,
             refusals: 0,
             tv: false,
+            how: "direct",
             quick_off: None,
         }
     }
@@ -151,12 +155,63 @@ pub(crate) fn allowed() -> (bool, bool) {
 pub(crate) fn routed(relayed: bool, split: bool, live: bool) {
     let mut shared = shared();
     shared.live = live;
+    shared.how = match (split, relayed) {
+        (true, _) => "split live",
+        (false, true) => "through the relay",
+        (false, false) => "direct",
+    };
     shared.route.opened(relayed, split, Instant::now());
 }
 
 /// Whether the file open now is a split live stream.
 pub(crate) fn split() -> bool {
     shared().route.split()
+}
+
+/// The most of libmpv's cache state that is read.
+const MAX_CACHE_STATE: usize = 64 * 1024;
+
+/// Goes to [seconds]. Outside what a split live stream has fetched, forward
+/// opens it again at its newest moment, and backward stays where it is and
+/// says so (`PlaybackControls.seek`). Every seek to a moment goes through
+/// this: the page's, the media keys' and the notification's.
+pub(crate) fn seek(
+    mpv: &Mpv,
+    emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
+    seconds: f64,
+) {
+    let held = || {
+        mpv.string("demuxer-cache-state", MAX_CACHE_STATE)
+            .is_some_and(|state| playback_relay::holds(&state, seconds))
+    };
+    if split() && !held() {
+        if seconds > mpv.double("time-pos").unwrap_or(0.0) {
+            emit("reconnect", json!({"at": ""}));
+        } else {
+            let text = crate::youtube::message(
+                "This live stream cannot go back further at this quality",
+                &[],
+            );
+            emit("notice", json!({"text": text}));
+        }
+        return;
+    }
+    // A new seek replaces a pending one inside mpv.
+    mpv.command(&["seek", &format!("{seconds:.3}"), "absolute"]);
+}
+
+/// [seek] by [seconds] from where it is, back when negative.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) fn seek_by(
+    mpv: &Mpv,
+    emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
+    seconds: f64,
+) {
+    if split() {
+        let now = mpv.double("time-pos").unwrap_or(0.0);
+        return seek(mpv, emit, (now + seconds).max(0.0));
+    }
+    mpv.command(&["seek", &format!("{seconds:.3}"), "relative"]);
 }
 
 /// What the event thread watches of one file.
@@ -171,6 +226,8 @@ pub(crate) struct Watch {
     forbidden: bool,
     /// [Watch::forbidden] was acted on.
     told: bool,
+    /// Why the video is being opened again, for the log.
+    why: Option<&'static str>,
     decode: DecodeErrors,
     /// Whether power was short when last looked, while the battery has a
     /// strategy of its own.
@@ -236,6 +293,19 @@ impl Watch {
         }
         crate::stream_relay::drain_log();
         let strict = crate::stream_relay::strict_tls();
+        let reason = if self.forbidden {
+            "YouTube refused an address"
+        } else if self.refused {
+            "the relay refused libmpv"
+        } else {
+            self.why.take().unwrap_or("playback stopped")
+        };
+        crate::app_warn!(
+            "player: playback interrupted, opening {} again at {} ({reason}; {})",
+            shared.video,
+            clock(position),
+            shared.how
+        );
         if self.forbidden {
             // Not the relay's doing: other addresses are what is needed.
             shared.refusals += 1;
@@ -260,10 +330,17 @@ impl Watch {
             if shared.refusals == VISITORS + 2 && !cfg!(test) {
                 lumtub_net::http::runtime().spawn(async { crate::published::newer().await });
             }
+            // A live's picture and sound apart refused twice: its HLS
+            // stream comes from other addresses.
+            if shared.route.split() {
+                shared.route.failed(true, strict, now);
+                if !shared.route.use_split() {
+                    crate::app_warn!("player: playing {} from HLS, up to 1080p", shared.video);
+                }
+            }
         } else {
             shared.route.failed(self.refused, strict, now);
         }
-        crate::app_warn!("player: playback interrupted, opening the video again");
         self.send(&mut shared, position, emit);
         true
     }
@@ -310,7 +387,17 @@ impl Watch {
             }
             shared.broken = Some(now);
         }
+        self.why = Some(if lost {
+            "a transfer failed"
+        } else {
+            "frames failed to decode"
+        });
         self.lost_in(state, emit)
+    }
+
+    /// A new decoder was made: the old one's errors say nothing of it.
+    pub(crate) fn decoder_renewed(&mut self) {
+        self.decode = DecodeErrors::default();
     }
 
     /// Whether the file ending at [duration] stopped short of its end; a
@@ -327,6 +414,9 @@ impl Watch {
         silent: bool,
         emit: &(dyn Fn(&str, nsh_core::JsonValue) + Send + Sync),
     ) -> bool {
+        if silent {
+            self.why = Some("the sound did not open");
+        }
         !silent || self.lost(emit)
     }
 
@@ -391,6 +481,7 @@ impl Watch {
             || shared().recovery.stalled(now);
         if stuck {
             self.waiting_since = None;
+            self.why = Some("playback stalled");
             return self.lost(emit);
         }
         true
@@ -457,6 +548,21 @@ mod tests {
         let seen = [None, Some(false), Some(true), Some(true), None, Some(true)];
         let moved = seen.map(|saving| watch.plugged(saving));
         assert_eq!(moved, [false, false, true, false, false, false]);
+    }
+
+    #[test]
+    fn a_split_live_refused_twice_is_played_from_hls() {
+        let emit = |_: &str, _: nsh_core::JsonValue| {};
+        let state = Mutex::new(Shared::new());
+        lock(&state).opened("split-test");
+        for split_after in [true, false] {
+            lock(&state).route.opened(false, true, Instant::now());
+            let mut watch = Watch::default();
+            assert!(watch.said_in(&state, "curl", "HTTP error 403", false, &emit));
+            assert!(watch.lost_in(&state, &emit));
+            assert_eq!(lock(&state).route.use_split(), split_after);
+            lock(&state).opened("split-test");
+        }
     }
 
     #[test]

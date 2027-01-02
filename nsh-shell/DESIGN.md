@@ -190,9 +190,10 @@ role. No emoji as icons.
 The Flutter app's fonts and their order, worked out on the Rust side
 (`ext/lumtub-native/src/fonts.rs`) and put in the theme as `font-sans`,
 `font-display` (headings, the logo) and `font-mono` (lengths, times):
-Inter for Latin, Cyrillic and Greek, the bundled Noto Sans SC for Chinese,
-the blank face for invisible characters, then the system's. In Japanese,
-Korean and traditional Chinese the bundled face is left out, so the system
+Inter for Latin, Cyrillic and Greek, Noto Sans SC for Chinese where the
+system has it (the app does not carry it, which saves 10 MiB), the blank
+face for invisible characters, then the system's. In Japanese, Korean and
+traditional Chinese that face is left out, so the system
 picks a face with that language's character forms: the app sets its
 locale to the interface language (`setLocale`), which the platform's text
 engine shapes with. A skin's own faces (skin.jsonc `text`) go first.
@@ -607,3 +608,7 @@ app keeps; the audit is in the project files
   last time and never shown, and the new ones follow them
   (`home_feed.rs`), where Flutter shows the last feed and replaces it some
   seconds later.
+- **The window's least size** is 480 x 360 on every desktop (`nsh.json`
+  `window.minSize` is one value for all); Flutter held Windows to 960 x 600.
+- **Nothing is asked for ahead on battery** (a pointed-at card, the next
+  video; `ahead.rs`), as the resource rules ask; Flutter did.

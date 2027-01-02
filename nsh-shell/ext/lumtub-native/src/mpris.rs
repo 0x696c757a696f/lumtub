@@ -254,7 +254,7 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>, emit:
                 match method {
                     "Next" => emit("button", json!({"button": "next"})),
                     "Previous" => emit("button", json!({"button": "previous"})),
-                    _ => call(&mpv, &calls, method, &parameters),
+                    _ => call(&mpv, &emit, &calls, method, &parameters),
                 }
                 invocation.return_value(None);
             })
@@ -277,11 +277,11 @@ fn register(bus: &DBusConnection, data: &Arc<Mutex<Data>>, mpv: &Arc<Mpv>, emit:
 }
 
 /// Runs the player method [method] with [parameters] on libmpv.
-fn call(mpv: &Mpv, data: &Mutex<Data>, method: &str, parameters: &Variant) {
+fn call(mpv: &Mpv, emit: &Emit, data: &Mutex<Data>, method: &str, parameters: &Variant) {
     let seek = |to: f64| {
         let duration = data.lock().expect("lock poisoned by a panic").duration;
         let to = if duration > 0.0 { to.min(duration) } else { to };
-        mpv.command(&["seek", &format!("{:.3}", to.max(0.0)), "absolute"]);
+        crate::reconnect::seek(mpv, &**emit, to.max(0.0));
     };
     match method {
         "Play" => {

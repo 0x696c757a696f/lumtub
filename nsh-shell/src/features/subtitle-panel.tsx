@@ -97,8 +97,9 @@ export function SubtitlePanel(props: {
   second: number;
   /** The places asked for that are still loading; -1 for none. */
   loading?: {first: number; second: number};
-  onFirst: (index: number) => void;
-  onSecond: (index: number) => void;
+  /** A choice; one [swapped] with the other side is for this video only. */
+  onFirst: (index: number, swapped: boolean) => void;
+  onSecond: (index: number, swapped: boolean) => void;
   onList: () => void;
   onStyle: () => void;
   onClose: () => void;
@@ -121,19 +122,23 @@ export function SubtitlePanel(props: {
     which === 'first' ? props.first : props.second;
   const across = (which: Side): Side =>
     which === 'first' ? 'second' : 'first';
-  const set = (which: Side, index: number) =>
-    which === 'first' ? props.onFirst(index) : props.onSecond(index);
+  const set = (which: Side, index: number, swapped: boolean) =>
+    which === 'first'
+      ? props.onFirst(index, swapped)
+      : props.onSecond(index, swapped);
   const choose = (which: Side, index: number) => {
     const mine = chosen(which);
     if (index === mine) return;
     // The same track on both sides is only ever shown on one.
-    if (index >= 0 && index === chosen(across(which))) set(across(which), mine);
-    set(which, index);
+    const swapped = index >= 0 && index === chosen(across(which));
+    if (swapped) set(across(which), mine, true);
+    set(which, index, swapped);
   };
   /** Both lists side by side where they have the room, else one with tabs
    * (`singleColumn`). */
   const twoLists = () =>
     !isPhone() &&
+    !short() &&
     Math.min(PANEL_WIDTH, windowSize().width - BESIDE) >= grown(TWO_LISTS);
 
   const original = computed(() =>
@@ -502,7 +507,11 @@ export function SubtitlePanel(props: {
             onDone={offer().onDone}
             onSetUp={() => (
               props.onClose(),
-              navigate({name: 'settings', category: 'subtitles'})
+              navigate({
+                name: 'settings',
+                category: 'privacy',
+                sub: 'translation',
+              })
             )}
           />
         )}

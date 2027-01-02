@@ -46,6 +46,8 @@ const VOICE_TIME: Duration = Duration::from_secs(20);
 /// bytes they may take together.
 const SOUNDS_KEEP: usize = 1000;
 const SOUNDS_BYTES: u64 = 100 << 20;
+/// How long a sound file is kept after it was made.
+const SOUNDS_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 /// What reading aloud came to; both empty when the voice chosen reads it.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
@@ -148,6 +150,7 @@ pub(crate) async fn say(
     let file = match made {
         Ok(file) => file,
         Err(why) => {
+            crate::app_warn!("The {service} voice did not read a text in {language}: {why:?}");
             return Said {
                 problem: why.problem(service),
                 note: String::new(),
@@ -158,6 +161,8 @@ pub(crate) async fn say(
         .spawn_blocking(move || {
             let problem = play(&file, volume);
             if problem.is_empty() && !decodes() {
+                // Made again the next time rather than kept as it is.
+                let _ = std::fs::remove_file(&file);
                 return message(FAILED, &["the sound could not be played"]);
             }
             problem
@@ -165,6 +170,7 @@ pub(crate) async fn say(
         .await
         .unwrap_or_else(|_| message(FAILED, &["stopped"]));
     if !problem.is_empty() {
+        crate::app_warn!("Could not play the sound of a text in {language}");
         note.clear();
     }
     Said { problem, note }
@@ -395,6 +401,23 @@ fn trim_sounds(folder: &Path, newest: &Path) {
     }
 }
 
+/// Removes the sound files of `folder` made more than [SOUNDS_AGE] before
+/// `now`; once a start.
+pub(crate) fn drop_old_sounds(folder: &Path, now: std::time::SystemTime) {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .is_ok_and(|at| now.duration_since(at).is_ok_and(|age| age > SOUNDS_AGE));
+        if old && let Err(e) = std::fs::remove_file(entry.path()) {
+            crate::app_warn!("Could not tidy the word sounds: {e}");
+        }
+    }
+}
+
 /// Where the sound of `text` in `language` from `service` is kept.
 fn sound_file(folder: &Path, service: &str, language: &str, text: &str) -> PathBuf {
     let key = hex(&Sha256::digest(format!("{service}\n{language}\n{text}")))[..40].to_owned();
@@ -567,6 +590,21 @@ mod tests {
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), SOUNDS_KEEP);
         assert!(newest.exists());
         assert!(!dir.join("00001.mp3").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn sounds_older_than_a_month_are_removed() {
+        let dir = std::env::temp_dir().join(format!("lumtub-old-sounds-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let now = std::time::SystemTime::now();
+        for (name, age) in [("old.mp3", SOUNDS_AGE * 2), ("new.mp3", Duration::ZERO)] {
+            let file = std::fs::File::create(dir.join(name)).unwrap();
+            file.set_modified(now - age).unwrap();
+        }
+        drop_old_sounds(&dir, now);
+        assert!(!dir.join("old.mp3").exists());
+        assert!(dir.join("new.mp3").exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

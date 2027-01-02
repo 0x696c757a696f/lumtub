@@ -973,11 +973,7 @@ export function ChannelRow(props: {result: VideoSummary}) {
           </If>
         </View>
       </Pressable>
-      <FollowButton
-        channel={channel()}
-        groups={!isPhone()}
-        compact={isPhone()}
-      />
+      <FollowButton channel={channel()} groups compact={isPhone()} />
     </View>
   );
 }

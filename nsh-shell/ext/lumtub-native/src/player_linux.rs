@@ -13,6 +13,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::ffi::{CStr, c_char, c_int, c_void};
+use std::os::fd::{AsRawFd, OwnedFd};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -115,6 +116,8 @@ pub(crate) struct Gl {
     get_integer: GetIntegerFn,
     loader: Box<Loader>,
     _waker: Box<Waker>,
+    /// What libmpv keeps a pointer to, and the open file it names.
+    _node: Option<(Box<mpv::DrmParams>, OwnedFd)>,
 }
 
 impl Gl {
@@ -131,13 +134,22 @@ impl Gl {
         }
         // SAFETY: GL's glGetIntegerv, as the context's loader returned it.
         let get_integer = unsafe { std::mem::transmute::<*mut c_void, GetIntegerFn>(get_integer) };
+        let display = native_display(area);
+        // The libmpv shipped has no X11 code (that is GPL), so there VA-API
+        // finds the GPU by its render node.
+        let node = display
+            .is_some_and(|(kind, _)| kind == mpv::RENDER_PARAM_X11_DISPLAY)
+            .then(|| render_node((!glx).then_some(&*loader)))
+            .flatten()
+            .map(|file| (Box::new(mpv::DrmParams::new(file.as_raw_fd())), file));
         // SAFETY: the area's context is current (realize made it so) and
         // the loader is that context's; the Box keeps it at one address.
         let render = unsafe {
             mpv.opengl(
                 proc_address,
                 (&*loader as *const Loader).cast_mut().cast(),
-                native_display(area),
+                display,
+                node.as_ref().map(|(drm, _)| &**drm),
             )
         }?;
         let waker = Box::new(Waker {
@@ -152,6 +164,7 @@ impl Gl {
             get_integer,
             loader,
             _waker: waker,
+            _node: node,
         })
     }
 
@@ -160,6 +173,57 @@ impl Gl {
         // SAFETY: the caller made the renderer's context current.
         unsafe { self.render.free() };
     }
+}
+
+/// The render node of the GPU behind the current EGL display where EGL names
+/// it ([egl] finds its functions; none under GLX), else the first that opens.
+fn render_node(egl: Option<&Loader>) -> Option<OwnedFd> {
+    type Current = unsafe extern "C" fn() -> *mut c_void;
+    type QueryDisplay = unsafe extern "C" fn(*mut c_void, c_int, *mut isize) -> u32;
+    type QueryDevice = unsafe extern "C" fn(*mut c_void, c_int) -> *const c_char;
+    const DEVICE: c_int = 0x322c;
+    const RENDER_NODE_FILE: c_int = 0x3377;
+
+    let open = |path: &std::path::Path| {
+        std::fs::File::options()
+            .read(true)
+            .write(true)
+            .open(path)
+            .ok()
+            .map(OwnedFd::from)
+    };
+    let functions = egl.map(|egl| {
+        [
+            egl.find(c"eglGetCurrentDisplay"),
+            egl.find(c"eglQueryDisplayAttribEXT"),
+            egl.find(c"eglQueryDeviceStringEXT"),
+        ]
+    });
+    let functions = functions.filter(|all| all.iter().all(|f| !f.is_null()));
+    let named = functions.and_then(|functions| {
+        // SAFETY: EGL's functions of these names, which have these types.
+        let (current, display, device) = unsafe {
+            (
+                std::mem::transmute::<*mut c_void, Current>(functions[0]),
+                std::mem::transmute::<*mut c_void, QueryDisplay>(functions[1]),
+                std::mem::transmute::<*mut c_void, QueryDevice>(functions[2]),
+            )
+        };
+        let mut gpu = 0isize;
+        // SAFETY: the display current on this thread, a local to write to,
+        // and a string EGL owns, copied at once.
+        unsafe {
+            let shown = current();
+            if shown.is_null() || display(shown, DEVICE, &mut gpu) == 0 || gpu == 0 {
+                return None;
+            }
+            let name = device(gpu as *mut c_void, RENDER_NODE_FILE);
+            (!name.is_null()).then(|| CStr::from_ptr(name).to_string_lossy().into_owned())
+        }
+    });
+    named
+        .and_then(|path| open(path.as_ref()))
+        .or_else(|| (128..136).find_map(|n| open(format!("/dev/dri/renderD{n}").as_ref())))
 }
 
 /// The window system's display for libmpv's hardware decoding interop:

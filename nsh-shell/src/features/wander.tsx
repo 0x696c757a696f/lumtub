@@ -995,10 +995,8 @@ export function WanderView(props: {
             <RulePanel
               rule={now()}
               onClose={() => asking.set('')}
-              onSaved={() => {
-                reset();
-                revision.set(revision() + 1);
-              }}
+              // The pick shown stays; the next one follows the new rule.
+              onSaved={() => revision.set(revision() + 1)}
             />
           )}
         </If>

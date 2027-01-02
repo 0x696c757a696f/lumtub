@@ -608,19 +608,22 @@ fn title_chain(config: &Config) -> Vec<Engine> {
     }
 }
 
-/// A list title in `target`, through [title_chain].
-pub(crate) async fn translate_title(text: &str, target: &str) -> Done<String> {
+/// The phrases Explore searches with, in `target`. They are not shown as
+/// translations, so only the free services are asked, never one the user
+/// pays for; Microsoft's first, keeping Google's allowance for what is shown.
+pub(crate) async fn translate_search_words(text: &str, target: &str) -> Done<String> {
     let config = config_now();
-    let chain = title_chain(&config);
-    let scope = config.cache_scope();
+    let keys = keys_now(&config);
+    let chain = [
+        microsoft_free(),
+        Engine::Google,
+        Engine::MyMemory {
+            email: keys.get("mymemory").cloned().unwrap_or_default(),
+        },
+    ];
     let target = lang::target_of(target);
-    if let Some(hit) = store::cached(&scope, target, text) {
-        return Ok(hit);
-    }
     let from = lang::sure_language_of(text);
-    let result = run(&chain, text, target, from.as_deref(), &scope).await?;
-    store::keep(&scope, target, text, &result);
-    Ok(result)
+    run(&chain, text, target, from.as_deref(), &config.cache_scope()).await
 }
 
 /// Requests for titles under way at once, so that a page of them shows soon
@@ -752,6 +755,56 @@ pub struct SpeechPresetRow {
     pub keys_at: String,
     /// The service picks a model itself when none is named.
     pub model_optional: bool,
+}
+
+/// What [Translate::translate_foreign] does, for a text in `from` (empty
+/// when not known).
+async fn foreign(
+    text: String,
+    target: String,
+    kept: Vec<String>,
+    chinese_as_one: bool,
+    skip_same: bool,
+    rite: String,
+    from: String,
+) -> Result<String, String> {
+    let reads = |line: &str| kept.iter().any(|k| lang::reads_as(line, k, chinese_as_one));
+    let read = |line: &str| reads(line) || !lang::has_letters(line);
+    if text.trim().is_empty()
+        || skip_same && reads(&text) && text.split('\n').all(|l| l.trim().is_empty() || read(l))
+    {
+        return Ok(String::new());
+    }
+    let job = Job::new(&target, &from);
+    let translated = translate_foreign_lines(&job, &text, read)
+        .await
+        .map_err(|e| e.message)?;
+    let flat = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    Ok(if flat(&translated) == flat(&text) {
+        String::new()
+    } else {
+        church::apply(&translated, &target, church::parse(&rite), &text)
+    })
+}
+
+/// The language the subtitle list's lines are in, empty when not known.
+fn track_language(source: f64, first: f64, second: f64) -> String {
+    let index = if first >= 0.0 { first } else { second };
+    if index < 0.0 {
+        return String::new();
+    }
+    let Some(url) =
+        crate::stream::addresses(source as u64).and_then(|a| a.subtitle(index as usize))
+    else {
+        return String::new();
+    };
+    // A translation listed alone shows the lines it was made from.
+    let alone = first < 0.0 || second < 0.0;
+    let url = match crate::subtitle_files::untranslated(&url) {
+        Some(original) if alone => original,
+        _ => url,
+    };
+    crate::subtitle_files::language_of(&url).to_owned()
 }
 
 /// Translating text through the service chosen under 翻译服务.
@@ -959,27 +1012,42 @@ impl Translate {
         skip_same: bool,
         rite: String,
     ) -> Result<String, String> {
-        on_core(async move {
-            let reads = |line: &str| kept.iter().any(|k| lang::reads_as(line, k, chinese_as_one));
-            let read = |line: &str| reads(line) || !lang::has_letters(line);
-            if text.trim().is_empty()
-                || skip_same
-                    && reads(&text)
-                    && text.split('\n').all(|l| l.trim().is_empty() || read(l))
-            {
-                return Ok(String::new());
-            }
-            let job = Job::new(&target, "");
-            let translated = translate_foreign_lines(&job, &text, read)
-                .await
-                .map_err(|e| e.message)?;
-            let flat = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
-            Ok(if flat(&translated) == flat(&text) {
-                String::new()
-            } else {
-                church::apply(&translated, &target, church::parse(&rite), &text)
-            })
-        })
+        on_core(foreign(
+            text,
+            target,
+            kept,
+            chinese_as_one,
+            skip_same,
+            rite,
+            String::new(),
+        ))
+        .await
+    }
+
+    /// A whole sentence of the subtitle list, as [translate_foreign] into
+    /// `target`, telling the service the language of the track it is from:
+    /// video `source`'s subtitle `first`, or `second` without a first
+    /// (places in `Playable.subtitles`; -1 for none).
+    pub async fn translate_sentence(
+        source: f64,
+        first: f64,
+        second: f64,
+        text: String,
+        target: String,
+        chinese_as_one: bool,
+        rite: String,
+    ) -> Result<String, String> {
+        let from = track_language(source, first, second);
+        let kept = vec![target.clone()];
+        on_core(foreign(
+            text,
+            target,
+            kept,
+            chinese_as_one,
+            true,
+            rite,
+            from,
+        ))
         .await
     }
 

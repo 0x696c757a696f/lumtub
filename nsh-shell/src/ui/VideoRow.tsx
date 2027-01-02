@@ -183,7 +183,7 @@ export function VideoRow(props: {
               overflow: 'hidden',
             }}
           >
-            <Thumbnail video={video()} />
+            <Thumbnail video={video()} small />
             <If when={video().kind === 'playlist'}>
               <PlaylistStrip video={video()} narrow />
             </If>

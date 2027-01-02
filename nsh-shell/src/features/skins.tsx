@@ -225,6 +225,7 @@ function ownEntries(): Entry[] {
                   step: 1,
                   suffix: '%',
                   onChange: v => useSkinGlass(v / 100),
+                  onPreview: v => useSkinGlass(v / 100, true),
                 }}
               />
             ),

@@ -158,6 +158,7 @@ function subtitleLabel(s: Subtitle, name: string | undefined): string {
   const named = name || s.name || s.language;
   if (s.kind === 'automatic') return tr('{0} (auto-generated)', named);
   if (s.kind === 'translated') return tr('{0} (auto-translated)', named);
+  if (s.kind === 'speech') return tr('{0} (speech recognition)', named);
   return withTrack(s, named);
 }
 
@@ -226,6 +227,7 @@ function SubtitleSaveDialog(props: {
   const label = (s: Subtitle, i: number) => {
     const name = names()?.[i] || s.name || s.language;
     if (s.kind === 'translated') return tr('{0} (YouTube translation)', name);
+    if (s.kind === 'speech') return tr('{0} (speech recognition)', name);
     return s.kind === 'automatic' ? tr('{0} (auto-generated)', name) : name;
   };
   function save() {

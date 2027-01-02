@@ -62,6 +62,8 @@ Copy-Item LICENSE, NOTICE $Folder
 # yt-dlp solves YouTube's challenges with this instead of starting Deno
 # (ytdlp.rs `solver`). A folder packaged before has it.
 if (-not (Test-Path -LiteralPath (Join-Path $Folder 'lumtub_solver.dll'))) {
+  # With Control Flow Guard, as the app (docs/SECURITY.md).
+  $env:RUSTFLAGS = '-C control-flow-guard'
   cargo build --release --locked --manifest-path native/lumtub_core/Cargo.toml -p lumtub-solver
   if ($LASTEXITCODE -ne 0) { throw 'lumtub_solver.dll was not built.' }
   Copy-Item -LiteralPath 'native/lumtub_core/target/release/lumtub_solver.dll' -Destination $Folder

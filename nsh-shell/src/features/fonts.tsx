@@ -11,7 +11,7 @@ import {
   loadInstalledFonts,
 } from '../app/system-fonts';
 import {Button, RadioMark, SearchField, space, type, ValueSlider} from '../ui';
-import {type Entry, headerEntry, LongRows, tipEntry} from './setting-section';
+import {type Entry, headerEntry, LongRows} from './setting-section';
 import {PlainRow} from './setting-tiles';
 
 /** One font, its name drawn in it. */
@@ -181,11 +181,6 @@ export function FontPage() {
     {title: tr('Font size'), row: () => <SizeRow />},
     headerEntry(tr('Preview')),
     {title: tr('Preview'), row: () => <Preview />},
-    tipEntry(() =>
-      tr(
-        "Noto Sans CJK SC is bundled with Lumtub. System fonts are read from the current Windows user's font collection.",
-      ),
-    ),
   ];
   return (
     <LongRows

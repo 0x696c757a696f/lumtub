@@ -20,6 +20,10 @@ use crate::{font_packs, skin_paint, skin_theme};
 static SIDE: Mutex<Option<(String, bool, Value)>> = Mutex::new(None);
 
 fn side_of(id: &str, dark: bool) -> Option<Value> {
+    // High contrast draws nothing of a skin.
+    if crate::system_access::high_contrast() {
+        return None;
+    }
     let lock = || SIDE.lock().expect("lock poisoned by a panic");
     if let Some((kept_id, kept_dark, side)) = lock().as_ref()
         && kept_id == id
@@ -587,6 +591,12 @@ pub(crate) fn fonts_of(id: &str) -> crate::fonts::SkinFonts {
         .unwrap_or_default()
 }
 
+/// The skin the app is themed by while `id` is chosen: high contrast drops
+/// it for the plain look (lib/ui/theme.dart).
+fn worn(id: &str, high_contrast: bool) -> &str {
+    if high_contrast { "" } else { id }
+}
+
 /// Skin `id`'s file: a user's skin wins over a built-in one of the same id.
 fn source(id: &str) -> Option<Cow<'static, str>> {
     if id.is_empty() {
@@ -830,12 +840,14 @@ impl Skins {
         language: String,
         pure_black: bool,
     ) -> Result<String, String> {
-        let source = source(&id).ok_or_else(|| format!("No skin is called {id}."))?;
+        let high_contrast = crate::system_access::high_contrast();
+        let id = worn(&id, high_contrast);
+        let source = source(id).ok_or_else(|| format!("No skin is called {id}."))?;
         let font: String = font.chars().take(64).collect();
         let language: String = language.chars().take(35).collect();
         let own = with_own_fonts(
             &source,
-            &id,
+            id,
             &FONTS.lock().expect("lock poisoned by a panic"),
         );
         let mut theme = skin_theme::theme(
@@ -847,7 +859,7 @@ impl Skins {
             pure_black,
         )
         .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
-        if crate::system_access::high_contrast() {
+        if high_contrast {
             crate::system_access::contrasted(&mut theme);
         }
         Ok(theme.to_string())
@@ -1089,6 +1101,13 @@ mod tests {
         let list = Skins::list("en".into());
         assert_eq!(list[0].id, DEFAULT_SKIN);
         assert_eq!(list.len(), SKINS.len());
+    }
+
+    #[test]
+    fn high_contrast_drops_the_skin() {
+        assert_eq!(worn(DEFAULT_SKIN, false), DEFAULT_SKIN);
+        assert_eq!(worn(DEFAULT_SKIN, true), "");
+        assert!(source(worn("no-such-skin", true)).is_some());
     }
 
     #[test]

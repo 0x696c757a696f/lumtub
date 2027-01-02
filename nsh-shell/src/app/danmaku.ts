@@ -50,15 +50,24 @@ export function flyBullets(o: {
     !o.chat() && danmaku().enabled && danmaku().comments ? o.id() : '',
   );
   let read = '';
+  /** Flies the comments' lines page after page, as each comes in. */
+  const readMoments = async (id: string) => {
+    let more = '';
+    do {
+      const page = await Chat.moments(id, o.seconds(), language(), more);
+      if (read !== id) return;
+      moments.set([...moments(), ...page.lines]);
+      if (wanted() && !o.chat()) add(page.lines);
+      ({more} = page);
+    } while (more);
+  };
   cleanup(() => (read = ''));
   effect(() => {
     const id = unflown();
     if (!id || id === read) return;
     read = id;
     moments.set([]);
-    void Chat.moments(id, untracked(o.seconds), untracked(language))
-      .then(lines => read === id && moments.set(lines))
-      .catch(() => undefined);
+    void untracked(() => readMoments(id)).catch(() => undefined);
   });
   // A new look, or a new chat, starts over with the whole replay; a live
   // chat goes on from what is said next.
@@ -80,10 +89,6 @@ export function flyBullets(o: {
       live,
     });
     if (on && !live) untracked(() => add(chat ? o.feed.messages() : moments()));
-  });
-  effect(() => {
-    const lines = moments();
-    if (untracked(wanted) && !untracked(o.chat)) add(lines);
   });
   effect(() => {
     const {lines} = o.feed.fresh();

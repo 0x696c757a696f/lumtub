@@ -70,19 +70,36 @@ impl Token {
     }
 }
 
+/// What a saved index starts with; another layout takes another name.
+const INDEX_MAGIC: &[u8; 8] = b"LTIDX001";
+/// Magic, the source's stamp, the counts of lines, keys and data bytes and
+/// one number of the dictionary's own.
+const HEADER: usize = 32;
+
+/// The bytes of an index: built in memory, or a saved one mapped.
+pub(crate) type IndexBytes = Box<dyn AsRef<[u8]> + Send + Sync>;
+
 /// A word list's lines in one buffer, found by the keys each line names
-/// (`PackedLines`): the keys sorted, a key's lines in file order.
+/// (`PackedLines`): the keys sorted, a key's lines in file order. The buffer
+/// is what is saved: the header, (start, end) of each line, (start, end,
+/// line) of each key sorted by key then line, then the text. Numbers are
+/// little-endian; ranges are within the text.
 pub(crate) struct TextIndex {
-    data: Vec<u8>,
-    lines: Vec<(u32, u32)>,
-    /// (start, end, line) of each key in `data`, sorted by key then line.
-    keys: Vec<(u32, u32, u32)>,
+    buffer: IndexBytes,
+    lines: usize,
+    keys: usize,
 }
 
 impl TextIndex {
     /// Reads `data`'s lines; `keys_of` names the keys of one line as byte
-    /// ranges within it.
-    pub fn build(data: Vec<u8>, keys_of: impl Fn(&[u8]) -> Vec<(usize, usize)>) -> TextIndex {
+    /// ranges within it, and `note` is asked for a number to keep once all
+    /// are read. `stamp` tells which source this was.
+    pub fn build(
+        data: Vec<u8>,
+        stamp: u64,
+        keys_of: impl Fn(&[u8]) -> Vec<(usize, usize)>,
+        note: impl FnOnce() -> u32,
+    ) -> TextIndex {
         let mut lines = Vec::new();
         let mut keys = Vec::new();
         let mut start = 0;
@@ -110,7 +127,7 @@ impl TextIndex {
             }
             start = next;
         }
-        keys.sort_by(|a, b| {
+        keys.sort_by(|a: &(u32, u32, u32), b| {
             data[a.0 as usize..a.1 as usize]
                 .cmp(&data[b.0 as usize..b.1 as usize])
                 .then(a.2.cmp(&b.2))
@@ -118,12 +135,94 @@ impl TextIndex {
         keys.dedup_by(|b, a| {
             data[a.0 as usize..a.1 as usize] == data[b.0 as usize..b.1 as usize] && a.2 == b.2
         });
-        TextIndex { data, lines, keys }
+        let mut buffer =
+            Vec::with_capacity(HEADER + lines.len() * 8 + keys.len() * 12 + data.len());
+        buffer.extend_from_slice(INDEX_MAGIC);
+        buffer.extend_from_slice(&stamp.to_le_bytes());
+        for n in [lines.len(), keys.len(), data.len(), note() as usize] {
+            buffer.extend_from_slice(&(n as u32).to_le_bytes());
+        }
+        let (line_count, key_count) = (lines.len(), keys.len());
+        for (from, to) in lines {
+            buffer.extend_from_slice(&from.to_le_bytes());
+            buffer.extend_from_slice(&to.to_le_bytes());
+        }
+        for (from, to, line) in keys {
+            for n in [from, to, line] {
+                buffer.extend_from_slice(&n.to_le_bytes());
+            }
+        }
+        buffer.extend_from_slice(&data);
+        TextIndex {
+            buffer: Box::new(buffer),
+            lines: line_count,
+            keys: key_count,
+        }
+    }
+
+    /// A saved index, read in place; none when it is not one of this layout
+    /// and source, or is cut short. Only the header is read here, so that
+    /// opening pages nothing else in.
+    pub fn view(buffer: IndexBytes, stamp: u64) -> Option<TextIndex> {
+        let bytes: &[u8] = (*buffer).as_ref();
+        if bytes.len() < HEADER || &bytes[..8] != INDEX_MAGIC || bytes[8..16] != stamp.to_le_bytes()
+        {
+            return None;
+        }
+        let (lines, keys, data) = (number(bytes, 16), number(bytes, 20), number(bytes, 24));
+        let length = lines
+            .checked_mul(8)?
+            .checked_add(keys.checked_mul(12)?)?
+            .checked_add(data)?
+            .checked_add(HEADER)?;
+        (length == bytes.len()).then_some(TextIndex {
+            buffer,
+            lines,
+            keys,
+        })
+    }
+
+    /// The index as it is saved.
+    pub fn saved(&self) -> &[u8] {
+        (*self.buffer).as_ref()
+    }
+
+    pub fn note(&self) -> u32 {
+        number(self.saved(), 28) as u32
     }
 
     #[cfg(test)]
     pub fn size(&self) -> usize {
-        self.lines.len()
+        self.lines
+    }
+
+    /// The text from `from` to `to`; empty for a range a damaged file names
+    /// outside it.
+    fn text(&self, from: usize, to: usize) -> &[u8] {
+        let data = &self.saved()[HEADER + self.lines * 8 + self.keys * 12..];
+        data.get(from..to).unwrap_or_default()
+    }
+
+    /// The key and the line of key `i`.
+    fn key(&self, i: usize) -> (&[u8], usize) {
+        let bytes = self.saved();
+        let at = HEADER + self.lines * 8 + i * 12;
+        let key = self.text(number(bytes, at), number(bytes, at + 4));
+        (key, number(bytes, at + 8))
+    }
+
+    /// The first key `below` does not hold for.
+    fn first_not(&self, below: impl Fn(&[u8]) -> bool) -> usize {
+        let (mut from, mut to) = (0, self.keys);
+        while from < to {
+            let mid = from + (to - from) / 2;
+            if below(self.key(mid).0) {
+                from = mid + 1;
+            } else {
+                to = mid;
+            }
+        }
+        from
     }
 
     fn range(&self, key: &str) -> std::ops::Range<usize> {
@@ -131,10 +230,7 @@ impl TextIndex {
         if key.is_empty() {
             return 0..0;
         }
-        let at = |k: &(u32, u32, u32)| &self.data[k.0 as usize..k.1 as usize];
-        let from = self.keys.partition_point(|k| at(k) < key);
-        let to = self.keys.partition_point(|k| at(k) <= key);
-        from..to
+        self.first_not(|k| k < key)..self.first_not(|k| k <= key)
     }
 
     pub fn contains(&self, key: &str) -> bool {
@@ -143,14 +239,26 @@ impl TextIndex {
 
     /// The lines `key` names, in file order.
     pub fn lines_of(&self, key: &str) -> Vec<String> {
-        self.keys[self.range(key)]
-            .iter()
-            .map(|k| {
-                let (from, to) = self.lines[k.2 as usize];
-                String::from_utf8_lossy(&self.data[from as usize..to as usize]).into_owned()
+        self.range(key)
+            .map(|i| {
+                let line = self.key(i).1;
+                if line >= self.lines {
+                    return String::new();
+                }
+                let at = HEADER + line * 8;
+                let text = self.text(number(self.saved(), at), number(self.saved(), at + 4));
+                String::from_utf8_lossy(text).into_owned()
             })
             .collect()
     }
+}
+
+/// The little-endian number at `at`; 0 past the end.
+fn number(bytes: &[u8], at: usize) -> usize {
+    bytes
+        .get(at..at + 4)
+        .and_then(|b| b.try_into().ok())
+        .map_or(0, |b| u32::from_le_bytes(b) as usize)
 }
 
 /// Whether `c` is a Han character (`ChineseDictionary.isHan`).
@@ -415,9 +523,15 @@ pub(crate) struct ChineseDictionary {
 }
 
 impl ChineseDictionary {
+    #[cfg(test)]
     pub fn from_bytes(bytes: Vec<u8>) -> ChineseDictionary {
+        ChineseDictionary::build(bytes, 0)
+    }
+
+    /// The dictionary in `bytes`, its index to be saved under `stamp`.
+    pub fn build(bytes: Vec<u8>, stamp: u64) -> ChineseDictionary {
         let longest = std::cell::Cell::new(1);
-        let index = TextIndex::build(bytes, |line| {
+        let keys_of = |line: &[u8]| {
             if line.is_empty() || line[0] == b'#' {
                 return Vec::new();
             }
@@ -437,11 +551,23 @@ impl ChineseDictionary {
                 .count();
             longest.set(longest.get().max(count));
             vec![(first + 1, second), (0, first)]
-        });
-        ChineseDictionary {
-            index,
-            longest: longest.get().clamp(1, 8),
-        }
+        };
+        let index = TextIndex::build(bytes, stamp, keys_of, || longest.get().clamp(1, 8) as u32);
+        ChineseDictionary::of(index)
+    }
+
+    /// The dictionary [Self::saved] wrote, read in place.
+    pub fn view(buffer: IndexBytes, stamp: u64) -> Option<ChineseDictionary> {
+        TextIndex::view(buffer, stamp).map(ChineseDictionary::of)
+    }
+
+    fn of(index: TextIndex) -> ChineseDictionary {
+        let longest = (index.note() as usize).clamp(1, 8);
+        ChineseDictionary { index, longest }
+    }
+
+    pub fn saved(&self) -> &[u8] {
+        self.index.saved()
     }
 
     #[cfg(test)]
@@ -790,6 +916,21 @@ pub(crate) fn level_scale(language: &str) -> Option<(&'static [&'static str], bo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_saved_index_is_read_in_place_and_a_wrong_one_refused() {
+        let built = ChineseDictionary::build("中國 中国 [Zhong1 guo2] /China/\n".into(), 7);
+        let saved = built.saved().to_vec();
+        let read = ChineseDictionary::view(Box::new(saved.clone()), 7).expect("read back");
+        assert_eq!(read.longest, 2);
+        assert_eq!(read.lookup("中国"), built.lookup("中国"));
+        assert!(ChineseDictionary::view(Box::new(saved.clone()), 8).is_none());
+        let cut = saved[..saved.len() - 1].to_vec();
+        assert!(ChineseDictionary::view(Box::new(cut), 7).is_none());
+        let mut old = saved;
+        old[7] = b'0';
+        assert!(ChineseDictionary::view(Box::new(old), 7).is_none());
+    }
 
     const CEDICT: &str = "# comment\n\
         你好 你好 [ni3 hao3] /hello/hi/\n\

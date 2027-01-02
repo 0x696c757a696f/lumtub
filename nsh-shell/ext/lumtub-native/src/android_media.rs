@@ -87,8 +87,7 @@ impl MediaControls {
                         )?
                         .j()?;
                     if seek >= 0 {
-                        let at = format!("{:.3}", seek as f64 / 1000.0);
-                        mpv.command(&["seek", &at, "absolute"]);
+                        crate::reconnect::seek(&mpv, &*emit, seek as f64 / 1000.0);
                     }
                 }
             }

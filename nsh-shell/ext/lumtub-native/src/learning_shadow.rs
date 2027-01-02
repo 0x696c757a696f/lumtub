@@ -341,7 +341,11 @@ impl Shadow {
         let line = held(|h| h.recording.take())?;
         let heard = http::runtime().spawn_blocking(mic::stop).await.ok();
         #[cfg(target_os = "ios")]
-        crate::apple_media::microphone(false).await;
+        {
+            crate::apple_media::microphone(false).await;
+            // libmpv opens its audio output again in the session iOS has back.
+            crate::player::reload_audio();
+        }
         let heard = heard??;
         let (samples, rate) = heard;
         if rate == 0 || samples.is_empty() {
@@ -411,8 +415,14 @@ impl Shadow {
                 let _ = mic::stop();
             }
             let _ = std::fs::remove_file(file(line, "take", "wav"));
+            recording
         };
-        let _ = http::runtime().spawn_blocking(work).await;
+        let _recording = http::runtime().spawn_blocking(work).await;
+        // Left while recording: the audio session goes back to playing.
+        #[cfg(target_os = "ios")]
+        if matches!(_recording, Ok(true)) {
+            crate::apple_media::microphone(false).await;
+        }
     }
 
     /// Plays the take of the line starting at `start` seconds at `volume`;
@@ -449,10 +459,16 @@ impl Shadow {
     pub async fn forget() {
         let work = || {
             let _ = mic::stop();
-            held(|h| *h = Held::default());
+            let recording = held(|h| std::mem::take(h).recording.is_some());
             let _ = std::fs::remove_dir_all(folder());
+            recording
         };
-        let _ = http::runtime().spawn_blocking(work).await;
+        let _recording = http::runtime().spawn_blocking(work).await;
+        // Left while recording: the audio session goes back to playing.
+        #[cfg(target_os = "ios")]
+        if matches!(_recording, Ok(true)) {
+            crate::apple_media::microphone(false).await;
+        }
     }
 }
 

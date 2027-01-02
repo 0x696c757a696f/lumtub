@@ -327,8 +327,8 @@ async fn run() -> Vec<NetworkCheck> {
                 .collect()
         })
         .unwrap_or_default();
-    let (width, height) = stream::screen();
-    let settings = stream::settings(width, height, 0);
+    let displays = crate::displays::sizes();
+    let settings = stream::settings(&displays, 0);
     let start = Instant::now();
     let answer = crate::youtube::innertube("player", &headers, &quick::request(TEST_VIDEO)).await;
     let ms = Some(start.elapsed().as_millis());
@@ -561,6 +561,15 @@ impl Diagnostics {
         drawn: f64,
     ) -> f64 {
         lumtub_player::stats_fit::scale((room_width, room_height), (card_width, card_height), drawn)
+    }
+
+    /// Hands the memory Lumtub has freed back to the system
+    /// (`releaseMemory`), off the UI thread; nothing on a phone.
+    pub async fn release_memory() {
+        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+        let _ = lumtub_net::http::runtime()
+            .spawn_blocking(crate::memory_trim::release_freed_memory)
+            .await;
     }
 
     /// The memory Lumtub holds now, in megabytes; 0 where it cannot be

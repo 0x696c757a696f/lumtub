@@ -133,7 +133,7 @@ export function ChatPanel(props: {
               onChange={v => useChoice(chatView, CHAT_VIEWS, v)}
             />
           </View>
-          <If when={f.messages().some(m => m.color != null) || pinned().length}>
+          <If when={f.paid() || pinned().length}>
             <Button
               label={
                 superChatHighlights()
@@ -199,7 +199,7 @@ export function ChatPanel(props: {
                 props.live
                   ? "Couldn't load the chat: {0}"
                   : "Couldn't load chat replay: {0}",
-                f.error() ?? '',
+                trMessage(f.error() ?? ''),
               )}
             </Text>
             <Button

@@ -55,6 +55,7 @@ impl Bench {
             sound_only: false,
             note: String::new(),
             software: false,
+            live: false,
         })
     }
 }

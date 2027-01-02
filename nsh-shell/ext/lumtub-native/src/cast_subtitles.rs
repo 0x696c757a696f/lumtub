@@ -7,8 +7,8 @@
 
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use lumtub_settings::sync_crypto::hex;
 use lumtub_subtitle::subtitle_rows::{self, Cue, Row};
@@ -28,6 +28,9 @@ const KEPT: usize = 8;
 /// How long a client may take to send its request, and the most of it read.
 const READ_WITHIN: Duration = Duration::from_secs(2);
 const MAX_REQUEST: usize = 8 * 1024;
+/// Requests answered at once, each on a thread of its own; one more is
+/// refused, so no device on the network can hold the television's.
+const MAX_AT_ONCE: usize = 8;
 
 /// A served file: its path, content type and body.
 type File = (String, &'static str, Vec<u8>);
@@ -174,8 +177,18 @@ fn start() -> Result<u16, String> {
     std::thread::Builder::new()
         .name("cast-subtitles".to_owned())
         .spawn(move || {
+            let busy = Arc::new(());
             for stream in listener.incoming().flatten() {
-                answer(stream);
+                if Arc::strong_count(&busy) > MAX_AT_ONCE {
+                    continue;
+                }
+                let held = Arc::clone(&busy);
+                let _ = std::thread::Builder::new()
+                    .name("cast-subtitle".to_owned())
+                    .spawn(move || {
+                        answer(stream);
+                        drop(held);
+                    });
             }
         })
         .map_err(|e| e.to_string())?;
@@ -186,9 +199,13 @@ fn start() -> Result<u16, String> {
 fn answer(mut stream: TcpStream) {
     let _ = stream.set_read_timeout(Some(READ_WITHIN));
     let _ = stream.set_write_timeout(Some(READ_WITHIN));
+    let asked = Instant::now();
     let mut head = Vec::new();
     let mut chunk = [0u8; 1024];
     while !head.windows(4).any(|w| w == b"\r\n\r\n") && head.len() < MAX_REQUEST {
+        if asked.elapsed() > READ_WITHIN {
+            return;
+        }
         match stream.read(&mut chunk) {
             Ok(0) | Err(_) => return,
             Ok(n) => head.extend_from_slice(&chunk[..n]),
@@ -245,6 +262,20 @@ mod tests {
         assert_eq!(lines(&main, &[]), main);
         assert_eq!(lines(&[], &second), second);
         assert_eq!(lines(&main, &second), [cue(0, 1000, "你好\nHello")]);
+    }
+
+    #[test]
+    fn a_silent_client_does_not_hold_up_the_television() {
+        let served = serve(&[cue(0, 1000, "Hello")], "127.0.0.1", 0, None).unwrap();
+        let (host, path) = served.vtt["http://".len()..].split_once('/').unwrap();
+        let _silent = TcpStream::connect(host).unwrap();
+        let asked = Instant::now();
+        let mut tv = TcpStream::connect(host).unwrap();
+        write!(tv, "GET /{path} HTTP/1.1\r\n\r\n").unwrap();
+        let mut reply = String::new();
+        tv.read_to_string(&mut reply).unwrap();
+        assert!(reply.contains("Hello"), "{reply}");
+        assert!(asked.elapsed() < READ_WITHIN);
     }
 
     #[test]

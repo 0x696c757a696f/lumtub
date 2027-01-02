@@ -6,6 +6,7 @@
 //! listens that could not be sent wait in `scrobble-queue.json` and go with
 //! the next one that can.
 
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -15,6 +16,7 @@ use nsh_core::prelude::*;
 use serde_json::{Map, Value, json};
 
 use crate::translate_store::{data_file, read_sealed, write_sealed};
+use crate::updater::VERSION;
 
 const HOST: &str = "https://api.listenbrainz.org";
 /// The most listens waiting to be sent.
@@ -25,6 +27,10 @@ const BATCH: usize = 100;
 const ANNOUNCE_AFTER: f64 = 5.0;
 /// A longer gap between two positions is a sleep or a stall, not listening.
 const LONGEST_GAP: f64 = 5.0;
+/// The waits between tries when the queue file cannot be replaced or
+/// deleted, in milliseconds: Windows' virus scanner or search indexer often
+/// holds a file just written for a moment.
+const SAVE_RETRIES: [u64; 4] = [50, 150, 400, 1000];
 /// The song restarted from the beginning after nearly finishing: a new listen.
 const RESTART_WITHIN: f64 = 3.0;
 const FINISHED_WITHIN: f64 = 10.0;
@@ -121,6 +127,9 @@ struct State {
     refused: bool,
     queue: Vec<Value>,
     sending: bool,
+    /// The queue file is behind the queue: its last save failed.
+    unsaved: bool,
+    retrying: bool,
     listening: Listening,
 }
 
@@ -145,6 +154,12 @@ static STATE: LazyLock<Mutex<State>> = LazyLock::new(Mutex::default);
 
 fn state() -> MutexGuard<'static, State> {
     STATE.lock().expect("lock poisoned by a panic")
+}
+
+/// A video is opened, the same one again too: what was heard of it before
+/// belongs to another listen.
+pub(crate) fn begin() {
+    state().listening.restart();
 }
 
 /// [state] with the saved account and queue read, the first time.
@@ -192,23 +207,53 @@ fn save_account(now: &State) {
     }
 }
 
-fn save_queue(now: &State) {
-    let Some(file) = data_file("scrobble-queue.json") else {
-        return;
-    };
-    let written = if now.queue.is_empty() {
-        std::fs::remove_file(&file).or_else(|e| match e.kind() {
+/// Puts [queue] in [file], which goes when nothing waits.
+fn write_queue(queue: &[Value], file: &Path) -> std::io::Result<()> {
+    if queue.is_empty() {
+        // Writing into the file needs less than deleting it.
+        std::fs::remove_file(file).or_else(|e| match e.kind() {
             std::io::ErrorKind::NotFound => Ok(()),
-            _ => std::fs::write(&file, "[]"),
+            _ => std::fs::write(file, "[]"),
         })
     } else {
         let temporary = file.with_extension("json.tmp");
-        std::fs::write(&temporary, Value::Array(now.queue.clone()).to_string())
-            .and_then(|()| std::fs::rename(&temporary, &file))
+        std::fs::write(&temporary, Value::Array(queue.to_vec()).to_string())
+            .and_then(|()| std::fs::rename(&temporary, file))
+    }
+}
+
+/// Saves the queue; a failed save is tried again shortly, as a file left
+/// with listens already sent would send them again at the next start.
+fn save_queue(now: &mut State) {
+    let Some(file) = data_file("scrobble-queue.json") else {
+        return;
     };
+    let written = write_queue(&now.queue, &file);
+    now.unsaved = written.is_err();
     if let Err(e) = written {
         crate::app_warn!("Could not save the listens waiting for ListenBrainz: {e}");
+        if !now.retrying {
+            now.retrying = true;
+            http::runtime().spawn(retry_save(file));
+        }
     }
+}
+
+/// Tries the save again after each of [SAVE_RETRIES], with the queue as it
+/// is then; the next change of the queue saves once more if all fail.
+async fn retry_save(file: PathBuf) {
+    for wait in SAVE_RETRIES {
+        tokio::time::sleep(Duration::from_millis(wait)).await;
+        let mut now = state();
+        // A save made meanwhile may have succeeded.
+        if now.unsaved {
+            now.unsaved = write_queue(&now.queue, &file).is_err();
+        }
+        if !now.unsaved {
+            break;
+        }
+    }
+    state().retrying = false;
 }
 
 /// How a request to ListenBrainz failed.
@@ -229,7 +274,7 @@ async fn call(
 ) -> Result<Value, Refused> {
     let response = request
         .header("Authorization", format!("Token {}", token.trim()))
-        .header("User-Agent", "Lumtub/")
+        .header("User-Agent", format!("Lumtub/{VERSION}"))
         .timeout(timeout)
         .send()
         .await
@@ -314,6 +359,9 @@ async fn send(kind: &str, listens: &[Value]) -> Sent {
 async fn send_waiting() {
     {
         let mut now = state();
+        if now.unsaved {
+            save_queue(&mut now);
+        }
         if now.queue.is_empty() || now.sending || !now.active() {
             return;
         }
@@ -338,7 +386,7 @@ async fn send_waiting() {
             break;
         }
         now.queue.drain(..batch.len());
-        save_queue(&now);
+        save_queue(&mut now);
     }
     state().sending = false;
 }
@@ -348,7 +396,9 @@ async fn send_waiting() {
 fn listen(song: &Song, video: &str, length: f64, at: Option<i64>) -> Value {
     let mut info = json!({
         "media_player": "Lumtub",
+        "media_player_version": VERSION,
         "submission_client": "Lumtub",
+        "submission_client_version": VERSION,
         "music_service": "youtube.com",
         "music_service_name": "YouTube",
         "origin_url": format!("https://www.youtube.com/watch?v={video}"),
@@ -448,7 +498,7 @@ impl Scrobble {
         if let Some(file) = data_file("scrobble-account.bin") {
             let _ = std::fs::remove_file(file);
         }
-        save_queue(&now);
+        save_queue(&mut now);
         now.status()
     }
 
@@ -522,7 +572,7 @@ impl Scrobble {
                         now.queue.push(listen);
                         let extra = now.queue.len().saturating_sub(QUEUE_LIMIT);
                         now.queue.drain(..extra);
-                        save_queue(&now);
+                        save_queue(&mut now);
                     }
                     Sent::Yes => send_waiting().await,
                     Sent::No => {}
@@ -676,6 +726,20 @@ mod tests {
             done["track_metadata"]["additional_info"]["origin_url"],
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         );
+    }
+
+    #[test]
+    fn the_queue_file_goes_when_nothing_waits() {
+        let file =
+            std::env::temp_dir().join(format!("lumtub-scrobble-{}.json", std::process::id()));
+        write_queue(&[json!({"listened_at": 7})], &file).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            r#"[{"listened_at":7}]"#
+        );
+        write_queue(&[], &file).unwrap();
+        assert!(!file.exists());
+        write_queue(&[], &file).unwrap();
     }
 
     #[test]

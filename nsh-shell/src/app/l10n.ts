@@ -8,6 +8,7 @@ import {locale, platform, signal, Storage, untracked} from 'nsh';
 import {setLocale} from 'nsh/i18n';
 import {
   Church,
+  Diagnostics,
   Failures,
   Languages,
   Logs,
@@ -149,10 +150,9 @@ const logged = new WeakSet<Error>();
 function logShown(error: Error): void {
   if (logged.has(error)) return;
   logged.add(error);
-  Logs.write(
-    'warn',
-    `Shown as an error: ${error.message.split('\u001f').join(' ')}`,
-  );
+  // Without paths on this device, which the system's messages name.
+  const said = Diagnostics.shareable(error.message.split('\u001f').join(' '));
+  Logs.write('warn', `Shown as an error: ${said}`);
 }
 
 /** A message from the Rust side (`message` in ext/lumtub-native/src/youtube.rs):

@@ -13,6 +13,7 @@ import {isPhone, touchFirst} from '../app/form';
 import {tv, TV} from '../app/tv';
 import {tr} from '../app/l10n';
 import {lightsOff} from '../app/lights';
+import {droppedCap} from '../app/picture-health';
 import {EASE_OUT_CUBIC_POINTS} from '../app/motion';
 import {
   back,
@@ -1061,6 +1062,19 @@ function VolumeControl(props: {
   );
 }
 
+/** The height marked in a menu of [qualities] with the limit at [limit]: the
+ * tallest within it, as the video may not come in the one chosen; 0 for
+ * Auto, also while Auto was lowered for dropping frames. */
+export function markedQuality(
+  limit: number,
+  qualities: readonly {height: number}[],
+): number {
+  if (limit === 0 || limit === droppedCap()) return 0;
+  const heights = qualities.map(q => q.height);
+  const within = heights.filter(h => h <= limit);
+  return within.length > 0 ? Math.max(...within) : limit;
+}
+
 /** The quality menu (lib/ui/player_controls_bottom.dart `_qualityMenu`):
  * Auto, then the heights the video has here; it shows the height playing. */
 function QualityMenu(props: {
@@ -1088,7 +1102,9 @@ function QualityMenu(props: {
       label={tr('Quality')}
       disabled={props.disabled}
       items={items()}
-      value={String(props.value)}
+      value={String(
+        markedQuality(props.value, props.playable?.qualities ?? []),
+      )}
       onChange={value => props.onChange(Number(value))}
       tight
       style={{height: fingers() ? 44 : 34}}

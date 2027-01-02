@@ -39,6 +39,15 @@ pub(crate) fn pause() {
     cooldowns::set(PAUSE, Some(now + PAUSE_MS));
 }
 
+/// YouTube answered a video again: asking ahead resumes, unless it was the
+/// account that got it through and not this network.
+pub(crate) fn answers_again() {
+    if cooldowns::until(PAUSE).is_some() && !crate::account::recently_blocked() {
+        cooldowns::set(PAUSE, None);
+        crate::app_info!("YouTube answers this address again; prefetching resumes");
+    }
+}
+
 async fn answer((id, settings): &Key) -> Option<(Playable, Addresses)> {
     let route = proxy::route().await;
     let (playable, mut addresses) = quick_start(id, settings).await?;
@@ -84,8 +93,8 @@ impl Prefetch {
             return Ok(());
         }
         note_network();
-        let (width, height) = stream::screen();
-        let settings = stream::settings(width, height, 0);
+        let displays = crate::displays::sizes();
+        let settings = stream::settings(&displays, 0);
         on_core(async move {
             let not_now = power::saving()
                 || crate::formats::strategy() == "lowResource"

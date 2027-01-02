@@ -532,6 +532,12 @@ impl Tools {
             .env("PYTHONIOENCODING", "utf-8")
             .env("TMP", &self.temp)
             .env("TEMP", &self.temp);
+        // yt-dlp writes some temporary files (format tests) to its working
+        // folder, which may be the read-only install folder.
+        #[cfg(not(target_os = "ios"))]
+        if let Some(cache) = self.temp.parent() {
+            command.current_dir(cache);
+        }
         // Below normal priority, so that yt-dlp parsing pages in the
         // background never competes with the interface or playback
         // (lib/process_priority.dart); what it starts inherits it.
@@ -675,7 +681,7 @@ async fn run(
                     Some((child, tree)) => collect(child, tree, TIMEOUT).await,
                     None => {
                         command.args(args);
-                        output(command, TIMEOUT).await
+                        awaited(command, TIMEOUT).await
                     }
                 };
                 // One waits for the next video.
@@ -684,7 +690,7 @@ async fn run(
             }
             None => {
                 command.args(args);
-                output(command, TIMEOUT).await?
+                awaited(command, TIMEOUT).await?
             }
         };
     let warnings = warnings(&errors);
@@ -705,10 +711,11 @@ async fn run(
 /// The most entries one listing asks for.
 const MAX_LISTED: usize = 200;
 
-/// yt-dlp's arguments for the first `count` entries of a listing
-/// (`listingArguments`).
-fn listing_arguments(url: &str, count: usize, cache: &Path) -> Vec<String> {
-    let count = count.clamp(1, MAX_LISTED).to_string();
+/// yt-dlp's arguments for the `count` entries of a listing after the first
+/// `from` (`listingArguments`).
+fn listing_arguments(url: &str, from: usize, count: usize, cache: &Path) -> Vec<String> {
+    let start = (from + 1).to_string();
+    let end = from.saturating_add(count.clamp(1, MAX_LISTED)).to_string();
     let cache = cache.to_string_lossy();
     [
         "--no-warnings",
@@ -722,8 +729,10 @@ fn listing_arguments(url: &str, count: usize, cache: &Path) -> Vec<String> {
         "--flat-playlist",
         "--extractor-args",
         "youtubetab:approximate_date",
+        "--playlist-start",
+        &start,
         "--playlist-end",
-        &count,
+        &end,
         "--dump-single-json",
         "--",
         url,
@@ -737,6 +746,7 @@ fn listing_arguments(url: &str, count: usize, cache: &Path) -> Vec<String> {
 /// videos; desktop and Android.
 pub(crate) async fn listing(
     url: &str,
+    from: usize,
     count: usize,
     proxy: Option<&str>,
 ) -> Result<Vec<Value>, String> {
@@ -745,7 +755,7 @@ pub(crate) async fn listing(
     }
     let tools = tools().await?;
     let mut command = tools.command(proxy);
-    command.args(listing_arguments(url, count, &tools.cache));
+    command.args(listing_arguments(url, from, count, &tools.cache));
     let (status, answer, errors) = output(command, TIMEOUT).await?;
     if !status.success() {
         return Err(said(&reason(&errors), status.code()));
@@ -895,14 +905,45 @@ fn warnings(errors: &[u8]) -> String {
 
 /// Runs [command] (yt-dlp's, from [Tools::command], its arguments given)
 /// in a process tree of its own for at most [timeout]: its status, what it
-/// printed ([read_answer]) and what it wrote to the error output.
+/// printed ([read_answer]) and what it wrote to the error output. Below
+/// normal priority: nobody waits for it at the player.
 pub(crate) async fn output(
     mut command: Command,
     timeout: Duration,
 ) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>), String> {
     command.stdin(Stdio::null());
     let (child, tree) = spawn(command)?;
+    // Windows has it from [Tools::command].
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
+    if let Some(pid) = child.id() {
+        lower(pid);
+    }
     collect(child, tree, timeout).await
+}
+
+/// [output] for the run the viewer waits for: at normal priority, as a
+/// lowered one could not be raised again here.
+async fn awaited(
+    mut command: Command,
+    timeout: Duration,
+) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>), String> {
+    command.stdin(Stdio::null());
+    let (child, tree) = spawn(command)?;
+    collect(child, tree, timeout).await
+}
+
+/// A nice value of 5, which the processes it starts inherit
+/// (lib/process_priority.dart).
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
+fn lower(pid: u32) {
+    // 0 would mean Lumtub itself.
+    if pid == 0 {
+        return;
+    }
+    // SAFETY: `setpriority` takes plain integers and touches no memory.
+    if unsafe { libc::setpriority(libc::PRIO_PROCESS, pid as libc::id_t, 5) } != 0 {
+        crate::app_debug!("Could not lower the process priority");
+    }
 }
 
 /// What [Command] starts.
@@ -1088,6 +1129,18 @@ mod tests {
     fn warnings_stop_before_addresses_paths_and_proxies() {
         let errors = b"WARNING: see https://x.test/a?sig=1\nWARNING: cannot write /home/ann lee/c\nWARNING: Proxy refused\nERROR: no";
         assert_eq!(warnings(errors), "WARNING: see\nWARNING: cannot write");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_background_run_is_niced() {
+        let mut command = Command::new("sh");
+        // Reads its value only after it had time to be lowered.
+        command.args(["-c", "sleep 1; nice"]);
+        let (_, answer, _) = lumtub_net::http::runtime()
+            .block_on(output(command, Duration::from_secs(20)))
+            .unwrap();
+        assert_eq!(answer, b"5\n");
     }
 
     #[test]
@@ -1284,7 +1337,7 @@ mod tests {
 
     #[test]
     fn a_listing_is_flat_and_capped() {
-        let args = listing_arguments("ytsearch20:cats", 5000, Path::new("/c"));
+        let args = listing_arguments("ytsearch20:cats", 0, 5000, Path::new("/c"));
         assert!(args.contains(&"--flat-playlist".to_owned()));
         assert!(args.contains(&"200".to_owned()));
         assert_eq!(args.last().unwrap(), "ytsearch20:cats");

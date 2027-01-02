@@ -29,6 +29,10 @@ const DENO_REPOSITORY: &str = "denoland/deno";
 /// single-file yt-dlp in use.
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 const RETRY_AFTER: Duration = Duration::from_secs(60 * 60);
+/// How long a missing Deno waits after an install of it failed: offline,
+/// every start would wait for it again.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const DENO_AFTER: Duration = Duration::from_secs(6 * 60 * 60);
 /// GitHub's busy answers are asked again after these waits.
 const RETRY_WAITS: [u64; 3] = [2, 5, 10];
 const USER_AGENT: &str = if cfg!(windows) {
@@ -620,6 +624,22 @@ fn executable(program: &Path) {
     let _ = program;
 }
 
+/// What a check installs or updates: yt-dlp, Deno, and everything a full
+/// check keeps current. A full one is asked for ([force]) or due with
+/// automatic [updates]; else only what is missing, Deno once it [rested]
+/// after a failed install.
+fn plan(
+    force: bool,
+    updates: bool,
+    due: bool,
+    yt_missing: bool,
+    deno_missing: bool,
+    rested: bool,
+) -> (bool, bool, bool) {
+    let all = force || (updates && due);
+    (all || yt_missing, all || (deno_missing && rested), all)
+}
+
 /// The version folder name of the newest usable [group] holding [name].
 fn version(components: &Path, group: &str, name: &str) -> Option<String> {
     versions(&components.join(group))
@@ -743,10 +763,12 @@ impl Components {
         asked.trim().to_owned()
     }
 
-    /// Installs newer yt-dlp and Deno releases: at once with [force] or
-    /// when one is missing, else once a day (an hour after a failure).
-    /// What happened, to show; empty when nothing was checked.
-    pub async fn check(force: bool) -> Result<String, String> {
+    /// Installs newer yt-dlp and Deno releases: at once with [force], else
+    /// once a day (an hour after a failure) with automatic [updates]. A
+    /// missing yt-dlp is installed at once either way, a missing Deno six
+    /// hours after an install of it failed. What happened, to show; empty
+    /// when nothing was checked.
+    pub async fn check(force: bool, updates: bool) -> Result<String, String> {
         on_core(async move {
             // Phones run yt-dlp only with the app's own Python, and no
             // Deno.
@@ -773,33 +795,63 @@ impl Components {
                 CHECK_EVERY
             };
             let status = Self::status();
-            let missing = status.yt_dlp.is_none() || (status.deno.is_none() && !phone);
-            if !force && !missing && age.is_some_and(|a| a < wait) {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            let deno_failed = components.join("deno-failed");
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            let rested = std::fs::metadata(&deno_failed)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| SystemTime::now().duration_since(t).ok())
+                .is_none_or(|age| age >= DENO_AFTER);
+            #[cfg(any(target_os = "android", target_os = "ios"))]
+            let rested = false;
+            let (yt_dlp, deno, all) = plan(
+                force,
+                updates,
+                age.is_none_or(|a| a >= wait),
+                status.yt_dlp.is_none(),
+                status.deno.is_none() && !phone,
+                rested,
+            );
+            if !yt_dlp && !deno {
                 return Ok(String::new());
             }
             if CHECKING.swap(true, Ordering::Relaxed) {
                 return Ok(String::new());
             }
             let _ = std::fs::create_dir_all(&components);
+            let old = components.clone();
+            let _ = tokio::task::spawn_blocking(move || remove_old_ffmpeg(&old)).await;
             let mut errors = Vec::new();
             if status.yt_dlp.is_none() {
                 set_step(message("First launch: installing yt-dlp…", &[]));
             }
-            if let Err(e) = install_ytdlp(&components).await {
+            if yt_dlp && let Err(e) = install_ytdlp(&components).await {
                 errors.push(format!("yt-dlp: {e}"));
             }
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            if let Err(e) = install_deno(&components).await {
-                errors.push(format!("Deno: {e}"));
+            if deno {
+                match install_deno(&components).await {
+                    Ok(()) => {
+                        let _ = std::fs::remove_file(&deno_failed);
+                    }
+                    Err(e) => {
+                        let _ = std::fs::write(&deno_failed, b"failed");
+                        errors.push(format!("Deno: {e}"));
+                    }
+                }
             }
             #[cfg(windows)]
-            if let Err(e) = crate::libmpv_copies::install(&components).await {
+            if all && let Err(e) = crate::libmpv_copies::install(&components).await {
                 errors.push(format!("libmpv: {e}"));
             }
             CHECKING.store(false, Ordering::Relaxed);
             set_step(String::new());
             let now = format!("{:?}", SystemTime::now());
-            if errors.is_empty() {
+            // Installing only what was missing is no check for updates.
+            if errors.is_empty() && !all {
+                Ok(String::new())
+            } else if errors.is_empty() {
                 let _ = std::fs::write(&stamp, now);
                 Ok(message(
                     "Update check complete. New versions take effect after restarting the app.",
@@ -807,7 +859,9 @@ impl Components {
                 ))
             } else {
                 crate::app_warn!("component updates failed: {}", errors.join(" / "));
-                let _ = std::fs::write(&stamp, format!("{now} failed"));
+                if all {
+                    let _ = std::fs::write(&stamp, format!("{now} failed"));
+                }
                 let offline =
                     |e: &String| e.contains("error sending request") || e.ends_with("timed out");
                 if errors.iter().all(offline) {
@@ -845,9 +899,61 @@ impl Components {
     }
 }
 
+/// Removes the ffmpeg that earlier versions installed for downloads; the
+/// core joins and cuts streams now.
+fn remove_old_ffmpeg(components: &Path) {
+    let ffmpeg = components.join("ffmpeg");
+    if ffmpeg.is_dir()
+        && let Err(e) = std::fs::remove_dir_all(&ffmpeg)
+    {
+        crate::app_warn!("Could not remove the old ffmpeg: {}", e.kind());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_what_is_missing_is_installed_without_a_due_check() {
+        // Updates off: nothing to do while both are there.
+        assert_eq!(
+            plan(false, false, true, false, false, true),
+            (false, false, false)
+        );
+        assert_eq!(
+            plan(false, false, true, true, false, true),
+            (true, false, false)
+        );
+        // A Deno that failed to install waits.
+        assert_eq!(
+            plan(false, true, false, false, true, false),
+            (false, false, false)
+        );
+        assert_eq!(
+            plan(false, true, false, false, true, true),
+            (false, true, false)
+        );
+        assert_eq!(
+            plan(false, true, true, false, false, true),
+            (true, true, true)
+        );
+        assert_eq!(
+            plan(true, false, false, false, false, false),
+            (true, true, true)
+        );
+    }
+
+    #[test]
+    fn only_the_old_ffmpeg_is_removed() {
+        let dir = std::env::temp_dir().join(format!("lumtub-ffmpeg-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("ffmpeg/1.0")).unwrap();
+        std::fs::create_dir_all(dir.join("deno")).unwrap();
+        remove_old_ffmpeg(&dir);
+        assert!(!dir.join("ffmpeg").exists());
+        assert!(dir.join("deno").exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn a_folder_is_moved_and_a_held_one_is_given_up_after_the_waits() {

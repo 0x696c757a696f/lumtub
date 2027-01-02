@@ -24,7 +24,7 @@ use tokio::sync::oneshot;
 use crate::channel::ChannelSummary;
 use crate::learning_store::write_atomic;
 use crate::search::{self, VideoSummary};
-use crate::youtube::{on_core, post_innertube, short_tag, web_headers};
+use crate::youtube::{Unanswered, on_core, player_in_turn, post_innertube, short_tag, web_headers};
 
 /// The book is written this long after the first new answer.
 const SAVE_AFTER: Duration = Duration::from_secs(2);
@@ -337,12 +337,22 @@ async fn by_player(id: &str, asked: i64) -> Result<Kept, Box<[Option<Value>; 2]>
     if let Some(visitor) = crate::visitor::for_start().await {
         visitor.add(&mut headers, &mut body);
     }
-    let first = post_innertube("player", &headers, &body).await.ok();
+    let first = match player_in_turn(&headers, &body).await {
+        Ok(answer) => Some(answer),
+        Err(Unanswered::Failed) => None,
+        // No lookup is to be asked for now.
+        Err(Unanswered::Refused) => return Err(Box::new([None, None])),
+    };
     if let Some(kept) = first.as_ref().and_then(|answer| of_player(answer, asked)) {
         return Ok(kept);
     }
+    // Taken for a bot's, the lookup is not asked again as another app.
+    if first.as_ref().is_some_and(crate::visitor::bot_check) {
+        state().player_refused = Some(Instant::now());
+        return Err(Box::new([first, None]));
+    }
     let tv = tv_history::anonymous_player(id);
-    let second = post_innertube("player", &pairs(&tv["headers"]), &tv["body"])
+    let second = player_in_turn(&pairs(&tv["headers"]), &tv["body"])
         .await
         .ok();
     if let Some(kept) = second.as_ref().and_then(|answer| of_player(answer, asked)) {

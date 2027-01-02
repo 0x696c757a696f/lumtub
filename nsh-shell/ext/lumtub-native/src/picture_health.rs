@@ -56,6 +56,9 @@ fn count(watch: &mut Watch, added: f64, fps: f64) -> bool {
 /// How long the picture stands still while the video plays before it counts
 /// as stopped.
 const FROZEN: Duration = Duration::from_secs(10);
+/// How long a video whose picture never came plays before it is opened
+/// again.
+const BLANK: Duration = Duration::from_secs(15);
 /// How long at least between two attempts to bring it back.
 const FIX_EVERY: Duration = Duration::from_secs(60);
 
@@ -113,9 +116,13 @@ impl Frozen {
             self.seen = None;
             return None;
         };
+        // No picture at all is a stream that did not open, which a restart
+        // of the decoder does not bring back (`_watchPicture`).
+        let blank = picture == f64::MIN;
+        let stopped = if blank { BLANK } else { FROZEN };
         match self.seen {
             Some((last, heard, since)) if last == picture => {
-                if now.duration_since(since) < FROZEN
+                if now.duration_since(since) < stopped
                     || sound - heard < HEARD
                     || self
                         .fixed
@@ -126,7 +133,7 @@ impl Frozen {
                 self.fixed = Some(now);
                 self.seen = None;
                 // A restart that brought nothing back needs the video again.
-                Some(if std::mem::replace(&mut self.restarted, true) {
+                Some(if blank || std::mem::replace(&mut self.restarted, true) {
                     Fix::Reopen
                 } else {
                     Fix::RestartDecoder
@@ -258,7 +265,8 @@ mod tests {
         };
         let mut blank = Frozen::default();
         assert_eq!(look(&mut blank, 0, true, false), None);
-        assert_eq!(look(&mut blank, 11, true, false), Some(Fix::RestartDecoder));
+        assert_eq!(look(&mut blank, 11, true, false), None);
+        assert_eq!(look(&mut blank, 16, true, false), Some(Fix::Reopen));
         // Sound alone, and a picture that shows.
         for (track, shown) in [(false, false), (true, true)] {
             let mut fine = Frozen::default();

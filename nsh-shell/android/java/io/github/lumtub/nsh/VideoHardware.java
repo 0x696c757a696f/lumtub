@@ -1,6 +1,7 @@
 package io.github.lumtub.nsh;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.hardware.display.DisplayManager;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
@@ -84,6 +85,22 @@ public final class VideoHardware {
         if (Build.VERSION.SDK_INT < 34) return 0;
         Display display = display(context);
         return display == null || !display.isHdrSdrRatioAvailable() ? 0 : display.getHdrSdrRatio();
+    }
+
+    /**
+     * The display's width and height in physical pixels, the width in the upper half; 0 where there is none. A TV's
+     * menus may be drawn at 1080p on a 4K panel, which still shows 4K video: its largest mode counts.
+     */
+    public static long displaySize(Context context) {
+        Display display = display(context);
+        if (display == null) return 0;
+        Display.Mode most = display.getMode();
+        if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            for (Display.Mode mode : display.getSupportedModes()) {
+                if (mode.getPhysicalHeight() > most.getPhysicalHeight()) most = mode;
+            }
+        }
+        return ((long) most.getPhysicalWidth() << 32) | most.getPhysicalHeight();
     }
 
     private static Display display(Context context) {

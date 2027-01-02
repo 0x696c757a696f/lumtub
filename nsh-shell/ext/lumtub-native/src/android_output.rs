@@ -466,6 +466,22 @@ pub(crate) fn refresh_rate() -> Option<f64> {
     .filter(|rate| *rate > 0.0)
 }
 
+/// The display's size in physical pixels.
+pub(crate) fn display_size() -> Option<[u32; 2]> {
+    let packed = asked(|env, hardware| {
+        let context = app_context().ok_or(Error::NullPtr("context"))?;
+        env.call_static_method(
+            hardware,
+            "displaySize",
+            "(Landroid/content/Context;)J",
+            &[JValue::Object(&context)],
+        )?
+        .j()
+    })?;
+    let size = [(packed >> 32) as u32, packed as u32];
+    size.iter().all(|side| *side > 0).then_some(size)
+}
+
 /// How much brighter than standard white the screen shows now; none where
 /// the system does not say.
 pub(crate) fn hdr_ratio() -> Option<f64> {

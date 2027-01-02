@@ -280,8 +280,8 @@ function Channel(props: {channel: WatchStats['top'][number]; most: number}) {
  * today, in the last week and month, each day as a bar, and the channels
  * watched most. */
 export function WatchStatsPage() {
-  flushWatchTime();
   const stats = signal<WatchStats>(WatchTime.stats(today(), SPAN));
+  void flushWatchTime().then(() => stats.set(WatchTime.stats(today(), SPAN)));
   const width = signal(0);
   const inRow = () => tv() || width() >= ROW_FROM * textGrowth();
   const pair = () => width() >= PAIR_FROM * textGrowth();

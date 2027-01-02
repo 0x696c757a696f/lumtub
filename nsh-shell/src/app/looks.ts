@@ -24,6 +24,7 @@ import {
   skinGlass,
   VIDEO_LAYOUTS,
   videoLayout,
+  wheelGlide,
 } from '../ui';
 import {navigate, type Section} from './nav';
 import {keep} from './keep';
@@ -131,6 +132,7 @@ function applyMotion(): void {
         ? false
         : null,
   );
+  wheelGlide.set(choice !== 'reduced');
   plainSkin.set(lowResource());
   solidBackdrop.set(REDUCE_TRANSPARENCY);
   Looks.keepPictures(lowResource());
@@ -298,7 +300,7 @@ export function useSkinBackground(on: boolean): void {
 }
 
 /** How solid a glass skin's panes are, 0.3 to 1. */
-export function useSkinGlass(opacity: number): void {
+export function useSkinGlass(opacity: number, preview = false): void {
   skinGlass.set(Math.min(1, Math.max(SKIN_GLASS_MIN, opacity)));
-  save();
+  if (!preview) save();
 }

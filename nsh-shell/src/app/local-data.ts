@@ -4,6 +4,7 @@ import {Storage} from 'nsh';
 import {Application} from 'nsh/desktop';
 import {
   LocalFiles,
+  Logs,
   Network,
   Scrobble,
   Translate,
@@ -135,13 +136,17 @@ export async function changeCacheLocation(): Promise<string> {
 }
 
 /** Starts again with what Storage now holds. A phone has no restart, so
- * there every store is read again at once, before one of them saves the old
- * values back. */
+ * there every store is read again at once. */
 export async function takeUpStored(after = 0): Promise<void> {
   if (!touchFirst) {
     setTimeout(() => Application.restart(), after);
     return;
   }
+  await readStored();
+}
+
+/** Reads every store again, before one of them saves the old values back. */
+async function readStored(): Promise<void> {
   loadShortcuts('');
   skin.set(START_SKIN);
   font.set('auto');
@@ -175,13 +180,19 @@ export async function takeUpStored(after = 0): Promise<void> {
 /** Puts every setting back to its default. */
 export async function resetSettings(): Promise<void> {
   await Promise.all(SETTINGS_KEYS.map(key => Storage.removeItem(key)));
-  await takeUpStored();
+  await readStored();
 }
 
 /** Removes [kinds] from this computer; what Clear cache said, if it ran. */
 export async function clearLocalData(
   kinds: readonly LocalData[],
 ): Promise<string> {
+  // Playback holds the cache, so nothing at all is cleared then.
+  if (kinds.includes('cache') && playing())
+    return tr(
+      "The cache can't be cleared during playback. Go back to the list first.",
+    );
+  Logs.write('info', `Clearing local data: ${kinds.join(', ')}`);
   let said = '';
   if (kinds.includes('history')) {
     forgetAll();

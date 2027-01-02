@@ -254,7 +254,7 @@ pub(crate) fn battery_follows() -> Option<bool> {
 /// The codecs the rules turn off now, as the failure text names them
 /// (`FormatPolicy.disabledNames`).
 pub(crate) fn disabled_names() -> String {
-    let off = crate::stream::settings(0, 0, 0).disabled;
+    let off = crate::stream::settings(&[], 0).disabled;
     [
         (Codec::Av1, "AV1"),
         (Codec::Vp9, "VP9"),
@@ -333,7 +333,7 @@ pub(crate) fn upscaling_allowed() -> bool {
 
 /// [settings] with the choices made in Settings, for a [chosen] cap (0
 /// for automatic quality).
-pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
+pub(crate) fn apply(settings: &mut Settings, chosen: u32) -> bool {
     let chosen_now = kept().read().expect("lock poisoned by a panic").clone();
     let battery = chosen_now.battery != "same" && crate::power::saving();
     let Ok(read) = serde_json::from_value::<Settings>(json!({
@@ -342,7 +342,7 @@ pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
         "audio": chosen_now.audio,
         "hdr": chosen_now.hdr,
     })) else {
-        return;
+        return true;
     };
     let hardware = hardware();
     settings.hardware = hardware.iter().map(|&(c, _)| c).collect();
@@ -366,6 +366,7 @@ pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
     } else {
         dub().read().expect("lock poisoned by a panic").clone()
     };
+    chosen_now.automatic
 }
 
 /// [Formats::quality_warning] under [settings]; [known] once it is known

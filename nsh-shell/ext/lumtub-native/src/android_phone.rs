@@ -24,6 +24,7 @@ const DOWNLOAD_SERVICE: &str = "io.github.lumtub.nsh.DownloadService";
 const FRAME_RATE: &str = "io.github.lumtub.nsh.FrameRate";
 const HOME_ICON: &str = "io.github.lumtub.nsh.HomeIcon";
 const DEVICE_SEARCH: &str = "io.github.lumtub.nsh.DeviceSearch";
+const SAVE_DOCUMENT: &str = "io.github.lumtub.nsh.SaveDocument";
 
 /// `ActivityInfo.SCREEN_ORIENTATION_*`: unspecified (rotate with the
 /// phone), landscape and portrait, each either way up.
@@ -55,6 +56,80 @@ pub(crate) async fn web_sign_in() -> Option<String> {
     nsh_android::with_env(|env| string_extra(env, data.as_obj(), "path"))
         .ok()
         .flatten()
+}
+
+/// Asks where to keep a copy of the file at [from], offered as [name] of
+/// type [mime] (`saveFile`), and writes it there; false when the picker was
+/// closed without a place.
+pub(crate) async fn save_document(
+    from: String,
+    name: String,
+    mime: &'static str,
+) -> Result<bool, String> {
+    let started = nsh_android::with_env(|env| {
+        let action = env.new_string("android.intent.action.CREATE_DOCUMENT")?;
+        let intent = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;)V",
+            &[JValue::Object(&action)],
+        )?;
+        let openable = env.new_string("android.intent.category.OPENABLE")?;
+        env.call_method(
+            &intent,
+            "addCategory",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&openable)],
+        )?;
+        let mime = env.new_string(mime)?;
+        env.call_method(
+            &intent,
+            "setType",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&mime)],
+        )?;
+        let key = env.new_string("android.intent.extra.TITLE")?;
+        let name = env.new_string(name)?;
+        env.call_method(
+            &intent,
+            "putExtra",
+            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&key), JValue::Object(&name)],
+        )?;
+        Ok(activity::start_for_result(env, &intent))
+    })
+    .map_err(|e| e.to_string())?;
+    let answer = started.await.map_err(|e| e.to_string())?;
+    let Some(data) = answer.data.filter(|_| answer.code == RESULT_OK) else {
+        return Ok(false);
+    };
+    let written = tokio::task::spawn_blocking(move || {
+        nsh_android::with_env(|env| {
+            let context = app_context().ok_or(Error::NullPtr("context"))?;
+            let uri = env
+                .call_method(data.as_obj(), "getData", "()Landroid/net/Uri;", &[])?
+                .l()?;
+            let from = env.new_string(from)?;
+            let class = class(env, SAVE_DOCUMENT)?;
+            env.call_static_method(
+                &class,
+                "write",
+                "(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;)Z",
+                &[
+                    JValue::Object(&context),
+                    JValue::Object(&uri),
+                    JValue::Object(&from),
+                ],
+            )?
+            .z()
+        })
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    if !written {
+        return Err("The file could not be written.".to_owned());
+    }
+    Ok(true)
 }
 
 /// Keeps the app awake while Google's sign-in goes on in the browser, which

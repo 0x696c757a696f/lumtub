@@ -148,6 +148,19 @@ fn drop_old(folder: &std::path::Path, now: SystemTime) {
     }
 }
 
+/// Removes the shaders the Flutter app on Windows kept in [folder], now
+/// libmpv's: files named by 64 hexadecimal digits and `.bin`.
+fn drop_flutter_shaders(folder: &std::path::Path) {
+    let (files, _) = cache_folders::list(folder);
+    for (file, _) in files {
+        let name = file.file_name().and_then(|n| n.to_str());
+        let digits = name.and_then(|n| n.strip_suffix(".bin"));
+        if digits.is_some_and(|d| d.len() == 64 && d.bytes().all(|b| b.is_ascii_hexdigit())) {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+}
+
 /// Lumtub's folders.
 #[module]
 pub struct LocalFiles;
@@ -169,7 +182,7 @@ impl LocalFiles {
     }
 
     /// Once a start: old pictures go, and so does the picture folder the
-    /// Flutter app filled, which nothing reads any more.
+    /// Flutter app filled, which nothing reads any more, and its shaders.
     pub fn tidy_pictures() {
         let pictures = pictures();
         lumtub_net::http::runtime().spawn_blocking(move || {
@@ -178,6 +191,9 @@ impl LocalFiles {
             }
             if let Some(root) = cache_root() {
                 let _ = std::fs::remove_dir_all(root.join("thumbnails"));
+            }
+            if let Some(own) = own_cache() {
+                drop_flutter_shaders(&own.join("shaders"));
             }
         });
     }
@@ -268,6 +284,26 @@ impl LocalFiles {
         .await
     }
 
+    /// Saves the export at [from] where the user chooses in Android's
+    /// document picker; false when it was closed without a place. Other
+    /// systems have a save dialog or a share sheet instead.
+    pub async fn save_document(from: String) -> Result<bool, String> {
+        #[cfg(target_os = "android")]
+        {
+            let name = PathBuf::from(&from)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .ok_or("No file.")?;
+            let mime = mime_of(&name);
+            on_core(crate::android_phone::save_document(from, name, mime)).await
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = from;
+            Err("No document picker.".to_owned())
+        }
+    }
+
     /// The bytes in Lumtub's cache folders.
     pub async fn cache_size() -> Result<f64, String> {
         let pictures = pictures();
@@ -342,9 +378,53 @@ impl LocalFiles {
     }
 }
 
+/// The type of an export named [name], for Android's document picker, which
+/// adds an extension of its own to a name that does not fit its type.
+#[cfg(any(target_os = "android", test))]
+fn mime_of(name: &str) -> &'static str {
+    match name.rsplit_once('.').map(|(_, extension)| extension) {
+        Some("zip") => "application/zip",
+        Some("json") => "application/json",
+        Some("csv") => "text/csv",
+        Some("txt") => "text/plain",
+        Some("wav") => "audio/wav",
+        _ => "application/octet-stream",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_flutter_apps_shaders_are_removed() {
+        let dir = std::env::temp_dir().join(format!("lumtub-shaders-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let names = [
+            format!("{}.bin", "a1".repeat(32)),
+            "a1".repeat(32),
+            "my.bin".to_owned(),
+        ];
+        for name in &names {
+            std::fs::write(dir.join(name), "x").unwrap();
+        }
+        drop_flutter_shaders(&dir);
+        assert_eq!(names.map(|n| dir.join(n).exists()), [false, true, true]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_export_is_offered_under_its_type() {
+        assert_eq!(
+            super::mime_of("Lumtub_backup_20270102.zip"),
+            "application/zip"
+        );
+        assert_eq!(
+            super::mime_of("lumtub-vocabulary.apkg"),
+            "application/octet-stream"
+        );
+        assert_eq!(super::mime_of("notes"), "application/octet-stream");
+    }
 
     #[test]
     fn sizes_read_as_the_flutter_app_writes_them() {

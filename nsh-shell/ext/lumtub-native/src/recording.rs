@@ -102,14 +102,14 @@ type Addresses = (String, String, Option<String>);
 /// issued for, the tallest picture the settings allow (`LiveSplit.pick`
 /// with `above: 0`).
 async fn addresses(id: &str) -> Result<Addresses, String> {
-    let settings = stream::settings(0, 0, 0);
+    let settings = stream::settings(&[], 0);
     let asked = id.to_owned();
     let info = on_core(async move {
         let route = proxy::route().await;
         ytdlp::live_info(&asked, &settings, route.ytdlp.as_deref()).await
     })
     .await?;
-    let settings = stream::settings(0, 0, 0);
+    let settings = stream::settings(&[], 0);
     let none = || message("No downloadable formats found", &[]);
     let (video, audio) = live_split(&info, &settings, 0).ok_or_else(none)?;
     let formats = info

@@ -14,7 +14,7 @@ import {
   View,
 } from 'nsh';
 import {Haptics} from 'nsh/mobile';
-import {type BookCard, Reviews} from 'lumtub-native';
+import {type BookCard, Reviews, WordMedia} from 'lumtub-native';
 import {isPhone, touchFirst} from '../app/form';
 import {tr} from '../app/l10n';
 import {tv} from '../app/tv';
@@ -54,8 +54,9 @@ import {hearCard, SavedWordCard} from './saved-word';
 
 /** The widest the review of a word saved without a video gets. */
 const WIDTH = 660;
-/** How far a finger moves before a swipe is one, and before it grades. */
-const SWIPE = {from: 18, grades: 60, flick: 0.3};
+/** How far a finger moves before a swipe is one, and how fast (points a
+ * second) it has to leave to grade. */
+const SWIPE = {from: 18, flick: 300};
 /** The grades of a swipe and of Space. */
 const FORGOT = 1;
 const REMEMBERED = 3;
@@ -363,9 +364,8 @@ export function ReviewPage(props: {video?: string}) {
       Math.abs(g.dx) > SWIPE.from &&
       Math.abs(g.dx) > Math.abs(g.dy),
     onPanResponderRelease: (_, g) => {
-      // A drag far enough, or a quick flick.
-      if (Math.abs(g.dx) >= SWIPE.grades || Math.abs(g.vx) >= SWIPE.flick)
-        grade(g.dx > 0 ? REMEMBERED : FORGOT);
+      // A flick grades; a slow drag goes back.
+      if (Math.abs(g.vx) >= SWIPE.flick) grade(g.vx > 0 ? REMEMBERED : FORGOT);
     },
   });
   const useAutoplay = (on: boolean) => {
@@ -385,7 +385,7 @@ export function ReviewPage(props: {video?: string}) {
       around: [],
       video: card.video,
       at: card.atMs / 1000,
-      onHear: hear,
+      onHear: WordMedia.sounded(card.key) ? hear : undefined,
     });
   };
   const anki = () => {

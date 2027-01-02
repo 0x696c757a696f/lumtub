@@ -33,10 +33,12 @@ const PLAYLISTS: &str = "FEplaylist_aggregation";
 const LIBRARY: &str = "FElibrary";
 const CHANNELS: &str = "FEchannels";
 
-/// The most playlist entries read, as the Data API's limit.
-/// The most videos and pages one of the account's playlists is read for.
+/// The most videos and pages an account playlist's own page is read for.
 const MAX_ITEMS: usize = 5000;
 const ITEM_PAGES: usize = 50;
+/// The same for its copy in the library, as the Data API's limit.
+const COPY_ITEMS: usize = crate::google_api::MAX_PLAYLIST_ITEMS;
+const COPY_PAGES: usize = 10;
 
 fn signed_out() -> String {
     message(
@@ -53,7 +55,11 @@ async fn send(endpoint: &str, body: Value) -> Result<Value, String> {
         Err(Unsent::Broken(why)) => return Err(why),
     };
     if answer.status != 200 {
-        crate::app_info!("YouTube answered {} to {endpoint}", answer.status);
+        crate::app_info!(
+            "YouTube answered {} to {endpoint}: {}",
+            answer.status,
+            said(&answer.json())
+        );
         return Err(if (400..500).contains(&answer.status) {
             message(
                 "YouTube does not accept this action from the current sign-in",
@@ -66,8 +72,16 @@ async fn send(endpoint: &str, body: Value) -> Result<Value, String> {
     Ok(answer.json())
 }
 
+/// What a refusal's [answer] says of itself, cut short for the log (which
+/// redacts it); nothing else of the body, which may name the account.
+fn said(answer: &Value) -> String {
+    let error = &answer["error"];
+    let words = error["message"].as_str().or(error["status"].as_str());
+    words.unwrap_or_default().chars().take(200).collect()
+}
+
 /// The first value under [key] anywhere in [node], depth first.
-fn find<'a>(node: &'a Value, key: &str) -> Option<&'a Value> {
+pub(crate) fn find<'a>(node: &'a Value, key: &str) -> Option<&'a Value> {
     match node {
         Value::Object(map) => map
             .get(key)
@@ -78,7 +92,7 @@ fn find<'a>(node: &'a Value, key: &str) -> Option<&'a Value> {
 }
 
 /// The text of a `simpleText` or `runs` node.
-fn text_of(node: Option<&Value>) -> String {
+pub(crate) fn text_of(node: Option<&Value>) -> String {
     let Some(node) = node else {
         return String::new();
     };
@@ -153,13 +167,17 @@ pub(crate) async fn history(
     Ok(read_history(&answer, today, language))
 }
 
+/// Whether the listing [entry] is a Short, by its address.
+fn is_short_address(entry: &Value) -> bool {
+    entry["url"]
+        .as_str()
+        .is_some_and(|u| u.contains("/shorts/"))
+}
+
 fn read_history(answer: &Value, today: i64, language: &str) -> HistoryPage {
     let watched = RefCell::new(HashMap::new());
     let page = search::page_where(answer, language, |entry, video| {
-        if entry["url"]
-            .as_str()
-            .is_some_and(|u| u.contains("/shorts/"))
-        {
+        if is_short_address(entry) {
             return false;
         }
         if let Some(days) = entry["shelf"]
@@ -184,6 +202,8 @@ fn read_history(answer: &Value, today: i64, language: &str) -> HistoryPage {
 
 /// The rows of the account's page [browse_id], page after page, at most
 /// [pages] pages and [limit] rows, each once, counts written for [language].
+/// Shorts are left out; [reorder_playlist] reads its entries by itself and
+/// keeps them.
 pub(crate) async fn feed(
     browse_id: &str,
     pages: usize,
@@ -193,11 +213,26 @@ pub(crate) async fn feed(
     let mut body = json!({"browseId": browse_id});
     let (mut seen, mut tokens) = (HashSet::new(), HashSet::new());
     let mut found = Vec::new();
-    for _ in 0..pages {
+    // A playlist says what each page it reads gave.
+    let traced = browse_id.starts_with("VL");
+    for number in 1..=pages {
+        let asked = std::time::Instant::now();
         let Some(answer) = browse(body).await? else {
             return Ok(found);
         };
-        let page = search::page(&answer, language);
+        let page = search::page_where(&answer, language, |entry, _| !is_short_address(entry));
+        if traced {
+            crate::app_info!(
+                "Signed-in {browse_id} page {number}: {} entries in {} ms{}",
+                page.videos.len(),
+                asked.elapsed().as_millis(),
+                if page.continuation.is_some() {
+                    ", more to read"
+                } else {
+                    ""
+                }
+            );
+        }
         found.extend(
             page.videos
                 .into_iter()
@@ -259,7 +294,21 @@ pub(crate) async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
 
 /// The videos of the account's playlist [id], counts written for [language].
 pub(crate) async fn playlist_items(id: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
-    let rows = feed(&format!("VL{id}"), ITEM_PAGES, MAX_ITEMS, language).await?;
+    videos_of(id, ITEM_PAGES, MAX_ITEMS, language).await
+}
+
+/// The videos of playlist [id] the library keeps a copy of.
+pub(crate) async fn playlist_copy(id: &str, language: &str) -> Result<Vec<VideoSummary>, String> {
+    videos_of(id, COPY_PAGES, COPY_ITEMS, language).await
+}
+
+async fn videos_of(
+    id: &str,
+    pages: usize,
+    limit: usize,
+    language: &str,
+) -> Result<Vec<VideoSummary>, String> {
+    let rows = feed(&format!("VL{id}"), pages, limit, language).await?;
     Ok(rows.into_iter().filter(|row| row.kind == "video").collect())
 }
 
